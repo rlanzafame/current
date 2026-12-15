@@ -1,0 +1,68 @@
+# Publishes the static site to the gh-pages branch:
+#   main            -> site root            https://<user>.github.io/current/
+#   any other branch -> /preview/<branch>/   https://<user>.github.io/current/preview/<branch>/
+# Deleting a branch removes its preview. One-time repo setting:
+#   Settings -> Pages -> Build and deployment -> Deploy from a branch -> gh-pages / (root)
+name: Publish site (main + branch previews)
+
+on:
+  push:
+    branches-ignore: [gh-pages]
+  delete:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gh-pages-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        if: github.event_name == 'push'
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Checkout gh-pages (create if missing)
+        env:
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+        run: |
+          if ! git clone --branch gh-pages --single-branch "$REPO_URL" site; then
+            mkdir site && cd site && git init -b gh-pages && git remote add origin "$REPO_URL"
+          fi
+
+      - name: Update site
+        if: github.event_name == 'push' || github.event.ref_type == 'branch'
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+        run: |
+          slug=$(printf '%s' "$REF_NAME" | sed 's#[^A-Za-z0-9._-]#-#g')
+          if [ "$EVENT" = "delete" ]; then
+            rm -rf "site/preview/$slug"
+          else
+            if [ "$REF_NAME" = "main" ]; then target=site; else target="site/preview/$slug"; fi
+            mkdir -p "$target"
+            rsync -a --delete --exclude '.git' --exclude '.github' --exclude 'preview/' src/ "$target/"
+          fi
+          touch site/.nojekyll
+          mkdir -p site/preview
+          {
+            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Branch previews</title></head><body style="font-family:system-ui;margin:2rem"><h1>Branch previews</h1><ul><li><a href="../">main</a></li>'
+            for d in site/preview/*/; do
+              [ -d "$d" ] || continue
+              n=$(basename "$d")
+              echo "<li><a href=\"$n/\">$n</a></li>"
+            done
+            echo '</ul></body></html>'
+          } > site/preview/index.html
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish $REF_NAME ($EVENT)" || { echo "No changes"; exit 0; }
+          git push origin gh-pages
