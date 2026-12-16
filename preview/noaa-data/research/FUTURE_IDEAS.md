@@ -66,6 +66,7 @@ These can't be predicted reliably from first principles at planning scale. Two p
 - **No time penalty per tack or jibe** (user decision).
 - Since total zig-zag length doesn't depend on the number of tacks, the corridor width doesn't change the distance in this model. Width remains the bound on where the boat may be, for current sampling.
 - **Stage 2 uncertainty:** vary the wind angle by ± a spread.
+- **Wind-by-segment sets and tools** (2026-12-15): multiple saved wind-by-segment settings per route; populating one route's wind from another route's by interpolation along position; and a graphical tool that starts from one general wind and adjusts direction and speed per segment. Details are in [DECISIONS.md](DECISIONS.md) under "Wind by segment, planned features".
 
 ## 6. Other deferred items
 - Current-seeking routing within the corridor (choosing a path through favorable current).

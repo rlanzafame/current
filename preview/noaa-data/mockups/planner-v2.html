@@ -15,7 +15,7 @@
 --sea:light-dark(#0f3b57,#0a2536);--seaink:#eaf4fa;
 --acc:light-dark(#b0127a,#ff5cb8);--fav:light-dark(#1b6aa5,#4aa3e8);--adv:light-dark(#c94a24,#ff7a52);--neu:light-dark(#efefef,#2a3640);
 --night:light-dark(rgba(16,32,44,.10),rgba(0,0,0,.38));--win:light-dark(rgba(176,18,122,.10),rgba(255,92,184,.15));
---shore:light-dark(#7d8f9b,#5d7383);--land:light-dark(#f4f1ea,#13202b);
+--shore:light-dark(#7d8f9b,#5d7383);--gold:light-dark(#d99a00,#ffd23f);--land:light-dark(#f4f1ea,#13202b);
 --c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);
 --c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -56,7 +56,10 @@ button{cursor:pointer}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .off{opacity:.42}
 fieldset:disabled .why,.why{font-size:13px;opacity:.85}
-.why{display:none}fieldset:disabled .why,.off .why{display:block}
+/* explanations keep their space when hidden, so boxes do not change size as inputs grey out */
+.why{visibility:hidden;margin:6px 0 0}fieldset:disabled .why,.off .why{visibility:visible}
+#vWhy{min-height:4.6em;margin:6px 0 0;visibility:visible}
+#rmodeNote,#dataNote{min-height:3em}
 .head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:10px}
 main .seg{color:var(--ink)}
 canvas{display:block;width:100%;touch-action:manipulation}
@@ -93,7 +96,21 @@ tr.hid td{opacity:.45}
 .chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px 4px 8px;min-height:36px;font-size:14px}
 .chips button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 #toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:320px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:30;display:none}
-#toast.show{display:block}
+#toast.show{display:block;cursor:pointer}
+#toast small{display:block;opacity:.7;margin-top:2px}
+/* highlights: magenta = fastest shown candidate (t_b); gold = fastest on any day shown; both = two-tone */
+.hl{display:inline-block;padding:0 6px;border-radius:6px;border:2px solid transparent}
+.hl.tb{border-color:var(--acc)}
+.hl.tg{border-color:var(--gold)}
+.hl.tb.tg{border-width:3px;border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,repeating-linear-gradient(45deg,var(--acc) 0 5px,var(--gold) 5px 10px) border-box}
+.ti{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-left:4px}
+.ti.sun{color:var(--gold)}.ti.moon{color:var(--mut)}
+.tbline{font-size:14px;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.metricnote{font-size:13px;color:var(--mut);margin:0 0 8px;max-width:95ch}
+.lgbtn{min-height:36px;padding:4px 12px}
+.lgpop h4{margin:14px 0 4px;font-size:15px}.lgpop h4:first-child{margin-top:0}
+.lgpop p,.lgpop li{font-size:15px;margin:4px 0}.lgpop ul{padding-left:1.2rem;margin:4px 0}
+.lgpop .k{display:inline-block;width:22px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .loading canvas,.loading .tray,.loading .chart{opacity:.35;pointer-events:none;transition:opacity .2s}
 header .seg{color:var(--seaink)}
 #toast.flash{outline:3px solid var(--acc)}
@@ -191,15 +208,16 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <main>
 <section class="band" id="ov"><div class="wrap">
 <div class="head"><div><h2 id="ovTitle">Every day, every departure time</h2><p class="note" id="ovSub"></p></div>
-<span class="seg" id="metric"><button type="button" data-m="ben">Net current</button><button type="button" data-m="T">Travel time</button><button type="button" data-m="minU">Worst current</button></span></div>
-<div class="hmctl"><label>Show <select id="hA" aria-label="Plot start hour"></select> to <select id="hB" aria-label="Plot end hour"></select></label><span class="nightkey"><i></i> night</span><span class="nightkey" id="moonNote"></span></div>
+<span class="seg" id="metric"><button type="button" data-m="ben">Net current</button><button type="button" data-m="T">Travel time</button><button type="button" data-m="minU">Worst current</button><button type="button" data-m="maxU">Best current</button></span></div>
+<p class="metricnote" id="metricNote"></p>
+<div class="hmctl"><label>Show <select id="hA" aria-label="Plot start hour"></select> to <select id="hB" aria-label="Plot end hour"></select></label><button type="button" class="btn lgbtn" data-legend="hm">Legend</button><span class="nightkey"><i></i> night</span><span class="nightkey" id="moonNote"></span></div>
 <canvas id="hm" height="300" aria-label="Heatmap of days by time"></canvas>
 <div class="legend"><span id="lgLo"></span><div class="lgbar" id="lgBar"></div><span id="lgHi"></span><button type="button" class="btn" id="refit">Refit scales</button></div>
-<p class="note">Click a cell to add that day and time as a candidate. Click a day label to add its best time, or remove it again. Dots mark each day's best time on the plot; coloured rings mark candidates. Night is shaded, with dashed sunrise and sunset lines and a light line every hour.</p>
+<p class="note">Click a cell to add that day and time as a candidate; click a ring to remove it. Click a day label to add that day's best time, or remove it again. Press Legend for what each mark means.</p>
 </div></section>
 
 <section class="band" id="cmp"><div class="wrap">
-<div class="head"><div><h2>Compare candidates</h2></div></div>
+<div class="head"><div><h2>Compare candidates</h2></div><button type="button" class="btn lgbtn" data-legend="tab">Legend</button></div>
 <div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" data-t="table">Table</button><button type="button" role="tab" data-t="tl">Timeline</button><button type="button" role="tab" data-t="gain">Gain along route</button><button type="button" role="tab" data-t="cur">Current along route</button><button type="button" role="tab" data-t="td">Time–distance</button></div>
 <div id="chips" class="chips"></div>
 <div id="tabNote" class="note" style="margin:0 0 8px"></div>
@@ -494,9 +512,11 @@ function uAt(M, k, tu, shift) {
   return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
 }
 
-// One trip. vm = speed multiplier (spread). Returns T, ben, minU, stall, tr = [[tRel, s, u]]
+// One trip. vm = speed multiplier (spread).
+// Returns T, ben (trip-average current), minU / maxU (most adverse / most favourable current met, with where (s nm)
+// and when (hours after departure) each happens), stall, tr = [[tRel, s, u]]
 function transit(M, tu0, vm, shift, rec) {
-  var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, stall = 0, tr = rec ? [] : null;
+  var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
   shift = shift || 0; vm = vm || 1;
   while (true) {
     var k = Math.min(M.n - 1, Math.round(s / M.ds));
@@ -504,14 +524,15 @@ function transit(M, tu0, vm, shift, rec) {
     if (sog < 0.2) { sog = 0.2; stall += h; }
     if (rec) tr.push([t - tu0, s, u]);
     var step = sog * h;
-    if (u < minU) minU = u;
+    if (u < minU) { minU = u; minS = s; minT = t - tu0; }
+    if (u > maxU) { maxU = u; maxS = s; maxT = t - tu0; }
     if (s + step >= M.L) { var f = (M.L - s) / step; t += h * f; sumU += u * h * f; break; }
     s += step; t += h; sumU += u * h;
     if (t - tu0 > 48) break;
   }
   var T = t - tu0;
   if (rec) tr.push([T, M.L, tr.length ? tr[tr.length - 1][2] : 0]);
-  return {T: T, ben: sumU / T, minU: minU, stall: stall, tr: tr};
+  return {T: T, ben: sumU / T, minU: minU, maxU: maxU, minS: minS, minT: minT, maxS: maxS, maxT: maxT, stall: stall, tr: tr};
 }
 function solveDep(M, tuA, vm, shift) {
   var lo = tuA - 48, hi = tuA;
@@ -537,15 +558,17 @@ function sun(y, m, d, off) {
   var N = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1, g = 2 * Math.PI / 365 * (N - 1);
   var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
   var dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
-  var ha = Math.acos(Math.cos(90.833 * RAD) / (Math.cos(LAT * RAD) * Math.cos(dec)) - Math.tan(LAT * RAD) * Math.tan(dec)) / RAD;
+  var HA = function (zen) { return Math.acos(Math.cos(zen * RAD) / (Math.cos(LAT * RAD) * Math.cos(dec)) - Math.tan(LAT * RAD) * Math.tan(dec)) / RAD; };
+  var ha = HA(90.833), hn = HA(102); // sunrise/sunset; nautical twilight (sun 12° below the horizon)
   var loc = function (min) { return min / 60 - off; };
-  return {rise: loc(720 - 4 * (LNG + ha) - eq), noon: loc(720 - 4 * LNG - eq), set: loc(720 - 4 * (LNG - ha) - eq)};
+  return {rise: loc(720 - 4 * (LNG + ha) - eq), noon: loc(720 - 4 * LNG - eq), set: loc(720 - 4 * (LNG - ha) - eq),
+    ndawn: loc(720 - 4 * (LNG + hn) - eq), ndusk: loc(720 - 4 * (LNG - hn) - eq)};
 }
 var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function dayInfo(y, m, d) {
   var dt = new Date(Date.UTC(y, m - 1, d)); y = dt.getUTCFullYear(); m = dt.getUTCMonth() + 1; d = dt.getUTCDate();
   var off = isDST(y, m, d) ? 7 : 8, s = sun(y, m, d, off);
-  return {y: y, m: m, d: d, off: off, t0: (Date.UTC(y, m - 1, d) - EPOCH) / 3.6e6 + off, rise: s.rise, noon: s.noon, set: s.set,
+  return {y: y, m: m, d: d, off: off, t0: (Date.UTC(y, m - 1, d) - EPOCH) / 3.6e6 + off, rise: s.rise, noon: s.noon, set: s.set, ndawn: s.ndawn, ndusk: s.ndusk,
     key: y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'),
     short: DOW[dt.getUTCDay()] + ' ' + d, long: DOW[dt.getUTCDay()] + ' ' + MON[m - 1] + ' ' + d};
 }
@@ -579,6 +602,16 @@ function fmtT(h) {
 function fmtDur(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
 function fmtKt(u) { return (u > 0.005 ? '+' : u < -0.005 ? '−' : '') + Math.abs(u).toFixed(1) + ' kt'; }
 function fmtMin(h) { var m = Math.round(h * 60); return m === 0 ? '0' : (m > 0 ? '+' : '−') + Math.abs(m) + ' min'; }
+// signed H:MM from minutes; zero -> '0:00' (or dash when asked)
+function fmtHMm(m, dash) { m = Math.round(m); if (m === 0) return dash ? '—' : '0:00'; var a = Math.abs(m); return (m > 0 ? '+' : '−') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); }
+// light at a local hour h of a day (h may run past 24): 'rise' / 'set' within one nautical-twilight length of
+// sunrise or sunset, 'night' otherwise in the dark, '' in daylight
+function lightAt(day, h) {
+  var sh = Math.floor(h / 24) * 24, x = h - sh, tr = day.rise - day.ndawn, ts = day.ndusk - day.set;
+  if (Math.abs(x - day.rise) <= tr) return 'rise';
+  if (Math.abs(x - day.set) <= ts) return 'set';
+  return x < day.rise || x > day.set ? 'night' : '';
+}
 
 // ---- Rough shoreline sketch [lon, lat] (placeholder until ENC data) ----
 var SHORE = [
@@ -600,7 +633,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;',
 const KEY = 'current-mockup-v2b',VKEY = 'current-vessels-v1';
 const tomorrow = (() => { const t = new Date(); t.setDate(t.getDate() + 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
 const DEF = {rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
-  hours: {dep: [6, 18], arr: [9, 21]},
+  hours: [6, 18], tdX: 'clock',
   motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
   wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa'};
 const MAXC = 8;
@@ -609,6 +642,7 @@ try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw
 let SAVED = {};
 try { SAVED = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (e) {}
 if (!PORTS[S.a] || !PORTS[S.b] || S.a === S.b) { S.a = DEF.a; S.b = DEF.b; }
+if (!Array.isArray(S.hours)) S.hours = (S.hours && Array.isArray(S.hours.dep)) ? S.hours.dep.slice() : DEF.hours.slice(); // older saves kept hours per mode
 if (!BOATS[S.boat] && !SAVED[S.boat]) S.boat = DEF.boat;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const saveVessels = () => { try { localStorage.setItem(VKEY, JSON.stringify(SAVED)); } catch (e) {} };
@@ -670,7 +704,7 @@ const NOAA = (() => {
 // ---------- colors ----------
 const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
 function cssColor(v) { probe.style.color = 'var(' + v + ')'; const m = getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(Number); }
-const CV = ['--fav', '--adv', '--neu', '--ink', '--mut', '--acc', '--bg', '--line', '--panel', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'];
+const CV = ['--fav', '--adv', '--neu', '--ink', '--mut', '--acc', '--gold', '--bg', '--line', '--panel', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'];
 function readColors() { for (const v of CV) colors[v] = cssColor(v); }
 const mix = (a, b, f) => a.map((x, i) => Math.round(x + (b[i] - x) * f));
 const rgb = c => 'rgb(' + c.join(',') + ')';
@@ -854,7 +888,24 @@ function segPopup() {
 
 // ---------- compute overview ----------
 function daysList() { const [y, m, d] = (S.from || tomorrow).split('-').map(Number); return Array.from({length: S.days}, (_, i) => dayInfo(y, m, d + i)); }
-const HRS = () => { const h = S.hours[S.pmode]; return h[1] > h[0] ? h : [h[0], h[0] + 3]; };
+const HRS = () => { const h = S.hours; return h[1] > h[0] ? h : [h[0], h[0] + 3]; };
+const metricVal = c => S.metric === 'T' ? c.T : c[S.metric];
+const METRIC = {
+  ben: ['net current over the trip', 'Net current: the average current along the route over the whole trip, as you meet it. Positive pushes you along.'],
+  T: ['travel time', 'Travel time: hours from start to finish, including the current\'s effect.'],
+  minU: ['worst current met', 'Worst current: the most adverse current met at any moment of the trip (the strongest foul current, or the weakest push if it is with you the whole way). Hover a cell to see where and when.'],
+  maxU: ['best current met', 'Best current: the strongest favourable current met at any moment of the trip. Hover a cell to see where and when.']
+};
+const nearName = s => M.pts.reduce((m, p) => Math.abs(p.d - s) < Math.abs(m.d - s) ? p : m).name;
+// small inline symbols for light conditions at a time
+const TI = {
+  rise: '<svg class="ti sun" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 13h13M4.5 13a3.5 3.5 0 0 1 7 0M8 7.5V2.5M5.8 4.7 8 2.5l2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  set: '<svg class="ti sun" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 13h13M4.5 13a3.5 3.5 0 0 1 7 0M8 2.5v5M5.8 5.3 8 7.5l2.2-2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  night: '<svg class="ti moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 2.2A6 6 0 1 0 13.8 11.6 4.8 4.8 0 0 1 10.8 2.2Z" fill="currentColor"/></svg>'
+};
+const TIT = {rise: 'Within nautical twilight of sunrise', set: 'Within nautical twilight of sunset', night: 'Night'};
+const timeIcon = (day, h) => { const k = lightAt(day, h); return k ? '<span title="' + TIT[k] + '" role="img" aria-label="' + TIT[k] + '">' + TI[k] + '</span>' : ''; };
+const timeWithIcon = (day, h) => fmtT(h) + timeIcon(day, h);
 const isNight = (day, x) => x < day.rise || (x > day.set && x < day.rise + 24) || x > day.set + 24;
 function computeAll() {
   const days = daysList(), step = 0.25, dep = S.pmode === 'dep';
@@ -865,15 +916,19 @@ function computeAll() {
   const Tstill = M.L * M.vk.reduce((a, v) => a + 1 / v, 0) / M.n;
   days.forEach(day => {
     day.cells = [];
-    if (dep) for (let c = 0; c < nc; c++) { const x = X0 + (c + 0.5) * step, r = transit(M, day.t0 + x, 1, 0); day.cells.push({x, T: r.T, ben: r.ben, minU: r.minU}); }
+    // cell: x = clock hour (departure or arrival), T, ben, minU/maxU with where (s) and clock time (h) of each
+    const cell = (x, d0, r) => ({x, T: r.T, ben: r.ben, minU: r.minU, maxU: r.maxU, minS: r.minS, minH: d0 + r.minT, maxS: r.maxS, maxH: d0 + r.maxT});
+    if (dep) for (let c = 0; c < nc; c++) { const x = X0 + (c + 0.5) * step, r = transit(M, day.t0 + x, 1, 0); day.cells.push(cell(x, x, r)); }
     else {
       const est = Math.min(40, 2.2 * Tstill + 3), g = [];
       for (let x = X0 - est; ; x += step) { const r = transit(M, day.t0 + x, 1, 0); g.push({dep: x, arr: x + r.T, r}); if (x + r.T > X1 + step || g.length > 400) break; }
       for (let c = 0; c < nc; c++) {
         const x = X0 + (c + 0.5) * step; let j = 0; while (j < g.length - 2 && g[j + 1].arr < x) j++;
-        if (x < g[0].arr) { day.cells.push({x, T: NaN, ben: NaN, minU: NaN}); continue; }
+        if (x < g[0].arr) { day.cells.push({x, T: NaN, ben: NaN, minU: NaN, maxU: NaN}); continue; }
         const a = g[j], b = g[j + 1] || a, f = b.arr > a.arr ? Math.max(0, Math.min(1, (x - a.arr) / (b.arr - a.arr))) : 0, L = (p, q) => p + f * (q - p);
-        day.cells.push({x, T: L(a.r.T, b.r.T), ben: L(a.r.ben, b.r.ben), minU: L(a.r.minU, b.r.minU)});
+        const nr = f < 0.5 ? a : b, o = cell(x, nr.dep, nr.r);
+        o.T = L(a.r.T, b.r.T); o.ben = L(a.r.ben, b.r.ben); o.minU = L(a.r.minU, b.r.minU); o.maxU = L(a.r.maxU, b.r.maxU);
+        day.cells.push(o);
       }
     }
     let best = -1, bv = -1e9, fast = -1;
@@ -881,17 +936,20 @@ function computeAll() {
       c.night = isNight(day, c.x);
       if (!isFinite(c.T)) return;
       TmaxWin = Math.max(TmaxWin, c.T);
-      const v = S.metric === 'T' ? -c.T : S.metric === 'minU' ? c.minU : c.ben;
+      const v = S.metric === 'T' ? -c.T : metricVal(c);
       if (v > bv) { bv = v; best = i; }
       if (fast < 0 || c.T < day.cells[fast].T) fast = i;
     });
     day.best = best; day.fast = fast;
   });
-  return {days, X0, X1, step, nc, TmaxWin, wmin, wmax};
+  // fastest cell on any day shown (each day's fastest, compared across days)
+  let gbest = null;
+  days.forEach((day, i) => { if (day.fast >= 0 && (!gbest || day.cells[day.fast].T < gbest.T)) gbest = {i, j: day.fast, T: day.cells[day.fast].T, day}; });
+  return {days, X0, X1, step, nc, TmaxWin, wmin, wmax, gbest};
 }
 function updateScale(reset) {
   const all = R.days.flatMap(d => d.cells.filter(c => isFinite(c.T)));
-  const absB = Math.max(0.3, ...all.map(c => Math.abs(S.metric === 'minU' ? c.minU : c.ben)));
+  const absB = Math.max(0.3, ...all.map(c => Math.abs(S.metric === 'T' ? c.ben : metricVal(c))));
   const lo = Math.min(...all.map(c => c.T)), hi = Math.max(...all.map(c => c.T));
   if (reset || !scale || scale.metric !== S.metric) scale = {metric: S.metric, abs: absB, lo, hi};
   else { scale.abs = Math.max(scale.abs, absB); scale.lo = Math.min(scale.lo, lo); scale.hi = Math.max(scale.hi, hi); }
@@ -913,11 +971,12 @@ function drawHM() {
   const span = R.X1 - R.X0, every = span > 14 ? 2 : 1;
   for (let h = Math.ceil(R.X0); h <= R.X1; h += every) if (X(h) > left + 10 && X(h) < W - 10) g.fillText(fmtT(h).slice(0, 2), X(h), 10);
   const byDay = {}; (S.cands || []).forEach(c => (byDay[c.k] = byDay[c.k] || []).push(c));
+  geo.X = X; geo.ringR = Math.max(4, Math.min(8, rh / 3));
   const nightInk = [28, 38, 46];
   R.days.forEach((day, i) => {
     const y = top + i * rh;
     day.cells.forEach((c, j) => {
-      const v = S.metric === 'T' ? c.T : S.metric === 'minU' ? c.minU : c.ben;
+      const v = metricVal(c);
       let col = colorFor(S.metric, v); if (c.night) col = mix(col, nightInk, 0.55);
       g.fillStyle = rgb(col); g.fillRect(left + j * cw, y, Math.ceil(cw), rh - 1);
     });
@@ -927,7 +986,12 @@ function drawHM() {
     g.clip(); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; g.beginPath();
     for (let x = left - rh; x < W; x += 6) { g.moveTo(x, y + rh); g.lineTo(x + rh, y); } g.stroke(); g.restore();
     if (day.best >= 0) { g.fillStyle = rgb(colors['--ink']); g.beginPath(); g.arc(left + (day.best + .5) * cw, y + rh / 2 - .5, Math.max(2, Math.min(3.5, rh / 6)), 0, 7); g.fill(); }
-    (byDay[day.key] || []).forEach(c => { g.strokeStyle = rgb(colors['--bg']); g.lineWidth = 4; g.beginPath(); g.arc(X(c.t), y + rh / 2 - .5, Math.max(4, Math.min(8, rh / 3)), 0, 7); g.stroke(); g.strokeStyle = rgb(colors['--c' + (c.slot + 1)]); g.lineWidth = 2.5; g.stroke(); });
+    (byDay[day.key] || []).forEach(c => {
+      const inside = c.t >= R.X0 && c.t <= R.X1, cx = Math.max(left + geo.ringR, Math.min(W - geo.ringR, X(c.t))); // outside the hours shown: drawn faint at the edge
+      g.globalAlpha = inside ? 1 : .45;
+      g.strokeStyle = rgb(colors['--bg']); g.lineWidth = 4; g.beginPath(); g.arc(cx, y + rh / 2 - .5, geo.ringR, 0, 7); g.stroke(); g.strokeStyle = rgb(colors['--c' + (c.slot + 1)]); g.lineWidth = 2.5; g.stroke();
+      g.globalAlpha = 1;
+    });
     const sel = !!byDay[day.key];
     g.textAlign = 'left'; g.fillStyle = rgb(sel ? colors['--acc'] : colors['--ink']);
     g.font = (sel ? '600 ' : '') + (rh < 12 ? '11px' : '13px') + ' Barlow, sans-serif';
@@ -944,8 +1008,19 @@ function drawHM() {
     R.days.forEach((day, i) => { const x = X(day[k]), y = top + i * rh + rh / 2; if (x < left || x > W) { on = false; return; } on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; });
     g.strokeStyle = rgb(colors['--ink']); g.lineWidth = 1.5; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
   }
-  // new / full moon symbol at the hour it happens (clamped to the plot edge if outside the shown hours)
+  // highlight borders: gold = fastest cell on any day shown; magenta = the fastest shown candidate (t_b); both = two-tone
+  const cellBox = (i, j) => [left + j * cw, top + i * rh, Math.max(cw, 6), rh - 1];
+  const tb = tbCand(), boxes = [];
+  if (R.gbest) boxes.push({i: R.gbest.i, j: R.gbest.j, g: true});
+  if (tb) { const e = evals[tb.id], i = R.days.indexOf(e.day), j = Math.floor((tb.t - R.X0) / R.step); if (i >= 0 && j >= 0 && j < R.nc) { const o = boxes.find(b => b.i === i && b.j === j); if (o && Math.abs(e.c.r.T - R.gbest.T) < 1 / 60) o.m = true; else boxes.push({i, j, m: true}); } }
+  for (const b of boxes) {
+    const [bx, by, bw, bh] = cellBox(b.i, b.j);
+    if (b.g && b.m) { g.lineWidth = 4; g.strokeStyle = rgb(colors['--gold']); g.strokeRect(bx - 1, by - 1, bw + 2, bh + 2); g.setLineDash([4, 4]); g.strokeStyle = rgb(colors['--acc']); g.strokeRect(bx - 1, by - 1, bw + 2, bh + 2); g.setLineDash([]); }
+    else { g.lineWidth = 2.5; g.strokeStyle = rgb(colors[b.g ? '--gold' : '--acc']); g.strokeRect(bx - .5, by - .5, bw + 1, bh + 1); }
+  }
+  // new moon symbol at the hour it happens (the full-moon symbol was dropped: the day icons already show it)
   for (const e of moonEvents(R.days[0].t0 - 24 * 20, R.days[0].t0 + 24 * 40)) {
+    if (e.full) continue;
     const i = R.days.findIndex(d => e.tu >= d.t0 && e.tu < d.t0 + 24); if (i < 0) continue;
     const day = R.days[i], hr = e.tu - day.t0, inside = hr >= R.X0 && hr <= R.X1, x = X(Math.max(R.X0, Math.min(R.X1, hr))), y = top + i * rh + rh / 2 - .5, r = Math.max(4, Math.min(8, rh / 2 - 1));
     g.globalAlpha = inside ? 1 : .6;
@@ -995,14 +1070,22 @@ cv.addEventListener('mousemove', ev => {
   if (h.j < 0) { const day = R.days[h.i], mo = moonAt(day.t0 + 21), ev2 = moonEvents(day.t0 - 24 * 20, day.t0 + 24 * 40), nx = ev2.find(e => e.tu > day.t0 + 21);
     showTip(ev, day.long + '\nsunrise ' + fmtT(day.rise) + ' · sunset ' + fmtT(day.set) + '\n' + moonName(mo.p) + ', ' + Math.round(mo.illum * 100) + '% lit' + (nx ? '\n' + (nx.full ? 'full' : 'new') + ' moon in ' + Math.max(0, Math.round((nx.tu - day.t0 - 12) / 24)) + ' d' : '')); return; }
   const day = R.days[h.i], c = day.cells[h.j];
-  showTip(ev, day.long + ' · ' + (S.pmode === 'dep' ? 'depart ' : 'arrive ') + fmtT(c.x) + (isFinite(c.T) ? '\n' + fmtDur(c.T) + ' · net ' + fmtKt(c.ben) + ' · worst ' + fmtKt(c.minU) : '') + (c.night ? '\n(night)' : ''));
+  const tags = [R.gbest && R.gbest.i === h.i && R.gbest.j === h.j ? 'fastest on any day shown' : '', h.j === day.best ? 'best this day (' + METRIC[S.metric][0] + ')' : ''].filter(Boolean);
+  showTip(ev, day.long + ' · ' + (S.pmode === 'dep' ? 'depart ' : 'arrive ') + fmtT(c.x) + (isFinite(c.T) ? '\n' + fmtDur(c.T) + ' · net ' + fmtKt(c.ben) +
+    '\nworst ' + fmtKt(c.minU) + ' near ' + nearName(c.minS) + ' at ' + fmtT(c.minH) + '\nbest ' + fmtKt(c.maxU) + ' near ' + nearName(c.maxS) + ' at ' + fmtT(c.maxH) : '') +
+    (tags.length ? '\n' + tags.join(' · ') : '') + (c.night ? '\n(night)' : ''));
 });
 cv.addEventListener('mouseleave', () => tip.style.display = 'none');
+// candidate whose ring is under the pointer (on that day's row)
+function ringAt(ev, day) {
+  const b = cv.getBoundingClientRect(), x = ev.clientX - b.left;
+  return (S.cands || []).filter(c => c.k === day.key).find(c => { const cx = Math.max(geo.left + geo.ringR, Math.min(geo.W - geo.ringR, geo.X(c.t))); return Math.abs(cx - x) <= geo.ringR + 4; });
+}
 cv.addEventListener('click', ev => {
   const h = hit(ev); if (!h) return; const day = R.days[h.i]; S.cands = S.cands || [];
   if (h.j < 0) { const has = S.cands.some(c => c.k === day.key); if (has) S.cands = S.cands.filter(c => c.k !== day.key); else addCand(day); }
-  else { const t = day.cells[h.j].x, near = S.cands.find(c => c.k === day.key && Math.abs(c.t - t) < 0.13); if (!near) addCand(day, t); }
-  sortCands(); save(); drawHM(); renderCompare();
+  else { const ring = ringAt(ev, day); if (ring) { S.cands = S.cands.filter(c => c !== ring); if (S.ref === ring.id) S.ref = null; } else addCand(day, day.cells[h.j].x); }
+  sortCands(); save(); renderCompare();
 });
 // returns false (and flashes the warning) when the limit is reached
 function addCand(day, t) {
@@ -1011,13 +1094,15 @@ function addCand(day, t) {
   S.cands.push({id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), k: day.key, t: t != null ? t : day.best >= 0 ? day.cells[day.best].x : (day.win[0] + day.win[1]) / 2, slot, on: true});
   return true;
 }
-let toastT = 0;
+let toastT = 0, toastOff = false;
 function toast(flash) {
   const el = $('toast'), full = (S.cands || []).length >= MAXC;
-  el.textContent = full ? 'Maximum of ' + MAXC + ' candidates selected. Remove one (✕ in the table, or click its day label) to add another.' : '';
-  el.classList.toggle('show', full);
+  if (!full || flash) toastOff = false; // a refused add brings it back after dismissing
+  el.innerHTML = full ? 'Maximum of ' + MAXC + ' candidates selected. Remove one (click its ring, ✕ in the table, or its day label) to add another.<small>Click to dismiss</small>' : '';
+  el.classList.toggle('show', full && !toastOff);
   if (flash && full) { el.classList.add('flash'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('flash'), 900); }
 }
+$('toast').addEventListener('click', () => { toastOff = true; $('toast').classList.remove('show'); });
 const sortCands = () => S.cands.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : a.t - b.t);
 
 // ---------- candidates ----------
@@ -1037,24 +1122,32 @@ function evalCand(c) {
   return {day, c: tr, lo: Math.min(...ends), hi: Math.max(...ends), sens, fastT, fastX: day.fast >= 0 ? day.cells[day.fast].x : NaN};
 }
 const shown = () => (S.cands || []).filter(c => c.on && evals[c.id]);
-function refCand() { const sh = shown(); if (!sh.length) return null; const r = sh.find(c => c.id === S.ref); return r || sh.reduce((m, c) => evals[c.id].c.r.T < evals[m.id].c.r.T ? c : m); }
+// t_b: the fastest of the shown candidates
+function tbCand() { const sh = shown(); return sh.length ? sh.reduce((m, c) => evals[c.id].c.r.T < evals[m.id].c.r.T ? c : m) : null; }
+function refCand() { const sh = shown(); if (!sh.length) return null; const r = sh.find(c => c.id === S.ref); return r || tbCand(); }
+// highlight classes for a travel time: tb = equals t_b (shown candidates only), tg = equals the fastest on any day shown
+const hlCls = (T, on) => { const tb = tbCand(), c = []; if (on && tb && Math.round((T - evals[tb.id].c.r.T) * 60) === 0) c.push('tb'); if (R.gbest && Math.round((T - R.gbest.T) * 60) <= 0) c.push('tg'); return c.join(' '); };
+const TB = '<i>t</i><sub>b</sub>', DTBI = 'Δ<i>t</i><sub>b,<i>i</i></sub>', DTB = 'Δ<i>t</i><sub>b</sub>';
 
 function renderTray() {
   const cs = S.cands || [];
   if (!cs.length) { $('tray').innerHTML = '<p class="empty">No candidates yet. Click the heatmap above to add days and times.</p>'; return; }
-  const sh = shown(), bestShown = sh.length ? Math.min(...sh.map(c => evals[c.id].c.r.T)) : NaN, ref = refCand(), dep = S.pmode === 'dep';
-  $('tray').innerHTML = '<table><thead><tr><th>Show</th><th>Candidate</th><th>' + (dep ? 'Leave' : 'Arrive') + '</th><th>' + (dep ? 'Arrive (spread)' : 'Leave (spread)') + '</th><th>Time</th><th title="Compared with the fastest time on that day\'s plot">vs best that day</th><th title="Compared with the fastest shown candidate">vs best shown</th><th>Net</th><th>Worst</th><th>±45 min</th><th>Ref</th><th></th></tr></thead><tbody>' +
+  const tb = tbCand(), bestShown = tb ? evals[tb.id].c.r.T : NaN, ref = refCand(), dep = S.pmode === 'dep';
+  $('tray').innerHTML = '<table><thead><tr><th rowspan="2">Candidate</th><th rowspan="2">' + (dep ? 'Leave' : 'Arrive') + '</th><th rowspan="2">' + (dep ? 'Arrive' : 'Leave') + '</th><th rowspan="2" title="Travel time ± the spread of arrival times"><i>t</i></th><th rowspan="2" title="Difference from the fastest time on this candidate\'s day">' + DTBI + '</th><th rowspan="2" title="Difference from t_b, the fastest of the shown candidates">' + DTB + '</th><th colspan="3" style="text-align:center">Current met</th><th rowspan="2">±45 min</th><th rowspan="2">Ref</th><th rowspan="2"></th></tr>' +
+    '<tr><th title="Trip-average current">Net</th><th title="Most adverse current at any moment">Worst</th><th title="Strongest favourable current at any moment">Best</th></tr></thead><tbody>' +
     cs.map(c => {
       const e = evals[c.id]; if (!e) return '';
-      const T = e.c.r.T, dd = T - e.fastT, ds = T - bestShown, dark = e.c.arr > e.day.set || e.c.dep < e.day.rise;
+      const T = e.c.r.T, dd = T - e.fastT, ds = T - bestShown, nom = dep ? e.c.arr : e.c.dep, pm = Math.max(e.hi - nom, nom - e.lo);
       const smax = Math.max(0.2, ...e.sens.map(Math.abs)), drop = e.sens[3] - Math.min(e.sens[1], e.sens[5]);
       const bars = e.sens.map((b, i) => '<i title="' + [-45, -30, -15, 0, 15, 30, 45][i] + ' min: ' + fmtKt(b) + '" style="height:' + (4 + 16 * Math.abs(b) / smax).toFixed(0) + 'px;background:' + rgb(colorFor('ben', b)) + (i === 3 ? ';outline:2px solid var(--ink)' : '') + '"></i>').join('');
-      return '<tr class="' + (c.on ? '' : 'hid') + '" data-id="' + c.id + '"><td><input type="checkbox" data-a="on"' + (c.on ? ' checked' : '') + ' aria-label="Show this candidate"></td>' +
+      const hl = hlCls(T, c.on);
+      return '<tr class="' + (c.on ? '' : 'hid') + '" data-id="' + c.id + '">' +
         '<td><span class="sw" style="background:' + slotVar(c.slot) + '"></span><b>' + e.day.long + '</b></td>' +
-        '<td>' + fmtT(dep ? e.c.dep : e.c.arr) + '</td><td>' + fmtT(dep ? e.c.arr : e.c.dep) + ' <span class="best">(' + fmtT(e.lo) + '–' + fmtT(e.hi) + ')</span>' + (dark ? ' <span class="flag">dark</span>' : '') + '</td>' +
-        '<td>' + fmtDur(T) + '</td><td>' + (Math.round(dd * 60) <= 0 ? '<b>best</b>' : fmtMin(dd)) + ' <span class="best">@' + fmtT(e.fastX) + '</span></td>' +
-        '<td>' + (c.on ? (Math.round(ds * 60) <= 0 ? '<b>best</b>' : fmtMin(ds)) : '—') + '</td>' +
-        '<td><b>' + fmtKt(e.c.r.ben) + '</b></td><td>' + fmtKt(e.c.r.minU) + '</td>' +
+        '<td>' + timeWithIcon(e.day, dep ? e.c.dep : e.c.arr) + '</td><td>' + timeWithIcon(e.day, dep ? e.c.arr : e.c.dep) + '</td>' +
+        '<td><span class="hl ' + hl + '">' + fmtDur(T) + '</span> <span class="best">±' + fmtHMm(pm * 60).replace(/^[+−]/, '') + '</span></td>' +
+        '<td>' + fmtHMm(dd * 60, true) + '</td>' +
+        '<td>' + (c.on ? fmtHMm(Math.max(0, ds * 60), true) : '<span class="best">hidden</span>') + '</td>' +
+        '<td><b>' + fmtKt(e.c.r.ben) + '</b></td><td>' + fmtKt(e.c.r.minU) + '</td><td>' + fmtKt(e.c.r.maxU) + '</td>' +
         '<td><span class="sens">' + bars + '</span> <span class="best">' + (drop < 0.1 ? 'forgiving' : drop < 0.25 ? 'moderate' : 'sensitive') + '</span></td>' +
         '<td><input type="radio" name="ref" data-a="ref"' + (ref && ref.id === c.id ? ' checked' : '') + (c.on ? '' : ' disabled') + ' aria-label="Use as reference"></td>' +
         '<td><span class="acts"><button type="button" class="btn" data-a="-15">−15</button><button type="button" class="btn" data-a="15">+15</button><button type="button" class="btn" data-a="best" title="Best time that day">Best</button><button type="button" class="btn" data-a="rm" aria-label="Remove">✕</button></span></td></tr>';
@@ -1063,13 +1156,12 @@ function renderTray() {
 $('tray').addEventListener('click', ev => {
   const el = ev.target.closest('[data-a]'); if (!el) return; const tr = el.closest('tr'); const c = (S.cands || []).find(x => x.id === tr.dataset.id); if (!c) return;
   const a = el.dataset.a;
-  if (a === 'on') c.on = el.checked;
-  else if (a === 'ref') S.ref = c.id;
+  if (a === 'ref') S.ref = c.id;
   else if (a === 'rm') { S.cands = S.cands.filter(x => x !== c); if (S.ref === c.id) S.ref = null; }
   else if (a === 'best') { const d = R.days.find(x => x.key === c.k); if (d && d.best >= 0) c.t = d.cells[d.best].x; }
   else c.t += (+a) / 60;
-  if (a !== 'on' && a !== 'ref') sortCands();
-  save(); if (a !== 'on' && a !== 'ref') drawHM(); renderCompare();
+  if (a !== 'ref') sortCands();
+  save(); renderCompare();
 });
 
 // ---------- comparison charts ----------
@@ -1083,17 +1175,23 @@ function renderCompare(resetAxis) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === S.tab));
   updateAxis(resetAxis);
   renderTab();
+  drawHM(); // after evals: the heatmap marks t_b
 }
 function renderChips() {
   $('chips').innerHTML = (S.cands || []).map(c => '<button type="button" data-id="' + c.id + '" aria-pressed="' + c.on + '" title="Show or hide"><span class="sw" style="background:' + slotVar(c.slot) + '"></span>' + esc(candLabel(c)) + '</button>').join('');
 }
-$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = S.cands.find(x => x.id === b.dataset.id); if (!c) return; c.on = !c.on; save(); renderTray(); renderTab(); });
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = S.cands.find(x => x.id === b.dataset.id); if (!c) return; c.on = !c.on; save(); renderTray(); renderTab(); drawHM(); });
+function tbLine() {
+  const tb = tbCand(), g = R.gbest, dep = S.pmode === 'dep', lv = dep ? 'leave ' : 'arrive ';
+  return '<div class="tbline">' + (tb ? '<span><span class="hl tb">' + TB + ' = ' + fmtDur(evals[tb.id].c.r.T) + '</span> fastest of the shown candidates (' + esc(evals[tb.id].day.long) + ', ' + lv + fmtT(tb.t) + ')</span>' : '<span>No candidates shown.</span>') +
+    (g ? '<span><span class="hl tg">' + fmtDur(g.T) + '</span> fastest on any day in the plot (' + esc(g.day.long) + ', ' + lv + fmtT(g.day.cells[g.j].x) + ')</span>' : '') + '</div>';
+}
 function renderTab() {
   if (!R) return;
   const t = S.tab, sh = shown(), isTable = t === 'table';
-  $('tray').hidden = !isTable; chart.hidden = isTable; $('chips').hidden = isTable || !(S.cands || []).length;
-  if (isTable) { $('tabNote').textContent = 'Untick a candidate to hide it from the charts and the "vs best shown" column. "vs best that day" compares with the fastest time on that day\'s plot. The reference sets the zero line of the gain chart.'; return; }
+  $('tray').hidden = !isTable; chart.hidden = isTable; $('chips').hidden = !(S.cands || []).length;
   renderChips();
+  if (isTable) { $('tabNote').innerHTML = tbLine() + 'Click a chip to hide or show a candidate. ' + DTBI + ' is the difference from the fastest time on that candidate\'s day <i>i</i> (within the hours plotted); ' + DTB + ' is the difference from ' + TB + '. "—" marks the fastest. The reference sets the zero line of the gain chart.'; return; }
   if (!sh.length && t !== 'tl') { chart.innerHTML = '<p class="empty">Show at least one candidate to compare.</p>'; $('tabNote').textContent = ''; return; }
   if (t === 'gain') gainChart(sh); else if (t === 'cur') curChart(sh); else if (t === 'td') tdChart(sh); else timeline();
 }
@@ -1124,7 +1222,7 @@ function lineChart(o) {
   // o: {series:[{c, pts:[[s,y]]}], yFmt, yLabelHi, yLabelLo, note, H}
   const W = chart.clientWidth || 700, H = o.H || 300, l = 52, r = 96, t = 14, b = 48;
   const ys = o.series.flatMap(s => s.pts.map(p => p[1])), ymin0 = Math.min(0, ...ys), ymax0 = Math.max(0, ...ys);
-  const st = niceStep((ymax0 - ymin0) || 1, 5), ymin = Math.floor(ymin0 / st) * st, ymax = Math.ceil(ymax0 / st) * st || st;
+  const st = (o.step || niceStep)((ymax0 - ymin0) || 1, 5), ymin = Math.floor(ymin0 / st) * st, ymax = Math.ceil(ymax0 / st) * st || st;
   const X = d => l + d / M.L * (W - l - r), Y = v => t + (ymax - v) / ((ymax - ymin) || 1) * (H - t - b);
   let s = lowConf(X, t, H - t - b);
   for (let v = ymin; v <= ymax + 1e-9; v += st) s += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (Math.abs(v) < 1e-9 ? 'var(--mut)' : 'var(--line)') + '"' + (Math.abs(v) < 1e-9 ? ' stroke-width="1.5"' : '') + '/><text x="' + (l - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="12" fill="var(--mut)">' + o.yFmt(v) + '</text>';
@@ -1151,49 +1249,59 @@ function lineChart(o) {
 function gainChart(sh) {
   const ref = refCand(), rt = evals[ref.id].c.r.tr, n = Math.ceil(M.L / 0.25);
   const series = sh.map(c => { const tr = evals[c.id].c.r.tr, pts = []; for (let i = 0; i <= n; i++) { const s = Math.min(M.L, i * 0.25); pts.push([s, (timeAt(rt, s) - timeAt(tr, s)) * 60]); } return {c, pts, dash: c.id === ref.id}; });
-  $('tabNote').innerHTML = 'Minutes ahead (+) or behind (−) of the reference, <b>' + esc(candLabel(ref)) + '</b> (dashed), at each point along the route. Where lines separate is where one trip wins. The value at the right edge is the total difference in travel time.';
-  lineChart({series, yFmt: (v, tip) => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + Math.abs(Math.round(v)) + (tip ? ' min' : ''), yLabelHi: 'ahead of reference', yLabelLo: 'behind reference', aria: 'Minutes gained along the route'});
+  $('tabNote').innerHTML = 'Time ahead (+) or behind (−) of the reference, <b>' + esc(candLabel(ref)) + '</b> (dashed), at each point along the route, in hours and minutes. Where lines separate is where one trip wins. The value at the right edge is the total difference in travel time.';
+  const minStep = range => [5, 10, 15, 30, 60, 90, 120, 180, 240, 360].find(m => range / m <= 6) || 720; // tick steps in minutes
+  lineChart({series, step: minStep, yFmt: v => fmtHMm(v), yLabelHi: 'ahead of reference', yLabelLo: 'behind reference', aria: 'Time gained along the route'});
 }
 function curChart(sh) {
-  const series = sh.map(c => { const tr = evals[c.id].c.r.tr, bins = Math.ceil(M.L / 0.5), sum = new Array(bins).fill(0), cnt = new Array(bins).fill(0); tr.forEach(p => { const i = Math.min(bins - 1, Math.floor(p[1] / 0.5)); sum[i] += p[2]; cnt[i]++; }); const pts = []; for (let i = 0; i < bins; i++) if (cnt[i]) pts.push([Math.min(M.L, (i + 0.5) * 0.5), sum[i] / cnt[i]]); return {c, pts}; });
-  $('tabNote').textContent = 'The current each candidate meets where and when it passes, averaged per half mile. Above zero pushes you along.';
+  // the trip track itself (every 3 min of sailing), so peaks match the "worst" and "best" columns
+  const series = sh.map(c => ({c, pts: evals[c.id].c.r.tr.map(p => [p[1], p[2]])}));
+  $('tabNote').textContent = 'The current each candidate meets where and when it passes. Above zero pushes you along. The lowest and highest points of each line are its worst and best current in the table.';
   lineChart({series, yFmt: (v, tip) => tip ? fmtKt(v) : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(+v.toFixed(1)), yLabelHi: 'with you', yLabelLo: 'against you', aria: 'Current along the route'});
 }
 function tdChart(sh) {
-  const bg = sh.find(c => c.id === S.tdBg) || sh[0], be = evals[bg.id], day = be.day;
-  let x0 = Math.min(...sh.map(c => evals[c.id].c.dep)) - 0.5, x1 = Math.max(...sh.map(c => evals[c.id].c.arr)) + 0.5; x0 = Math.floor(x0); x1 = Math.ceil(x1);
-  $('tabNote').innerHTML = 'Clock time across, distance up the route. Each line is a trip; a steeper line is faster. The background is the current on <label style="display:inline-flex;margin:0"><select id="tdSel">' + sh.map(c => '<option value="' + c.id + '"' + (c.id === bg.id ? ' selected' : '') + '>' + esc(candLabel(c)) + '</option>').join('') + '</select></label>: blue pushes you along, orange is against you. Candidates on other days are drawn at their own clock times over this background.';
-  const W = chart.clientWidth || 700, H = Math.max(320, Math.min(520, W * 0.55)), l = 130, r = 12, t = 10, b = 30, dpr = window.devicePixelRatio || 1;
+  const bg = sh.find(c => c.id === S.tdBg) || sh[0], be = evals[bg.id], day = be.day, rel = S.tdX === 'rel';
+  // rel: time from each trip's own departure (start = 0); the background is then the current met by a trip leaving at the background candidate's time
+  const o0 = rel ? be.c.dep : 0, xOf = e => rel ? 0 : e.c.dep;
+  let x0 = rel ? 0 : Math.floor(Math.min(...sh.map(c => evals[c.id].c.dep)) - 0.5), x1 = Math.ceil(Math.max(...sh.map(c => xOf(evals[c.id]) + evals[c.id].c.r.T)) + (rel ? 0.25 : 0.5));
+  const opt = (v, txt) => '<option value="' + v + '"' + (S.tdX === v ? ' selected' : '') + '>' + txt + '</option>';
+  $('tabNote').innerHTML = 'Distance up the route against <label style="display:inline-flex;margin:0"><select id="tdX" aria-label="Time axis">' + opt('clock', 'clock time') + opt('rel', 'time from each departure (start = 0)') + '</select></label>. Each line is a trip; a steeper line is faster. The background is the current ' + (rel ? 'met by a trip leaving at the time of ' : 'on ') + '<label style="display:inline-flex;margin:0"><select id="tdSel" aria-label="Background">' + sh.map(c => '<option value="' + c.id + '"' + (c.id === bg.id ? ' selected' : '') + '>' + esc(candLabel(c)) + '</option>').join('') + '</select></label>: blue pushes you along, orange is against you. ' +
+    (rel ? 'Only that candidate (thick line) matches the background exactly; the others (dashed) left at other times.' : 'Candidates on other days (dashed) are drawn at their own clock times over this background.');
+  const W = chart.clientWidth || 700, H = Math.max(320, Math.min(520, W * 0.55)), l = W < 480 ? 96 : 130, r = 40, t = 10, b = 30, dpr = window.devicePixelRatio || 1;
   chart.innerHTML = '<canvas id="tdc" aria-label="Time-distance diagram"></canvas>';
   $('tdSel').addEventListener('change', e => { S.tdBg = e.target.value; save(); renderTab(); });
+  $('tdX').addEventListener('change', e => { S.tdX = e.target.value; save(); renderTab(); });
   const c = $('tdc'); c.width = W * dpr; c.height = H * dpr; c.style.height = H + 'px';
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const X = h => l + (h - x0) / (x1 - x0) * (W - l - r), Y = s => H - b - s / M.L * (H - t - b);
   const sc = {abs: scale && scale.metric !== 'T' ? scale.abs : 2};
   let umax = 0.5; const nx = Math.ceil((x1 - x0) * 6), ky = Math.max(1, Math.round(1 / M.ds));
   const grid = [];
-  for (let k = 0; k < M.n; k += ky) { const row = []; for (let i = 0; i < nx; i++) { const u = uAt(M, k, day.t0 + x0 + (i + 0.5) / 6, 0); row.push(u); umax = Math.max(umax, Math.abs(u)); } grid.push(row); }
+  for (let k = 0; k < M.n; k += ky) { const row = []; for (let i = 0; i < nx; i++) { const u = uAt(M, k, day.t0 + o0 + x0 + (i + 0.5) / 6, 0); row.push(u); umax = Math.max(umax, Math.abs(u)); } grid.push(row); }
   sc.abs = umax;
   grid.forEach((row, gi) => { const s0 = gi * ky * M.ds, s1 = Math.min(M.L, s0 + ky * M.ds); row.forEach((u, i) => { g.fillStyle = rgb(mix(colorFor('ben', u, sc), colors['--bg'], 0.35)); g.fillRect(X(x0 + i / 6), Y(s1), (W - l - r) / nx + 1, Y(s0) - Y(s1) + 1); }); });
-  // night
+  // night (of the background trip, shifted in rel mode)
   g.fillStyle = 'rgba(0,0,0,.16)';
-  for (const n of [[-48, day.rise], [day.set, day.rise + 24], [day.set + 24, 99]]) { const a = Math.max(n[0], x0), z = Math.min(n[1], x1); if (z > a) g.fillRect(X(a), t, X(z) - X(a), H - t - b); }
+  for (const n of [[-48, day.rise], [day.set, day.rise + 24], [day.set + 24, 99]]) { const a = Math.max(n[0] - o0, x0), z = Math.min(n[1] - o0, x1); if (z > a) g.fillRect(X(a), t, X(z) - X(a), H - t - b); }
   // axes
   g.font = '12px Barlow, sans-serif'; g.fillStyle = rgb(colors['--mut']); g.textAlign = 'center'; g.textBaseline = 'top';
   const ev = x1 - x0 > 16 ? 2 : 1;
-  for (let h = Math.ceil(x0); h <= x1; h += ev) { g.fillText(fmtT(h).replace(':00', ''), X(h), H - b + 6); g.strokeStyle = rgb(colors['--bg']); g.globalAlpha = .5; g.beginPath(); g.moveTo(X(h), t); g.lineTo(X(h), H - b); g.stroke(); g.globalAlpha = 1; }
+  for (let h = Math.ceil(x0); h <= x1; h += ev) { g.fillText(rel ? h + 'h' : fmtT(h).replace(':00', ''), X(h), H - b + 6); g.strokeStyle = rgb(colors['--bg']); g.globalAlpha = .5; g.beginPath(); g.moveTo(X(h), t); g.lineTo(X(h), H - b); g.stroke(); g.globalAlpha = 1; }
   g.textAlign = 'right'; g.textBaseline = 'middle'; let lastY = 1e9;
   M.pts.forEach(p => { const y = Y(p.d); if (lastY - y >= 14) { g.fillStyle = rgb(colors['--ink']); g.fillText(p.name, l - 6, y); lastY = y; } g.strokeStyle = rgb(colors['--mut']); g.beginPath(); g.moveTo(l - 3, y); g.lineTo(l, y); g.stroke(); });
+  // right axis: distance in nm
+  g.textAlign = 'left'; g.fillStyle = rgb(colors['--mut']); const ns = niceStep(M.L, 6);
+  for (let s = 0; s <= M.L + 1e-9; s += ns) { const y = Y(s); g.strokeStyle = rgb(colors['--mut']); g.beginPath(); g.moveTo(W - r, y); g.lineTo(W - r + 4, y); g.stroke(); g.fillText(+s.toFixed(1) + (s + ns > M.L + 1e-9 ? ' nm' : ''), W - r + 6, y); }
   // trips
   sh.forEach(cn => {
-    const e = evals[cn.id]; g.beginPath(); e.c.r.tr.forEach((p, i) => { const x = X(e.c.dep + p[0]), y = Y(p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.lineJoin = 'round'; g.strokeStyle = rgb(colors['--bg']); g.lineWidth = 5; g.stroke(); g.strokeStyle = rgb(colors['--c' + (cn.slot + 1)]); g.lineWidth = cn.id === bg.id ? 3 : 2.25; g.setLineDash(cn.k === day.key ? [] : [6, 4]); g.stroke(); g.setLineDash([]);
+    const e = evals[cn.id], x00 = xOf(e); g.beginPath(); e.c.r.tr.forEach((p, i) => { const x = X(x00 + p[0]), y = Y(p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.lineJoin = 'round'; g.strokeStyle = rgb(colors['--bg']); g.lineWidth = 5; g.stroke(); g.strokeStyle = rgb(colors['--c' + (cn.slot + 1)]); g.lineWidth = cn.id === bg.id ? 3 : 2.25;
+    g.setLineDash((rel ? cn.id === bg.id : cn.k === day.key) ? [] : [6, 4]); g.stroke(); g.setLineDash([]);
   });
   c.addEventListener('mousemove', ev => {
     const bb = c.getBoundingClientRect(), x = ev.clientX - bb.left, y = ev.clientY - bb.top; if (x < l || x > W - r || y < t || y > H - b) { tip.style.display = 'none'; return; }
     const h = x0 + (x - l) / (W - l - r) * (x1 - x0), s = (H - b - y) / (H - t - b) * M.L, k = Math.min(M.n - 1, Math.round(s / M.ds));
-    const near = M.pts.reduce((m, p) => Math.abs(p.d - s) < Math.abs(m.d - s) ? p : m);
-    showTip(ev, day.long + ' ' + fmtT(h) + '\n' + s.toFixed(1) + ' nm, near ' + near.name + '\ncurrent ' + fmtKt(uAt(M, k, day.t0 + h, 0)));
+    showTip(ev, (rel ? fmtDur(h) + ' after leaving (' + day.long + ' ' + fmtT(o0 + h) + ' for the background trip)' : day.long + ' ' + fmtT(h)) + '\n' + s.toFixed(1) + ' nm, near ' + nearName(s) + '\ncurrent ' + fmtKt(uAt(M, k, day.t0 + o0 + h, 0)));
   });
   c.addEventListener('mouseleave', () => tip.style.display = 'none');
 }
@@ -1217,16 +1325,17 @@ function trkHTML(c, e) {
     '<div class="hd" style="left:' + P(c.t) + ';background:' + slotVar(c.slot) + '"></div>';
 }
 function timeline() {
-  $('tabNote').textContent = 'Drag along a bar to change that candidate\'s time; the table and charts follow. The bar is coloured by the current met; the hatched box is the arrival spread; shading is night.';
+  $('tabNote').innerHTML = tbLine() + 'Drag along a bar to change that candidate\'s time; the table and charts follow. The bar is coloured by the current met; the hatched box is the arrival spread; shading is night.';
   const cs = S.cands || [];
   const span = axis[1] - axis[0], every = span > 18 ? 3 : span > 10 ? 2 : 1, ticks = [];
   for (let h = Math.ceil(axis[0] / every) * every; h <= axis[1]; h += every) { const p = (h - axis[0]) / span * 100; if (p > 2 && p < 98) ticks.push('<span style="left:' + p + '%">' + fmtT(h).replace(':00', '') + '</span>'); }
-  chart.innerHTML = '<div class="row" style="border:0;padding:0"><div></div><div class="axis">' + ticks.join('') + '</div></div>' + (cs.length ? cs.map(c => { const e = evals[c.id]; return '<div class="row' + (c.on ? '' : ' off') + '" data-id="' + c.id + '"><div class="rl"><b><span class="sw" style="background:' + slotVar(c.slot) + '"></span>' + e.day.long + '</b><small>' + fmtT(e.c.dep) + ' → ' + fmtT(e.c.arr) + ' · ' + fmtDur(e.c.r.T) + '</small></div><div class="trk" data-id="' + c.id + '">' + trkHTML(c, e) + '</div></div>'; }).join('') : '<p class="empty">No candidates.</p>');
+  chart.innerHTML = '<div class="row" style="border:0;padding:0"><div></div><div class="axis">' + ticks.join('') + '</div></div>' + (cs.length ? cs.map(c => { const e = evals[c.id]; return '<div class="row' + (c.on ? '' : ' off') + '" data-id="' + c.id + '"><div class="rl"><b><span class="sw" style="background:' + slotVar(c.slot) + '"></span>' + e.day.long + '</b><small>' + rlText(c, e) + '</small></div><div class="trk" data-id="' + c.id + '">' + trkHTML(c, e) + '</div></div>'; }).join('') : '<p class="empty">No candidates.</p>');
 }
+const rlText = (c, e) => timeWithIcon(e.day, e.c.dep) + ' → ' + timeWithIcon(e.day, e.c.arr) + ' · <span class="hl ' + hlCls(e.c.r.T, c.on) + '">' + fmtDur(e.c.r.T) + '</span>';
 let drag = null;
 chart.addEventListener('pointerdown', ev => { const t = ev.target.closest('.trk'); if (!t) return; drag = t.dataset.id; t.setPointerCapture?.(ev.pointerId); moveTo(ev, t); });
 addEventListener('pointermove', ev => { if (!drag) return; const t = chart.querySelector('.trk[data-id="' + drag + '"]'); if (t) moveTo(ev, t); });
-const endDrag = () => { if (!drag) return; drag = null; sortCands(); save(); drawHM(); renderCompare(); };
+const endDrag = () => { if (!drag) return; drag = null; sortCands(); save(); renderCompare(); };
 addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
 function moveTo(ev, t) {
   const b = t.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width));
@@ -1234,9 +1343,45 @@ function moveTo(ev, t) {
   const nt = Math.round((axis[0] + f * (axis[1] - axis[0])) * 12) / 12; if (nt === c.t) return;
   c.t = nt; evals[c.id] = evalCand(c);
   t.innerHTML = trkHTML(c, evals[c.id]);
-  const sm = t.parentNode.querySelector('.rl small'), e = evals[c.id]; if (sm) sm.textContent = fmtT(e.c.dep) + ' → ' + fmtT(e.c.arr) + ' · ' + fmtDur(e.c.r.T);
+  const sm = t.parentNode.querySelector('.rl small'), e = evals[c.id]; if (sm) sm.innerHTML = rlText(c, e);
   renderTray();
 }
+
+// ---------- legend popup: easy to open, scroll and close on desktop or phone (no hover needed) ----------
+function legendPopup(start) {
+  const k = v => '<span class="k" style="background:' + v + '"></span>', dep = S.pmode === 'dep';
+  const ring = c => '<svg class="ti" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="' + c + '" stroke-width="2.5"/></svg>';
+  const box = cls => '<span class="hl ' + cls + '">&nbsp;&nbsp;&nbsp;</span>';
+  const P = {
+    hm: '<h4>Colours</h4><p>Each cell is one ' + (dep ? 'departure' : 'arrival') + ' time (columns, every 15 min) on one day (rows). It is coloured by the selected measure:</p><ul>' +
+      '<li><b>Net current</b>: ' + METRIC.ben[1].replace(/^[^:]+: /, '') + '</li><li><b>Travel time</b>: ' + METRIC.T[1].replace(/^[^:]+: /, '') + '</li><li><b>Worst current</b>: ' + METRIC.minU[1].replace(/^[^:]+: /, '').replace(' Hover a cell to see where and when.', '') + '</li><li><b>Best current</b>: ' + METRIC.maxU[1].replace(/^[^:]+: /, '').replace(' Hover a cell to see where and when.', '') + '</li></ul>' +
+      '<p>' + k(rgb(colors['--fav'])) + 'blue is good (current with you, or faster); ' + k(rgb(colors['--adv'])) + 'orange is bad; ' + k(rgb(colors['--neu'])) + 'grey is neutral. The bar under the plot gives the values. "Refit scales" fits the colours to what is on screen now.</p>' +
+      '<h4>Marks</h4><ul><li><b>Black dot</b>: each day\'s best time for the selected measure, within the hours shown.</li>' +
+      '<li>' + ring('var(--c1)') + ' <b>Coloured ring</b>: a candidate, in its own colour. Click a cell to add one, click its ring to remove it. Click a day label to add that day\'s best time, or remove that day\'s candidates. A faint ring at the edge is outside the hours shown.</li>' +
+      '<li>' + box('tb') + ' <b>Magenta box</b>: the fastest of the shown candidates (<i>t</i><sub>b</sub>).</li>' +
+      '<li>' + box('tg') + ' <b>Gold box</b>: the fastest cell on any day shown, whatever the candidates.</li>' +
+      '<li>' + box('tb tg') + ' <b>Two-tone box</b>: both at once.</li></ul>' +
+      '<h4>Day and night</h4><ul><li>Night cells are darkened and hatched. The dashed lines are sunrise and sunset. A light line marks every hour.</li>' +
+      '<li>The small moon beside each day shows the phase that evening. A dark disc in a row marks the hour of a new moon. The line above the plot lists new and full moons. Spring tides (stronger currents) follow new and full moon by 1–2 days.</li></ul>',
+    table: '<h4>Columns</h4><ul><li><b>' + (dep ? 'Leave / Arrive' : 'Arrive / Leave') + '</b>: clock times; "+1d" is the next day. ' + TI.rise + ' or ' + TI.set + ' means within one nautical-twilight length (sun 12° below the horizon) of sunrise or sunset; ' + TI.night + ' means night.</li>' +
+      '<li><b><i>t</i></b>: travel time, ± how much the ' + (dep ? 'arrival' : 'departure') + ' may shift with the speed spread and the current timing error.</li>' +
+      '<li><b>' + DTBI + '</b>: difference from the fastest time on that candidate\'s day <i>i</i>, within the hours plotted. Negative means faster than anything plotted (the candidate lies outside the hours shown).</li>' +
+      '<li><b>' + DTB + '</b>: difference from <i>t</i><sub>b</sub>, the fastest of the shown candidates.</li><li>"—" marks the fastest (zero difference).</li>' +
+      '<li><b>Current met</b>: <b>Net</b> is the trip average; <b>Worst</b> is the most adverse current at any moment; <b>Best</b> is the strongest favourable current at any moment.</li>' +
+      '<li><b>±45 min</b>: net current if you left 45, 30 or 15 min earlier or later (the outlined bar is the chosen time). Short, even bars are forgiving.</li>' +
+      '<li><b>Ref</b>: the candidate the gain chart is measured against. Buttons move the time by 15 min, jump to the day\'s best, or remove the candidate.</li></ul>' +
+      '<h4>Highlights</h4><p>' + box('tb') + ' magenta: equals <i>t</i><sub>b</sub>. ' + box('tg') + ' gold: equals the fastest on any day shown. ' + box('tb tg') + ' both. The same colours mark the heatmap.</p>' +
+      '<h4>Show and hide</h4><p>Click a candidate\'s chip above the table or chart. Hidden candidates are dimmed and left out of <i>t</i><sub>b</sub> and the charts.</p>',
+    tl: '<p>One row per candidate, on a shared clock axis. The bar runs from departure to arrival and is coloured by the current met (blue with you, orange against). The hatched box is the spread of ' + (dep ? 'arrival' : 'departure') + ' times. Grey shading is night. The coloured tick is the candidate\'s chosen time.</p><p><b>Drag</b> along a row to move that candidate; the table and charts follow when you let go.</p>',
+    gain: '<p>Across: distance along the route, with the waypoints named. Up: how far ahead (+) or behind (−) of the reference candidate (dashed) each trip is at that point, in hours and minutes. The value at the right edge is the total difference in travel time. Where lines pull apart is where one trip gains. Shaded stretches have no nearby NOAA station (interpolated currents).</p>',
+    cur: '<p>Across: distance along the route. Up: the current each trip meets where and when it passes (+ pushes you along). The lowest point of a line is its worst current and the highest its best, as in the table. Shaded stretches have no nearby NOAA station.</p>',
+    td: '<p>Up: distance along the route (waypoints on the left, nm on the right). Across: clock time, or time from each departure if you choose "start = 0". Each line is a trip; steeper is faster, flat is stalled.</p><p>The background is the current field: in clock mode, the current at every place and time on the chosen day; in "start = 0" mode, the current met by a trip leaving at the chosen candidate\'s time. Blue pushes you along, orange is against you, dark bands are night. A thick line is the background candidate; dashed lines are trips on other days (clock mode) or at other times (start = 0).</p>'
+  };
+  const tabs = [['hm', 'Overview plot'], ['table', 'Table'], ['tl', 'Timeline'], ['gain', 'Gain along route'], ['cur', 'Current along route'], ['td', 'Time–distance']]
+    .map(([id, label]) => ({id, label, render: b => { b.innerHTML = '<div class="lgpop">' + P[id] + '</div>'; }}));
+  Popup.open({title: 'Legend', size: 'md', tabs, tab: start, actions: [{label: 'Close', primary: true, onClick: c => c()}]});
+}
+document.querySelectorAll('[data-legend]').forEach(b => b.addEventListener('click', () => legendPopup(b.dataset.legend === 'hm' ? 'hm' : S.tab)));
 
 // ---------- controls ----------
 function setDisabled(el, off) { el.querySelectorAll('input,select,button').forEach(x => x.disabled = off); el.classList.toggle('off', off); }
@@ -1250,7 +1395,7 @@ function syncUI() {
   $('routeBtn').innerHTML = '<span><b>' + esc(PORTS[S.a].short) + ' → ' + esc(PORTS[S.b].short) + ' · ' + L.toFixed(1) + ' nm</b><small>' + (quick ? 'Minimum-distance channel route' : esc(alt ? alt.name + ' ' + alt.ver : 'Channel centreline v1') + ' · corridor shown') + '</small></span><span>Change ›</span>';
   drawMiniMap();
   $('from').value = S.from; $('days').value = S.days; $('daysOut').textContent = S.days;
-  const hr = S.hours[S.pmode], hopt = from => Array.from({length: 9}, (_, i) => i * 3).filter(h => from ? h < 24 : h > 0).map(h => '<option value="' + h + '">' + String(h).padStart(2, '0') + ':00</option>').join('');
+  const hr = S.hours, hopt = from => Array.from({length: 9}, (_, i) => i * 3).filter(h => from ? h < 24 : h > 0).map(h => '<option value="' + h + '">' + String(h).padStart(2, '0') + ':00</option>').join('');
   $('hA').innerHTML = hopt(true); $('hB').innerHTML = hopt(false); $('hA').value = hr[0]; $('hB').value = hr[1];
   // vessel
   $('boat').innerHTML = Object.keys(BOATS).map(k => '<option value="' + k + '">' + esc(BOATS[k].name) + '</option>').join('') + Object.keys(SAVED).map(k => '<option value="' + k + '">' + esc(SAVED[k].name) + '</option>').join('');
@@ -1297,20 +1442,31 @@ function recompute(opts) {
   const lab = S.pmode === 'dep' ? 'departure' : 'arrival', vbar = M.L / (M.vk.reduce((a, v) => a + 1 / v, 0) / M.n) / M.L;
   $('ovTitle').textContent = 'Every day, every ' + lab + ' time';
   $('ovSub').textContent = PORTS[S.a].short + ' → ' + PORTS[S.b].short + ' · ' + M.L.toFixed(1) + ' nm · ' + R.days[0].long + ' to ' + R.days[R.days.length - 1].long + ' · ' +
-    (S.rmode === 'qtd' || S.motor ? S.avg + ' kt' : 'about ' + vbar.toFixed(1) + ' kt made good through the water') + ' · coloured by ' + ({ben: 'net current over the trip', T: 'travel time', minU: 'worst current met'}[S.metric]);
-  drawHM(); renderCompare(opts.resetAxis); save();
+    (S.rmode === 'qtd' || S.motor ? S.avg + ' kt' : 'about ' + vbar.toFixed(1) + ' kt made good through the water') + ' · coloured by ' + METRIC[S.metric][0];
+  $('metricNote').textContent = METRIC[S.metric][1];
+  renderCompare(opts.resetAxis); save();
 }
 const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
 $('dsrc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.data) return; S.data = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 $('rmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.rmode) return; S.rmode = b.dataset.v; syncUI(); recompute({resetScale: true}); });
-$('pmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.pmode) return; S.pmode = b.dataset.v; S.cands = null; syncUI(); recompute({resetScale: true, resetAxis: true}); });
+// switching Departure <-> Arrival keeps each candidate as the same trip: its marker moves to that trip's arrival (or departure) time
+$('pmode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.v === S.pmode) return;
+  const toArr = b.dataset.v === 'arr', days = daysList();
+  S.cands = S.cands && S.cands.map(c => {
+    const ev = evals[c.id]; if (!ev) return c;
+    const tu = ev.day.t0 + (toArr ? ev.c.arr : ev.c.dep), d = days.find(x => tu >= x.t0 && tu < x.t0 + 24) || ev.day;
+    return Object.assign({}, c, {k: d.key, t: Math.round((tu - d.t0) * 60) / 60});
+  });
+  S.pmode = b.dataset.v; syncUI(); recompute({resetScale: true, resetAxis: true});
+});
 $('routeBtn').addEventListener('click', routePopup);
 $('map').addEventListener('click', routePopup);
 $('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
 let daysT = 0;
 $('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; clearTimeout(daysT); daysT = setTimeout(() => recompute(), 150); });
 for (const [id, i] of [['hA', 0], ['hB', 1]]) $(id).addEventListener('change', e => {
-  const h = S.hours[S.pmode]; h[i] = +e.target.value;
+  const h = S.hours; h[i] = +e.target.value;
   if (h[1] <= h[0]) { if (i === 0) h[1] = Math.min(24, h[0] + 3); else h[0] = Math.max(0, h[1] - 3); }
   syncUI(); recompute({resetAxis: true});
 });
@@ -1321,12 +1477,12 @@ $('polarBtn').addEventListener('click', polarPopup);
 for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).addEventListener('change', e => { S[k] = num(e.target.value, S[k]); if (k === 'wdir') S[k] = ((S[k] % 360) + 360) % 360; syncUI(); recompute(); });
 $('segBtn').addEventListener('click', segPopup);
 $('metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metric = b.dataset.m; syncUI(); recompute({resetScale: true}); });
-$('refit').addEventListener('click', () => { updateScale(true); drawHM(); renderCompare(true); });
+$('refit').addEventListener('click', () => { updateScale(true); renderCompare(true); });
 
-window.__planner = {get R() { return R; }, get M() { return M; }, NOAA, recompute}; // test hook
+window.__planner = {get R() { return R; }, get M() { return M; }, get geo() { return geo; }, get evals() { return evals; }, S, NOAA, recompute}; // test hook
 readColors(); syncUI(); recompute({resetScale: true, resetAxis: true});
 let rz = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { drawHM(); if (!drag) renderTab(); }); }); ro.observe(cv);
-const redraw = () => { readColors(); drawHM(); renderCompare(); };
+const redraw = () => { readColors(); renderCompare(); };
 new MutationObserver(redraw).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
 }
