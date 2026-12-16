@@ -15,7 +15,7 @@
 --sea:light-dark(#0f3b57,#0a2536);--seaink:#eaf4fa;
 --acc:light-dark(#b0127a,#ff5cb8);--fav:light-dark(#1b6aa5,#4aa3e8);--adv:light-dark(#c94a24,#ff7a52);--neu:light-dark(#efefef,#2a3640);
 --night:light-dark(rgba(16,32,44,.10),rgba(0,0,0,.38));--win:light-dark(rgba(176,18,122,.10),rgba(255,92,184,.15));
---shore:light-dark(#7d8f9b,#5d7383);--gold:light-dark(#d99a00,#ffd23f);--land:light-dark(#f4f1ea,#13202b);
+--shore:light-dark(#7d8f9b,#5d7383);--gold:light-dark(#d99a00,#ffd23f);--moonlit:light-dark(#d4ad2c,#f2ecd0);--land:light-dark(#f4f1ea,#13202b);
 --c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);
 --c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -103,6 +103,12 @@ tr.hid td{opacity:.45}
 .hl.tb{border-color:var(--acc)}
 .hl.tg{border-color:var(--gold)}
 .hl.tb.tg{border-width:3px;border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,repeating-linear-gradient(45deg,var(--acc) 0 5px,var(--gold) 5px 10px) border-box}
+/* candidate column stays put while the table scrolls sideways on phones */
+.tray .stk{position:sticky;left:0;z-index:1;background:var(--bg)}.tray th.stk{background:var(--panel)}
+tr.hid td.stk{opacity:1}tr.hid td.stk>*{opacity:.45}
+/* wind-by-segment table: segment names wrap so the inputs fit on a phone */
+.segtab td:first-child{white-space:normal;min-width:8em;max-width:14em}
+.segtab input[type=number]{width:4.2em}
 .ti{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-left:4px}
 .ti.sun{color:var(--gold)}.ti.moon{color:var(--mut)}
 .tbline{font-size:14px;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
@@ -727,7 +733,7 @@ const NOAA = (() => {
 // ---------- colors ----------
 const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
 function cssColor(v) { probe.style.color = 'var(' + v + ')'; const m = getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(Number); }
-const CV = ['--fav', '--adv', '--neu', '--ink', '--mut', '--acc', '--gold', '--bg', '--line', '--panel', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'];
+const CV = ['--fav', '--adv', '--neu', '--ink', '--mut', '--acc', '--gold', '--moonlit', '--bg', '--line', '--panel', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'];
 function readColors() { for (const v of CV) colors[v] = cssColor(v); }
 const mix = (a, b, f) => a.map((x, i) => Math.round(x + (b[i] - x) * f));
 const rgb = c => 'rgb(' + c.join(',') + ')';
@@ -898,7 +904,7 @@ function segPopup() {
   const pts = routePath(S.a, S.b, altFor()), key = routeKey(), sw = JSON.parse(JSON.stringify(S.segWind[key] || []));
   const render = body => {
     const cf = cfg(), polar = cf.src === 'polar', awaCls = polar ? '' : ' class="off" title="Needs boat speed from a polar"';
-    body.innerHTML = '<p class="note" style="margin-top:0">Blank cells use the main wind (' + S.wdir + '° at ' + S.wspd + ' kt). Direction is where the wind blows from, in degrees true. TWA is the true wind angle actually sailed (the tacking or gybing angle when beating or running). AWA is the apparent wind angle' + (polar ? '.' : ', shown only with speed from a polar.') + '</p><div style="overflow-x:auto"><table><tr><th>Segment</th><th>Course</th><th>From °</th><th>kt</th><th>Point of sail</th><th>TWA</th><th' + awaCls + '>AWA</th></tr>' +
+    body.innerHTML = '<p class="note" style="margin-top:0">Blank cells use the main wind (' + S.wdir + '° at ' + S.wspd + ' kt). Direction is where the wind blows from, in degrees true. TWA is the true wind angle actually sailed (the tacking or gybing angle when beating or running). AWA is the apparent wind angle' + (polar ? '.' : ', shown only with speed from a polar.') + '</p><div style="overflow-x:auto"><table class="segtab"><tr><th>Segment</th><th>Course</th><th>From °</th><th>kt</th><th>Point of sail</th><th>TWA</th><th' + awaCls + '>AWA</th></tr>' +
       pts.slice(0, -1).map((p, i) => { const c = sw[i] || {}, st = sailState(cf, c.dir != null ? c.dir : S.wdir, c.spd != null ? c.spd : S.wspd, bearing(p, pts[i + 1]));
         return '<tr><td>' + esc(p.name) + ' → ' + esc(pts[i + 1].name) + '</td><td>' + Math.round(st.hd) + '°</td><td><input type="number" min="0" max="359" step="5" data-i="' + i + '" data-f="dir" value="' + (c.dir != null ? c.dir : '') + '" placeholder="' + S.wdir + '"></td><td><input type="number" min="0" max="40" step="1" data-i="' + i + '" data-f="spd" value="' + (c.spd != null ? c.spd : '') + '" placeholder="' + S.wspd + '"></td><td>' + st.desc + '</td><td>' + Math.round(st.twa) + '°</td><td' + awaCls + '>' + (st.awa != null ? Math.round(st.awa) + '°' : '—') + '</td></tr>'; }).join('') + '</table></div>';
     body.querySelector('table').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const v = parseFloat(e.target.value); sw[+i] = sw[+i] || {}; sw[+i][e.target.dataset.f] = isFinite(v) ? v : null; Popup.rerender(); });
@@ -1018,7 +1024,7 @@ function drawHM() {
     const sel = !!byDay[day.key];
     g.textAlign = 'left'; g.fillStyle = rgb(sel ? colors['--acc'] : colors['--ink']);
     g.font = (sel ? '600 ' : '') + (rh < 12 ? '11px' : '13px') + ' Barlow, sans-serif';
-    if (rh >= 9 && (rh >= 12 || i % 2 === 0)) g.fillText((sel ? '● ' : '') + day.short, 4, y + rh / 2);
+    if (rh >= 9 && (rh >= 12 || i % 2 === 0)) g.fillText((sel && W >= 480 ? '● ' : '') + day.short, 4, y + rh / 2); // phones: colour and weight only, no room for the dot
     const mo = moonAt(day.t0 + 21); // phase at 21:00 local
     moonIcon(g, left - 9, y + rh / 2 - .5, Math.max(3, Math.min(6, rh / 2 - 2)), mo.p);
   });
@@ -1063,7 +1069,7 @@ function moonIcon(g, x, y, r, p) {
   g.beginPath();
   if (p < 0.5) { g.arc(x, y, r, -PI / 2, PI / 2, false); g.ellipse(x, y, rx, r, 0, PI / 2, -PI / 2, c > 0); }
   else { g.arc(x, y, r, PI / 2, 3 * PI / 2, false); g.ellipse(x, y, rx, r, 0, 3 * PI / 2, PI / 2, c > 0); }
-  g.fillStyle = '#f2ecd0'; g.fill();
+  g.fillStyle = rgb(colors['--moonlit']); g.fill(); // pale in dark mode, golden in light mode so it shows on white
   g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.strokeStyle = 'rgba(120,135,150,.8)'; g.lineWidth = 0.75; g.stroke();
 }
 // line above the plot: new/full moons in range, or how far the nearest ones are outside it
@@ -1156,7 +1162,7 @@ function renderTray() {
   const cs = S.cands || [];
   if (!cs.length) { $('tray').innerHTML = '<p class="empty">No candidates yet. Click the heatmap above to add days and times.</p>'; return; }
   const tb = tbCand(), bestShown = tb ? evals[tb.id].c.r.T : NaN, ref = refCand(), dep = S.pmode === 'dep';
-  $('tray').innerHTML = '<table><thead><tr><th rowspan="2">Candidate</th><th rowspan="2">' + (dep ? 'Leave' : 'Arrive') + '</th><th rowspan="2">' + (dep ? 'Arrive' : 'Leave') + '</th><th rowspan="2" title="Travel time ± the spread of arrival times"><i>t</i></th><th rowspan="2" title="Difference from the fastest time on this candidate\'s day">' + DTBI + '</th><th rowspan="2" title="Difference from t_b, the fastest of the shown candidates">' + DTB + '</th><th colspan="3" style="text-align:center">Current met</th><th rowspan="2">±45 min</th><th rowspan="2">Ref</th><th rowspan="2"></th></tr>' +
+  $('tray').innerHTML = '<table><thead><tr><th rowspan="2" class="stk">Candidate</th><th rowspan="2">' + (dep ? 'Leave' : 'Arrive') + '</th><th rowspan="2">' + (dep ? 'Arrive' : 'Leave') + '</th><th rowspan="2" title="Travel time ± the spread of arrival times"><i>t</i></th><th rowspan="2" title="Difference from the fastest time on this candidate\'s day">' + DTBI + '</th><th rowspan="2" title="Difference from t_b, the fastest of the shown candidates">' + DTB + '</th><th colspan="3" style="text-align:center">Current met</th><th rowspan="2">±45 min</th><th rowspan="2">Ref</th><th rowspan="2"></th></tr>' +
     '<tr><th title="Trip-average current">Net</th><th title="Most adverse current at any moment">Worst</th><th title="Strongest favourable current at any moment">Best</th></tr></thead><tbody>' +
     cs.map(c => {
       const e = evals[c.id]; if (!e) return '';
@@ -1165,7 +1171,7 @@ function renderTray() {
       const bars = e.sens.map((b, i) => '<i title="' + [-45, -30, -15, 0, 15, 30, 45][i] + ' min: ' + fmtKt(b) + '" style="height:' + (4 + 16 * Math.abs(b) / smax).toFixed(0) + 'px;background:' + rgb(colorFor('ben', b)) + (i === 3 ? ';outline:2px solid var(--ink)' : '') + '"></i>').join('');
       const hl = hlCls(T, c.on);
       return '<tr class="' + (c.on ? '' : 'hid') + '" data-id="' + c.id + '">' +
-        '<td><span class="sw" style="background:' + slotVar(c.slot) + '"></span><b>' + e.day.long + '</b></td>' +
+        '<td class="stk"><span class="sw" style="background:' + slotVar(c.slot) + '"></span><b>' + e.day.long + '</b></td>' +
         '<td>' + timeWithIcon(e.day, dep ? e.c.dep : e.c.arr) + '</td><td>' + timeWithIcon(e.day, dep ? e.c.arr : e.c.dep) + '</td>' +
         '<td><span class="hl ' + hl + '">' + fmtDur(T) + '</span> <span class="best">±' + fmtHMm(pm * 60).replace(/^[+−]/, '') + '</span></td>' +
         '<td>' + fmtHMm(dd * 60, true) + '</td>' +
@@ -1308,10 +1314,12 @@ function tdChart(sh) {
   for (const n of [[-48, day.rise], [day.set, day.rise + 24], [day.set + 24, 99]]) { const a = Math.max(n[0] - o0, x0), z = Math.min(n[1] - o0, x1); if (z > a) g.fillRect(X(a), t, X(z) - X(a), H - t - b); }
   // axes
   g.font = '12px Barlow, sans-serif'; g.fillStyle = rgb(colors['--mut']); g.textAlign = 'center'; g.textBaseline = 'top';
-  const ev = x1 - x0 > 16 ? 2 : 1;
-  for (let h = Math.ceil(x0); h <= x1; h += ev) { g.fillText(rel ? h + 'h' : fmtT(h).replace(':00', ''), X(h), H - b + 6); g.strokeStyle = rgb(colors['--bg']); g.globalAlpha = .5; g.beginPath(); g.moveTo(X(h), t); g.lineTo(X(h), H - b); g.stroke(); g.globalAlpha = 1; }
+  // label spacing from the room per hour (phones get every 2nd or 3rd hour); clock labels are plain hours
+  const pxh = (W - l - r) / (x1 - x0), ev = pxh >= 30 ? 1 : pxh >= 15 ? 2 : 3;
+  for (let h = Math.ceil(x0 / ev) * ev; h <= x1; h += ev) { g.fillText(rel ? h + 'h' : fmtT(h).slice(0, 2), X(h), H - b + 6); g.strokeStyle = rgb(colors['--bg']); g.globalAlpha = .5; g.beginPath(); g.moveTo(X(h), t); g.lineTo(X(h), H - b); g.stroke(); g.globalAlpha = 1; }
   g.textAlign = 'right'; g.textBaseline = 'middle'; let lastY = 1e9;
-  M.pts.forEach(p => { const y = Y(p.d); if (lastY - y >= 14) { g.fillStyle = rgb(colors['--ink']); g.fillText(p.name, l - 6, y); lastY = y; } g.strokeStyle = rgb(colors['--mut']); g.beginPath(); g.moveTo(l - 3, y); g.lineTo(l, y); g.stroke(); });
+  const fit = s => { if (g.measureText(s).width <= l - 10) return s; while (s.length > 3 && g.measureText(s + '…').width > l - 10) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+  M.pts.forEach(p => { const y = Y(p.d); if (lastY - y >= 14) { g.fillStyle = rgb(colors['--ink']); g.fillText(fit(p.name), l - 6, y); lastY = y; } g.strokeStyle = rgb(colors['--mut']); g.beginPath(); g.moveTo(l - 3, y); g.lineTo(l, y); g.stroke(); });
   // right axis: distance in nm
   g.textAlign = 'left'; g.fillStyle = rgb(colors['--mut']); const ns = niceStep(M.L, 6);
   for (let s = 0; s <= M.L + 1e-9; s += ns) { const y = Y(s); g.strokeStyle = rgb(colors['--mut']); g.beginPath(); g.moveTo(W - r, y); g.lineTo(W - r + 4, y); g.stroke(); g.fillText(+s.toFixed(1) + (s + ns > M.L + 1e-9 ? ' nm' : ''), W - r + 6, y); }
