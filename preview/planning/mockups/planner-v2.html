@@ -39,7 +39,9 @@ legend{font-weight:600;padding:0 4px;font-size:14px}
 label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-top:6px}
 input,select,button{font:inherit;font-size:16px}
 input[type=number],input[type=date],input[type=time],input[type=text],select{min-height:40px;border-radius:7px;border:1px solid rgba(234,244,250,.35);background:rgba(255,255,255,.08);color:inherit;padding:4px 8px}
-select option{color:#10202c}
+select option{background-color:light-dark(#ffffff,#10202c);color:light-dark(#10202c,#eaf4fa)}
+.ctl select option{background-color:#0f2a3d;color:#eaf4fa}
+.ctl select:disabled,.ctl input:disabled{color:rgba(234,244,250,.75)}
 input[type=number]{width:5.2em}
 input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}
 input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
@@ -84,7 +86,7 @@ tr.hid td{opacity:.45}
 .chart{position:relative}
 .hmctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:8px}
 .hmctl label{margin:0}
-.hmctl select{min-height:40px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 8px}
+.hmctl select{min-height:40px;border-radius:7px;border:1px solid light-dark(#b9c6ce,#5d7383);background:var(--panel);color:light-dark(#10202c,#f3f7fa);padding:4px 8px;font-weight:600}
 .nightkey{font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
 .nightkey i{display:inline-block;width:22px;height:14px;border-radius:3px;background:repeating-linear-gradient(135deg,#3d4a55 0 3px,#1c262e 3px 6px)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
@@ -119,7 +121,7 @@ tr.hid td{opacity:.45}
 .pop-b{padding:14px;overflow:auto;flex:1}
 .pop-f{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid var(--line)}
 .pop input[type=number],.pop input[type=text],.pop select{border-color:var(--line);background:var(--panel);color:var(--ink)}
-.pop select option{color:inherit}
+.pop input[type=number],.pop input[type=text],.pop select{border-color:light-dark(#b9c6ce,#5d7383)}
 .pick{display:grid;gap:8px;margin-top:10px}
 .card{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;margin:0}
 .card:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
