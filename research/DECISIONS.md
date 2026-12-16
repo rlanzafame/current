@@ -36,7 +36,7 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
 - **Small inline map on the main page:** shows the line in QTD, and the line plus corridor width in DRD. The shore is a simple line in both.
 - **A reusable popup viewer** is needed in many places. It is one component with configurable options: size, full screen, tabs, footer actions, Escape and backdrop to close, and full screen on phones.
 - **No departure/arrival window selector** (revised 2026-12-15, second review). Picking good times by eye on the plot is easy, so a search window is not needed:
-  - The day × time plot has **two drop-downs for the hours shown**: start and end, in 3-hour steps from 00:00 to 24:00. The default is 06–18 for departures and 09–21 for arrivals.
+  - The day × time plot has **two drop-downs for the hours shown**: start and end, in 3-hour steps from 00:00 to 24:00. The default is 06–18, shared by departure and arrival planning (revised in the third review).
   - "Best" means the best time within the hours shown.
   - **Night is clearly marked:** darkened and hatched cells, dashed sunrise and sunset lines, and a light line every hour.
   - The legend shows values only (kt or durations), with no "with you / against" or "faster / slower" words.
@@ -58,6 +58,11 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
   - **Speed from "Polar"**: polar speed × efficiency. Efficiency is entered as **upwind** (at the tacking angle) and **downwind** (at the gybing angle), interpolated for reaching angles. There is no ± spread, because probabilistic speed variation belongs to Stage 2. Tack and gybe angles come from the polar's best VMG; they are shown dimmed.
   - In the polar viewer, the speed scale stays the same when the spinnaker is toggled.
 - **Wind by segment table** columns: course, wind from and speed, point of sail (description only), **TWA** (the angle actually sailed), and **AWA**. AWA is greyed out unless boat speed comes from a polar.
+- **Wind by segment, planned features** (noted 2026-12-15; not needed in the mockup yet):
+  - **Several wind-by-segment settings per route**, saved and named (for example "summer afternoon westerly", "morning calm, building"). The user picks one for a plan and can compare plans that use different settings.
+  - **Re-use wind settings from one route on another.** The app maps the source route's per-segment wind onto the new route by interpolating along position (nearest segments, distance-weighted). The direction stays a true compass bearing, so it carries over correctly even where the new route runs a different way.
+  - **A tool for making wind by segment.** Start from one general wind direction and speed, then adjust per segment with graphical tools: drag arrows on the map to change direction, and drag handles or use a slider for speed. Smooth or copy a change along neighbouring segments.
+- **Uniform box sizes:** greying out an input that is not needed must not change the size of its box. Explanatory notes keep their space when hidden.
 - **Comparison of days and times** (this replaces the separate "selected days" and "current along route" sections):
   - **Candidates** are any (day, time) pairs, including several on the same day. Each gets a fixed colour, with a maximum of 8. Rings on the heatmap show where they are.
   - A **tray table** with show/hide tickboxes lists, per candidate:
@@ -74,6 +79,18 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
     4. **Current along route:** an overlay of the current met by each candidate.
     5. **Time–distance:** clock time against route distance, with a current-field background for a chosen day.
   - The chart tabs have **chips** to show or hide each candidate.
+- **Third review (2026-12-15, NOAA branch):**
+  - **Plot metrics:** net current (average current met over the trip), travel time, **worst current** (the most adverse current met at any moment of the trip) and **best current** (the strongest favourable current met). A one-line explanation under the selector changes with the metric. The hover names where and when the worst and best current happen.
+  - **One set of plot hours** is used for both departure and arrival planning. Switching between Departure and Arrival keeps the candidates as the same trips: each marker moves to that trip's arrival (or departure) time.
+  - Clicking a candidate's ring on the heatmap removes it.
+  - Show and hide uses only the chips, which now appear on every tab; the table's "Show" column is gone.
+  - **Table notation:** *t* is the travel time with ± the spread. **Δt<sub>b,i</sub>** is the difference from the fastest time on that candidate's day *i*. **Δt<sub>b</sub>** is the difference from *t<sub>b</sub>*, the fastest of the shown candidates. Both are ±H:MM, and "—" where the candidate is the fastest. The value of *t<sub>b</sub>* is stated above the table.
+  - **Highlight colours** (the same in the table and on the heatmap): magenta for *t<sub>b</sub>*; gold for the fastest time on any day shown (each day's best cell, whatever the candidates); a thicker two-tone line where one cell is both.
+  - **Light symbols** next to leave and arrive times: sunrise or sunset when the time is within one nautical-twilight length of it, and a crescent moon at night.
+  - The time–distance tab can show **clock time** or **time from each departure (start = 0)**. It has distance labels (nm) on the right axis.
+  - The gain chart's axis is in H:MM with 15/30/60-minute style steps.
+  - A **Legend** button on the plots opens an explanation popup (with tabs per plot) that works the same on desktop and mobile. Hover tooltips are not relied on.
+  - The max-candidates warning can be dismissed by clicking it. The in-plot full-moon symbol is removed; the per-day phase icons remain.
 - Feedback noted: the current mockup shows little variation between days. That is partly the synthetic tide. Revisit once real NOAA predictions are in.
 
 ## Trip library (community)
