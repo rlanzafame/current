@@ -1,4 +1,4 @@
-// Unit tests for src/model.js. Run with: node --test test/
+// Unit tests for src/model.js. Run with: npm test (node --test)
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
