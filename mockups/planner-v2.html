@@ -683,8 +683,9 @@ const NOAA = (() => {
     const [id, bin] = key.split('/'), y = Math.floor(ym / 100), m = ym % 100, last = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const url = API + '&station=' + id + '&bin=' + bin + '&begin_date=' + ym + '01&end_date=' + ym + String(last).padStart(2, '0');
     let p, err;
-    for (let attempt = 0; attempt < 3 && !p; attempt++) { // 20 s timeout per try, 3 tries, backing off 1.5 s then 4 s
-      if (attempt) await new Promise(r => setTimeout(r, attempt === 1 ? 1500 : 4000));
+    // 20 s timeout per try, 4 tries, pausing 1.5, 4 and 10 s: NOAA sometimes answers "no predictions" for data it has
+    for (let attempt = 0; attempt < 4 && !p; attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, [0, 1500, 4000, 10000][attempt]));
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
       try { const res = await fetch(url, {signal: ac.signal}); if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + key); p = parseNoaa(await res.json()); }
       catch (e) { err = e.name === 'AbortError' ? new Error('timeout for ' + key) : e; }
