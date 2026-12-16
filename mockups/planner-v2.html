@@ -465,11 +465,15 @@ function attachNoaa(M, store) {
     anchors.push({d: p.d, key: p.sta, G: st, c: Math.cos((st.flood - hd) * RAD)});
   });
   if (!anchors.length) return;
+  // waypoints whose station could not be loaded: the stretch around them becomes interpolated (low confidence)
+  var gaps = pts.filter(function (p) { return p.sta && !store.st[p.sta]; }).map(function (p) { return p.d; });
   M.noaa = true; M.anchors = anchors; M.ga = []; M.gb = []; M.ca = []; M.cb = []; M.f = []; M.lg = [];
   for (var k = 0, ai = 0; k < M.n; k++) {
     var s = Math.min(k * M.ds, M.L);
     while (ai < anchors.length - 2 && s >= anchors[ai + 1].d) ai++;
     var A = anchors[ai], B = anchors[Math.min(ai + 1, anchors.length - 1)], f;
+    var lo = Math.min(A.d, s), hi = Math.max(B.d, s);
+    if (gaps.some(function (d) { return d >= lo - 0.01 && d <= hi + 0.01; })) M.conf[k] = 'i';
     if (s <= A.d || A === B) { f = 0; B = A; } else if (s >= B.d) f = 1; else f = (s - A.d) / (B.d - A.d);
     M.ga.push(A.G); M.gb.push(B.G); M.ca.push(A.c); M.cb.push(B.c); M.f.push(f);
     M.lg.push(A === B ? 0 : store.lag(A.key, B.key, A.c * B.c < 0 ? -1 : 1));
@@ -671,7 +675,8 @@ const NOAA = (() => {
     const [id, bin] = key.split('/'), y = Math.floor(ym / 100), m = ym % 100, last = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const url = API + '&station=' + id + '&bin=' + bin + '&begin_date=' + ym + '01&end_date=' + ym + String(last).padStart(2, '0');
     let p, err;
-    for (let attempt = 0; attempt < 3 && !p; attempt++) { // 20 s timeout per try, 3 tries
+    for (let attempt = 0; attempt < 3 && !p; attempt++) { // 20 s timeout per try, 3 tries, backing off 1.5 s then 4 s
+      if (attempt) await new Promise(r => setTimeout(r, attempt === 1 ? 1500 : 4000));
       const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
       try { const res = await fetch(url, {signal: ac.signal}); if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + key); p = parseNoaa(await res.json()); }
       catch (e) { err = e.name === 'AbortError' ? new Error('timeout for ' + key) : e; }
@@ -686,19 +691,35 @@ const NOAA = (() => {
     const a = Math.floor(ev[0][0]), step = 1 / 60, n = Math.ceil((ev[ev.length - 1][0] - a) / step) + 1;
     store.st[key] = {a, step, n, g: eventsToGrid(ev, a, n, step), flood: r.flood, ebb: r.ebb, events: ev.length};
   }
-  // ready(keys, tuA, tuB): true if loaded; otherwise starts loading and returns a promise
+  // Failed station-months are remembered (so the page does not refetch on every change) until retry().
+  const failed = {};        // 'key@ym' -> message
+  // A station is usable only when every month in the range loaded; otherwise it is left out of the blend
+  // (its stretch is then interpolated between its neighbours) rather than drawn from a grid with a gap.
+  function finish(keys, months) {
+    for (const k of keys) {
+      const ok = months.every(ym => have(k, ym));
+      if (!ok) { delete store.st[k]; continue; }
+      const st = store.st[k], a = months[0], z = months[months.length - 1];
+      if (!st || st.ymA > a || st.ymZ < z) { build(k); store.st[k].ymA = Math.min(...Object.keys(raw[k].months).map(Number)); store.st[k].ymZ = Math.max(...Object.keys(raw[k].months).map(Number)); }
+    }
+  }
+  // ensure(keys, tuA, tuB): true when every station-month is loaded or known to have failed; otherwise starts
+  // loading and returns a promise that resolves (never rejects) when done. missing(keys) lists unusable stations.
   function ensure(keys, tuA, tuB, onProgress) {
     const months = monthsOf(tuA, tuB), todo = [];
-    for (const k of keys) for (const ym of months) if (!have(k, ym) && !fromCache(k, ym)) todo.push([k, ym]);
-    if (!todo.length) { for (const k of keys) if (!store.st[k]) build(k); return true; }
+    for (const k of keys) for (const ym of months) if (!have(k, ym) && !failed[k + '@' + ym] && !fromCache(k, ym)) todo.push([k, ym]);
+    if (!todo.length) { finish(keys, months); return true; }
     const sig = todo.map(t => t.join('@')).join(',');
     if (pending && sig === pendingSig) return pending;
     let done = 0; pendingSig = sig;
-    const queue = todo.slice(), worker = async () => { while (queue.length) { const [k, ym] = queue.shift(); await fetchMonth(k, ym); done++; onProgress && onProgress(done, todo.length); } };
-    pending = Promise.all([worker(), worker(), worker(), worker(), worker()]).then(() => { for (const k of keys) build(k); pending = null; }, e => { pending = null; throw e; });
+    const queue = todo.slice(), worker = async () => { while (queue.length) { const [k, ym] = queue.shift(); try { await fetchMonth(k, ym); } catch (e) { failed[k + '@' + ym] = e.message; } done++; onProgress && onProgress(done, todo.length); } };
+    pending = Promise.all([worker(), worker(), worker(), worker(), worker()]).then(() => { pending = null; finish(keys, months); });
     return pending;
   }
-  return {store, ensure, info: () => Object.keys(store.st).length};
+  const missing = keys => keys.filter(k => !store.st[k]);
+  const errors = keys => [...new Set(Object.keys(failed).filter(f => keys.includes(f.split('@')[0])).map(f => failed[f]))];
+  const retry = () => { for (const f in failed) delete failed[f]; };
+  return {store, ensure, missing, errors, retry, info: () => Object.keys(store.st).length};
 })();
 
 // ---------- colors ----------
@@ -1428,13 +1449,21 @@ function recompute(opts) {
     if (r !== true) {
       waitOpts = {resetScale: true, resetAxis: true};
       setLoading(true, 'Loading NOAA predictions…');
-      r.then(() => { const o = waitOpts; waitOpts = null; recompute(o); },
-        e => { S.data = 'synth'; syncUI(); setLoading(false); recompute({resetScale: true}); $('dataNote').textContent = 'Could not load NOAA predictions (' + e.message + '). Showing synthetic currents.'; });
+      r.then(() => { const o = waitOpts; waitOpts = null; recompute(o); });
       return;
     }
-    noaa = NOAA.store;
-    const lo = routePath(S.a, S.b, altFor()).filter(p => p.conf === 'i' || p.conf === 'n').map(p => p.name);
-    setLoading(false, 'NOAA CO-OPS predictions, ' + keys.length + ' stations along this route (shallowest bin). Curves are rebuilt from max and slack times, and blended between stations with a time shift.' + (lo.length ? ' No station near ' + lo.join(', ') + ': low confidence.' : ''));
+    const miss = NOAA.missing(keys), retryBtn = ' <button type="button" class="btn" data-retry style="min-height:30px;padding:2px 10px;font-size:13px">Retry</button>';
+    const errs = NOAA.errors(keys).slice(0, 2).map(esc).join('; ');
+    if (miss.length === keys.length) {
+      // nothing usable: show synthetic currents, but keep "NOAA predictions" selected so a retry or a later visit uses NOAA
+      setLoading(false); $('dataNote').innerHTML = 'Could not load NOAA predictions (' + errs + '). Showing synthetic currents for now.' + retryBtn;
+    } else {
+      noaa = NOAA.store;
+      const lo = routePath(S.a, S.b, altFor()).filter(p => p.conf === 'i' || p.conf === 'n').map(p => p.name);
+      const mnames = [...new Set(miss.map(k => STATIONS[k] ? STATIONS[k][0] : k))];
+      setLoading(false); $('dataNote').innerHTML = esc('NOAA CO-OPS predictions, ' + (keys.length - miss.length) + ' stations along this route (shallowest bin). Curves are rebuilt from max and slack times, and blended between stations with a time shift.' + (lo.length ? ' No station near ' + lo.join(', ') + ': low confidence.' : '')) +
+        (miss.length ? ' <b>Could not load ' + esc(mnames.join(', ')) + '</b> (' + errs + '): interpolated from neighbouring stations there.' + retryBtn : '');
+    }
   } else setLoading(false, 'Synthetic currents: a made-up tide shaped like NOAA predictions, for comparison.');
   M = buildModel(Object.assign(cfg(), {noaa}));
   R = computeAll(); updateScale(opts.resetScale);
@@ -1447,6 +1476,7 @@ function recompute(opts) {
   renderCompare(opts.resetAxis); save();
 }
 const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
+$('dataNote').addEventListener('click', e => { if (!e.target.closest('[data-retry]')) return; NOAA.retry(); recompute({resetScale: true, resetAxis: true}); });
 $('dsrc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.data) return; S.data = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 $('rmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.rmode) return; S.rmode = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 // switching Departure <-> Arrival keeps each candidate as the same trip: its marker moves to that trip's arrival (or departure) time
