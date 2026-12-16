@@ -25,6 +25,44 @@
    - The full Monte Carlo gives the arrival-time distribution, reflecting that the actual departure shifts somewhat within the chosen window.
    - The user will have opinions on the Monte Carlo design, so review it with them before building.
 
+## App modes and layout (2026-12-15, after mobile review of mockup v1)
+Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes the v1 controls where they differ.
+- **Two planning modes, chosen with a selector at the top:**
+  - **Quick Time and Distance (QTD):** the user picks only a start and a finish. The app uses a stored **minimum-distance route** along the navigable channels, from route files we create together, and interpolates the current along it. It uses average speed ± spread only. All inputs that are not needed (wind, polar, tack and gybe angles, motor) are **greyed out**. This keeps the extremely simple use case.
+  - **Detailed Route Data (DRD):** a route file with a corridor, plus wind and vessel.
+- **Route selector button**, with a different popup per mode:
+  - QTD popup: a **network diagram** of all the places and channels the app knows; tap a start, then a finish, or use drop-downs; a swap-direction button.
+  - DRD popup: the same picker plus the **list of route files** for that pair (centreline plus alternatives), with the corridor previewed.
+- **Small inline map on the main page:** shows the line in QTD, and the line plus corridor width in DRD. The shore is a simple line in both.
+- **A reusable popup viewer** is needed in many places. It is one component with configurable options: size, full screen, tabs, footer actions, Escape and backdrop to close, and full screen on phones.
+- **Departure window** (and arrival window):
+  - Each end is one of: **sunrise ± offset, noon (12:00), 15:00, sunset ± offset, or custom** (direct time entry). Only sunrise and sunset take an offset.
+  - **Offsets are decimal hours** (−1.5 = 1 h 30 min before). Arrows step 0.5 h, and any value can be typed.
+  - The preset list is dropped. Arrival mode keeps its own window (default 15:00 to sunset − 0.5 h), so it no longer implies overnight departures.
+- **"Current timing error"** means the uncertainty in when NOAA's predicted slack and peak currents actually happen. It moves out of the vessel section into a separate **Prediction uncertainty** group.
+- **Wind is a true compass direction and speed** (default **from 270° at 15 kt**), not an angle relative to the boat. The app converts it to an angle off the course on each segment. A **"Define by segment…"** button opens a popup table for per-segment direction and speed.
+- **Vessel section** (renamed from "Boat"):
+  - **Motor boat** checkbox: greys out polar, wind and tack inputs, and uses average speed ± spread.
+  - **Generic boat types** with placeholder polars: 25 ft sport boat (planing), 30 ft displacement, 36 ft cruising, 40 ft performance. A **spinnaker checkbox** selects the downwind table.
+  - The **polar popup** shows the diagram and an editable table. Changes are saved as a new vessel in the browser for now, and later in the vessel file.
+  - **Speed from "Average speed":** the user's average speed, with the polar setting the relative speed between points of sail. Tack and gybe angles are inputs, and can be filled from the polar.
+  - **Speed from "Polar":** polar speed × efficiency. Upwind efficiency applies at the tacking angle, downwind efficiency at the gybing angle, interpolated for reaching angles, with a ± spread in percent. Tack and gybe angles come from the polar's best VMG at the wind speed.
+- **Comparison of days and times** (this replaces the separate "selected days" and "current along route" sections):
+  - **Candidates** are any (day, time) pairs, including several on the same day. Each gets a fixed colour, with a maximum of 8. Rings on the heatmap show where they are.
+  - A **tray table** with show/hide tickboxes lists, per candidate:
+    - leave and arrive times, with the arrival spread,
+    - travel time,
+    - **Δ vs the best time that day** and **Δ vs the best shown candidate**,
+    - net and worst current,
+    - the ±45 min sensitivity,
+    - a reference picker.
+  - **Tabs:**
+    - **Gain along route:** cumulative minutes ahead or behind the reference, plotted against distance.
+    - **Current along route:** an overlay of the current met by each candidate.
+    - **Time–distance:** clock time against route distance, with a current-field background for a chosen day.
+    - **Timeline:** the trip bars, which can be dragged.
+- Feedback noted: the current mockup shows little variation between days. That is partly the synthetic tide. Revisit once real NOAA predictions are in.
+
 ## Trip library (community)
 - The main developer occasionally commits trip files into a **library** in the repo. Users on desktop *and* mobile can search and use it, read-only on mobile.
 - It can become community-contributed: users submit their own files by **pull request**. That needs a documented file schema plus automatic validation (CI) of submissions.
@@ -60,7 +98,7 @@
   - **The corridor width adds no distance.** It only bounds where the boat can be, so the model can pick up the differences in current across the corridor.
   - **Deferred:** choosing a different path within the corridor to chase favorable or avoid adverse current (current-optimized routing).
 - **Tack and jibe model** (2026-12-15, revised):
-  - **Wind is set as an angle relative to the direction of travel for each segment**, user-customizable per segment, with a route-wide default. This lets users describe expected conditions without weather data. Actual weather may feed post-trip analysis much later.
+  - ~~Wind is set as an angle relative to the direction of travel for each segment.~~ **Superseded (2026-12-15):** wind is a true compass direction and speed, route-wide with optional per-segment overrides. The angle off the course is computed per segment (see "App modes and layout"). Still no weather data; actual weather may feed post-trip analysis much later.
   - **No time penalty per tack or jibe.**
   - Each route segment is evaluated on its own, because the angle to the wind changes as the route bends.
   - **Distance factor:** a segment at angle α off the wind that lies inside the no-go zone (half tacking angle β) has distance factor `cos α / cos β`. Dead upwind with a 90° tacking angle (β = 45°) gives 1.414. The same formula applies downwind with the jibing angle.
