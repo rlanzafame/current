@@ -18,7 +18,23 @@ Ways of checking:
 | NCEI DEM ImageServer (`gis.ngdc.noaa.gov`) | `*` |
 | DWR ImageServer (`gis.water.ca.gov`) | echoes the origin |
 
-The "CORS unverified" notes below and the first six "Pending requests" rows are now resolved. The remaining pending rows (WebFetch checks and downloads) are still open.
+The "CORS unverified" notes below and the first six "Pending requests" rows are now resolved.
+
+**The remaining checks were run on 2026-12-16** with `curl` and a small S-57 reader. These results override the "unverified" notes further down:
+
+| Question | Answer (verified) |
+|---|---|
+| ENC Direct pagination (open Q2) | `enc_harbour` layer 227: `supportsPagination: true`, `supportsAdvancedQueries: true`, maxRecordCount 1000. Use `resultOffset` to page DEPARE. |
+| Delta sounding datum (open Q3) | Read from the DSPM record of 7 harbour cells, including **US5OAKHV (Stockton)**, US5OAKIS (Prisoners Pt), US5OAKIO (Antioch), US5OAKHU and US5SACAB/US5SACID (Sacramento R.). All seven: sounding datum **MLLW**, vertical datum (heights) **MHW**, depths in metres. Scale 1:12,000 in the Delta, 1:22,000 on the Sacramento. The `Sounding_Datum_area` / `Vertical_Datum_of_Data_area` layers are **empty** in the AOI: the datum lives only in each cell's header, so read it from the raw cells. |
+| NCF depth units and datum (open Q4) | **Feet.** Stockton Channel reach `CESPK_SA_01_STO_10` has depthAuthorized 35 and width 400, the published 35 ft × 400 ft Stockton Deep Water Ship Channel; `areasizeuom` is "Square Foot". That matches the ENC DRVAL range 7.1–14.5 m (35 ft = 10.7 m). The datum is still assumed MLLW (consistent with the ENC). |
+| DWR DEM v4.3 licence and sizes (open Q5) | CKAN API (`data.cnra.ca.gov/api/3/action/package_show?id=…`): licence **"not specified"**. Files: **`dem_bay_delta_10m_20250312.zip` 565 MB** (Bay + Delta in one), `dem_delta_10m_20250312.zip` 70 MB, south Delta 10 m 9 MB, plus 2 m tiles (Woodward Cut 0.9 MB … Yolo 550 MB). Ask DWR before redistributing derived products, or use it only at build time and publish nothing but low-resolution derived depth classes, with credit. |
+| USGS 2016 10 m DEM | ScienceBase JSON (`?format=json`, no 403): one **1.38 GB ESRI ASCII grid** (`sfbaydeltadem10m2016.asc`) plus .prj/.xml; bbox −123.05…−121.02, 37.23…38.82, so it spans the whole AOI. The abstract describes a Delta DEM, so data over the Bay may be no-data: **open until a download is checked**. Superseded by DWR v4.3 anyway. |
+| CUDEM 1/9″ coverage east of 122.0 W (open Q7) | `urllist8483.txt` (942 tiles): AOI tiles run as far east as the **n38x25_w122x00** tile, i.e. to **121.75 W**. That covers Suisun Bay, Pittsburg and Antioch Point. **No tiles east of 121.75 W**: Sherman Is. → Stockton is not covered, so use the DWR DEM for the Delta. |
+| NHD Area near Stockton (Pending row) | The retry worked (no 504). Area polygons are returned in the −121.45…−121.25 bbox (FTYPE 460 StreamRiver, 336 CanalDitch, 364), most with no GNIS name. |
+| Raw ENC download URL (open Q10) | `https://charts.noaa.gov/ENCs/<CELL>.zip` **verified** (HTTP 206 on a range request; US5OAKHV is a 40–130 kB zip containing `ENC_ROOT/<CELL>/<CELL>.000`). Bundles are listed on `ENCs.shtml`: `All_ENCs.zip`, by Coast Guard district (`11CGD_ENCs.zip` for California), and by recent updates. |
+| NOAA data licence | `nauticalcharts.noaa.gov/data/data-licensing.html` (the URL exists): data acquired by Coast Survey is dedicated to the public domain under **CC0 1.0**. Data contributed by external sources may carry a licence that requires credit (CC BY). Credit "NOAA Office of Coast Survey" anyway, and keep "not for navigation". |
+
+Still open: the BlueTopo tile-scheme GPKG (a build-time download, not run), the OSM coastline extent (Q6), ENC coverage of minor sloughs (Q8) and eHydro (Q9).
 
 ---
 
@@ -348,7 +364,7 @@ The "CORS unverified" notes below and the first six "Pending requests" rows are 
 
 ## Pending requests
 
-These were not executed because the task's tool rules disallowed them (curl/HEAD with headers) or because the fetch failed. Run them later.
+These were not executed because the task's tool rules disallowed them (curl/HEAD with headers) or because the fetch failed. **All rows except the BlueTopo download were run on 2026-12-16; see the results table at the top.**
 
 | Tool | URL / command | Purpose |
 |---|---|---|
