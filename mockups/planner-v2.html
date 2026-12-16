@@ -82,6 +82,17 @@ tr.hid td{opacity:.45}
 .tabs button{flex:none;border:0;background:none;color:var(--mut);padding:10px 12px;border-bottom:3px solid transparent;font-weight:600;white-space:nowrap;min-height:44px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .chart{position:relative}
+.hmctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:8px}
+.hmctl label{margin:0}
+.hmctl select{min-height:40px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:4px 8px}
+.nightkey{font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.nightkey i{display:inline-block;width:22px;height:14px;border-radius:3px;background:repeating-linear-gradient(135deg,#3d4a55 0 3px,#1c262e 3px 6px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px 4px 8px;min-height:36px;font-size:14px}
+.chips button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+#toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:320px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:30;display:none}
+#toast.show{display:block}
+#toast.flash{outline:3px solid var(--acc)}
 .cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
 /* timeline */
 .axis{position:relative;height:22px;font-size:13px;color:var(--mut)}
@@ -139,11 +150,10 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 </fieldset>
 
 <div class="stack">
-<fieldset><legend>Days and window</legend>
-<label>From <input type="date" id="from"> for <input type="range" id="days" min="1" max="60" step="1"><output id="daysOut"></output> days</label>
-<label id="wsL"><span class="wl"></span> <select id="wsR"></select><input type="number" id="wsO" step="0.5" aria-label="Start offset in hours"><span class="hu">h</span><input type="time" id="wsC" step="900" aria-label="Start time"></label>
-<label id="weL">until <select id="weR"></select><input type="number" id="weO" step="0.5" aria-label="End offset in hours"><span class="hu">h</span><input type="time" id="weC" step="900" aria-label="End time"></label>
-<p class="note">Offsets are in decimal hours: −1.5 is 1 h 30 min before. The arrows step by 0.5 h, or type any value.</p>
+<fieldset><legend>Days</legend>
+<label>From <input type="date" id="from"></label>
+<label>for <input type="range" id="days" min="1" max="60" step="1"><output id="daysOut"></output> days</label>
+<p class="note">Choose the hours of the day to show on the plot below.</p>
 </fieldset>
 <fieldset><legend>Prediction uncertainty</legend>
 <label>Current timing error ± <input type="number" id="terr" min="0" max="90" step="5"> min</label>
@@ -154,13 +164,13 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <div class="stack">
 <fieldset id="fsV"><legend>Vessel</legend>
 <label id="motorL"><input type="checkbox" id="motor"> Motor boat</label>
-<div id="sailBox">
-<label>Speed from <span class="seg" id="src"><button type="button" data-v="avg">Average speed</button><button type="button" data-v="polar">Polar</button></span></label>
-<label>Boat <select id="boat"></select><button type="button" class="btn" id="polarBtn">Polar…</button></label>
-</div>
+<div id="srcBox"><label>Speed from <span class="seg" id="src"><button type="button" data-v="avg">Average speed</button><button type="button" data-v="polar">Polar</button></span></label></div>
 <label id="avgL">Average speed <input type="number" id="avg" min="1" max="20" step="0.1"> kt ± <input type="number" id="spr" min="0" max="5" step="0.1"> kt</label>
-<label id="effL">Efficiency up <input type="number" id="effUp" min="30" max="110" step="5" aria-label="Upwind efficiency %">% down <input type="number" id="effDn" min="30" max="110" step="5" aria-label="Downwind efficiency %">% ± <input type="number" id="effSpr" min="0" max="30" step="1" aria-label="Efficiency spread %">%</label>
-<label id="angL">Tack <input type="number" id="tack" min="60" max="140" step="1">° Gybe <input type="number" id="gybe" min="0" max="120" step="1">° <button type="button" class="btn" id="fromPolar">From polar</button></label>
+<label id="angL">Tack <input type="number" id="tack" min="60" max="140" step="1">° Gybe <input type="number" id="gybe" min="0" max="120" step="1">°</label>
+<div id="polBox">
+<label>Boat <select id="boat"></select><button type="button" class="btn" id="polarBtn">Polar…</button></label>
+<label id="effL">Efficiency upwind <input type="number" id="effUp" min="30" max="110" step="5" aria-label="Upwind efficiency %">% downwind <input type="number" id="effDn" min="30" max="110" step="5" aria-label="Downwind efficiency %">%</label>
+</div>
 <p class="why" id="vWhy"></p>
 </fieldset>
 
@@ -176,16 +186,18 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <section class="band" id="ov"><div class="wrap">
 <div class="head"><div><h2 id="ovTitle">Every day, every departure time</h2><p class="note" id="ovSub"></p></div>
 <span class="seg" id="metric"><button type="button" data-m="ben">Net current</button><button type="button" data-m="T">Travel time</button><button type="button" data-m="minU">Worst current</button></span></div>
+<div class="hmctl"><label>Show <select id="hA" aria-label="Plot start hour"></select> to <select id="hB" aria-label="Plot end hour"></select></label><span class="nightkey"><i></i> night</span><span class="nightkey" id="moonNote"></span></div>
 <canvas id="hm" height="300" aria-label="Heatmap of days by time"></canvas>
 <div class="legend"><span id="lgLo"></span><div class="lgbar" id="lgBar"></div><span id="lgHi"></span><button type="button" class="btn" id="refit">Refit scales</button></div>
-<p class="note">Click a cell to add that day and time as a candidate. Click a day label to add its best time, or remove it again. Dots mark each day's best time in the outlined window; coloured rings mark candidates. Dashed lines mark sunrise and sunset.</p>
+<p class="note">Click a cell to add that day and time as a candidate. Click a day label to add its best time, or remove it again. Dots mark each day's best time on the plot; coloured rings mark candidates. Night is shaded, with dashed sunrise and sunset lines and a light line every hour.</p>
 </div></section>
 
 <section class="band" id="cmp"><div class="wrap">
-<div class="head"><div><h2>Compare candidates</h2><p class="note">Untick a candidate to hide it from the charts and the "best of shown" column. The reference sets the zero line of the gain chart.</p></div></div>
-<div class="tray" id="tray"></div>
-<div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" data-t="gain">Gain along route</button><button type="button" role="tab" data-t="cur">Current along route</button><button type="button" role="tab" data-t="td">Time–distance</button><button type="button" role="tab" data-t="tl">Timeline</button></div>
+<div class="head"><div><h2>Compare candidates</h2></div></div>
+<div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" data-t="table">Table</button><button type="button" role="tab" data-t="tl">Timeline</button><button type="button" role="tab" data-t="gain">Gain along route</button><button type="button" role="tab" data-t="cur">Current along route</button><button type="button" role="tab" data-t="td">Time–distance</button></div>
+<div id="chips" class="chips"></div>
 <div id="tabNote" class="note" style="margin:0 0 8px"></div>
+<div class="tray" id="tray"></div>
 <div class="chart" id="chart"></div>
 </div></section>
 </main>
@@ -195,12 +207,14 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <ul>
 <li><b>Quick time &amp; distance</b> uses a stored minimum-distance line along the navigable channels between two places, the average speed ± spread, and the current interpolated along that line. Wind, polars and tack angles are not used.</li>
 <li><b>Detailed route</b> uses a route file from the library: a line plus a corridor width. The wind is a true compass direction and speed, converted to an angle off the course on each segment. Inside the no-go zone or near dead downwind the boat tacks or gybes; the extra distance is cos α / cos β. The corridor only bounds where current is sampled; it adds no distance.</li>
-<li><b>Average speed with a polar</b>: the polar shapes the speed between points of sail around your average speed. <b>Speed from polar</b>: speed = polar speed × efficiency, interpolated from the upwind efficiency (at the tacking angle) to the downwind efficiency (at the gybing angle). Tack and gybe angles come from the polar's best VMG. Polars are generic placeholders.</li>
-<li>The arrival spread is 9 quick runs (speed ± spread × timing ± error), not Monte Carlo; that is Stage 2. Net current is the trip-average current along the route; positive pushes you along.</li>
+<li><b>Average speed</b>: average speed ± spread, plus your tack and gybe angles. <b>Speed from polar</b>: speed = polar speed × efficiency, interpolated from the upwind efficiency (at the tacking angle) to the downwind efficiency (at the gybing angle). Tack and gybe angles come from the polar's best VMG. Polars are generic placeholders.</li>
+<li>The arrival spread is quick runs of speed ± spread (average-speed modes) and current timing ± error, not Monte Carlo; that is Stage 2. Net current is the trip-average current along the route; positive pushes you along.</li>
+<li>Moon phases are computed in the page (Meeus' mean lunation plus the main correction terms, accurate to about an hour).</li>
 <li>The shoreline is a rough sketch until chart data (NOAA ENC) is wired in.</li>
 </ul>
 </div></footer>
 <div id="tip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script id="model">
 // ================= Model: pure functions, no DOM (testable in Node) =================
@@ -320,40 +334,39 @@ function windFactor(alpha, tack, gybe) {
   return 1;
 }
 
+// Point of sail on one segment. Returns course-relative wind angle (alpha), the angle actually sailed (twa),
+// distance factor, boat speed through the water (v), apparent wind angle (awa, polar mode only) and a description.
+function sailState(cfg, dir, spd, hd) {
+  var alpha = angDiff(dir, hd), st = {hd: hd, dir: dir, spd: spd, alpha: alpha, twa: alpha, fac: 1, v: cfg.avg, awa: null};
+  if (cfg.quick || cfg.motor) { st.desc = cfg.motor ? 'motoring' : '—'; return st; }
+  var polar = cfg.src === 'polar', ang = polar ? vmgAngles(cfg.P, cfg.spin, spd) : {tack: cfg.tack, gybe: cfg.gybe};
+  var b = ang.tack / 2, dl = ang.gybe / 2;
+  st.tack = ang.tack; st.gybe = ang.gybe;
+  st.twa = alpha < b ? b : (dl > 0 && 180 - alpha < dl ? 180 - dl : alpha);
+  st.fac = windFactor(alpha, ang.tack, ang.gybe);
+  st.desc = alpha < b ? 'beating (tacking)' : dl > 0 && 180 - alpha < dl ? 'running (gybing)' : st.twa < 60 ? 'close-hauled / close reach' : st.twa < 80 ? 'close reach' : st.twa < 110 ? 'beam reach' : st.twa < 150 ? 'broad reach' : 'run';
+  if (polar) {
+    var e = Math.max(0, Math.min(1, (st.twa - b) / Math.max(1, (180 - dl) - b)));
+    st.v = polarAt(cfg.P, cfg.spin, spd, st.twa) * (cfg.effUp + e * (cfg.effDn - cfg.effUp)) / 100;
+    var ax = spd * Math.cos(st.twa * RAD) + st.v, ay = spd * Math.sin(st.twa * RAD);
+    st.awa = Math.atan2(ay, ax) / RAD; st.aws = Math.hypot(ax, ay);
+  }
+  return st;
+}
 // cfg: {pts, quick, motor, src:'avg'|'polar', avg, P, spin, effUp, effDn, tack, gybe, wdir, wspd, segWind:[{dir,spd}]}
 function buildModel(cfg) {
   var pts = cfg.pts, L = pts[pts.length - 1].d, ds = 0.25, n = Math.ceil(L / ds) + 1;
   var M = {pts: pts, L: L, ds: ds, n: n, amp: [], lag: [], riv: [], conf: [], vk: [], seg: [], segInfo: []};
-  var simple = cfg.quick || cfg.motor;
   for (var j = 0; j < pts.length - 1; j++) {
-    var sw = cfg.segWind && cfg.segWind[j] || {}, dir = sw.dir != null ? sw.dir : cfg.wdir, spd = sw.spd != null ? sw.spd : cfg.wspd;
-    var hd = bearing(pts[j], pts[j + 1]), alpha = angDiff(dir, hd), info = {hd: hd, alpha: alpha, dir: dir, spd: spd, fac: 1, sail: alpha, raw: 1};
-    if (!simple) {
-      var ang = cfg.src === 'polar' ? vmgAngles(cfg.P, cfg.spin, spd) : {tack: cfg.tack, gybe: cfg.gybe};
-      var b = ang.tack / 2, dl = ang.gybe / 2;
-      info.tack = ang.tack; info.gybe = ang.gybe;
-      info.sail = alpha < b ? b : (dl > 0 && 180 - alpha < dl ? 180 - dl : alpha);
-      info.fac = windFactor(alpha, ang.tack, ang.gybe);
-      info.raw = polarAt(cfg.P, cfg.spin, spd, info.sail);
-      if (cfg.src === 'polar') { var e = (info.sail - b) / Math.max(1, (180 - dl) - b); e = Math.max(0, Math.min(1, e)); info.eff = (cfg.effUp + e * (cfg.effDn - cfg.effUp)) / 100; }
-    }
-    M.segInfo.push(info);
+    var sw = cfg.segWind && cfg.segWind[j] || {};
+    M.segInfo.push(sailState(cfg, sw.dir != null ? sw.dir : cfg.wdir, sw.spd != null ? sw.spd : cfg.wspd, bearing(pts[j], pts[j + 1])));
   }
-  var k, js = 0, sumRaw = 0;
-  for (k = 0; k < n; k++) {
+  for (var k = 0, js = 0; k < n; k++) {
     var s = Math.min(k * ds, L);
     while (js < pts.length - 2 && s > pts[js + 1].d) js++;
-    var p = pts[js], q = pts[js + 1], f = (s - p.d) / (q.d - p.d || 1);
+    var p = pts[js], q = pts[js + 1], f = (s - p.d) / (q.d - p.d || 1), I = M.segInfo[js];
     M.amp.push(p.amp + f * (q.amp - p.amp)); M.lag.push(p.lag + f * (q.lag - p.lag)); M.riv.push(p.riv + f * (q.riv - p.riv));
-    M.conf.push(p.conf === 'h' && q.conf === 'h' ? 'h' : 'i'); M.seg.push(js); sumRaw += M.segInfo[js].raw;
-  }
-  var meanRaw = sumRaw / n || 1;
-  for (k = 0; k < n; k++) {
-    var I = M.segInfo[M.seg[k]], v;
-    if (simple) v = cfg.avg;
-    else if (cfg.src === 'polar') v = I.raw * I.eff;
-    else v = cfg.avg * I.raw / meanRaw;
-    I.v = v; M.vk.push(Math.max(0.3, v / I.fac));
+    M.conf.push(p.conf === 'h' && q.conf === 'h' ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
   }
   return M;
 }
@@ -427,11 +440,27 @@ function dayInfo(y, m, d) {
     key: y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'),
     short: DOW[dt.getUTCDay()] + ' ' + d, long: DOW[dt.getUTCDay()] + ' ' + MON[m - 1] + ' ' + d};
 }
-// window endpoint: {ref: 'rise'|'noon'|'h15'|'set'|'custom', off: decimal hours, clk: 'HH:MM'}
-function resolveW(day, e) {
-  if (e.ref === 'rise' || e.ref === 'set') return day[e.ref] + (+e.off || 0);
-  if (e.ref === 'noon') return 12; if (e.ref === 'h15') return 15;
-  var p = String(e.clk || '06:00').split(':'); return (+p[0] || 0) + (+p[1] || 0) / 60;
+// ---- Moon phase (Meeus, ch. 49: mean lunation + main periodic terms; about ±1 h) ----
+var JD0 = 2461041.5; // JD of EPOCH (2026-01-01 00:00 UTC)
+function moonEvent(k, full) { // k = lunation number from 2000-01-06; returns tu (hours since EPOCH, UTC)
+  var kk = k + (full ? 0.5 : 0), T = kk / 1236.85, jd = 2451550.09766 + 29.530588861 * kk + 0.00015437 * T * T;
+  var Ms = (2.5534 + 29.10535670 * kk) * RAD, Mm = (201.5643 + 385.81693528 * kk) * RAD;
+  jd += full ? -0.40614 * Math.sin(Mm) + 0.17302 * Math.sin(Ms) + 0.01614 * Math.sin(2 * Mm) : -0.40720 * Math.sin(Mm) + 0.17241 * Math.sin(Ms) + 0.01608 * Math.sin(2 * Mm);
+  return (jd - JD0) * 24;
+}
+function moonAt(tu) { // p: 0 new, 0.5 full
+  var k = Math.floor((tu / 24 + JD0 - 2451550.09766) / 29.530588861), a = moonEvent(k, false);
+  if (a > tu) { k--; a = moonEvent(k, false); }
+  var b = moonEvent(k + 1, false); if (b <= tu) { k++; a = b; b = moonEvent(k + 1, false); }
+  var f = moonEvent(k, true), p = tu < f ? 0.5 * (tu - a) / (f - a) : 0.5 + 0.5 * (tu - f) / (b - f);
+  return {p: p, illum: (1 - Math.cos(2 * Math.PI * p)) / 2, k: k};
+}
+function moonName(p) { return p < 0.03 || p > 0.97 ? 'New moon' : p < 0.22 ? 'Waxing crescent' : p < 0.28 ? 'First quarter' : p < 0.47 ? 'Waxing gibbous' : p < 0.53 ? 'Full moon' : p < 0.72 ? 'Waning gibbous' : p < 0.78 ? 'Last quarter' : 'Waning crescent'; }
+// new and full moons between tuA and tuB, plus the nearest of each type outside the range
+function moonEvents(tuA, tuB) {
+  var k0 = moonAt(tuA).k - 1, out = [];
+  for (var k = k0; k < k0 + 6; k++) for (var full = 0; full < 2; full++) out.push({tu: moonEvent(k, !!full), full: !!full});
+  return out.sort(function (a, b) { return a.tu - b.tu; });
 }
 function fmtT(h) {
   var dd = Math.floor(h / 24), x = Math.round((h - dd * 24) * 60); if (x === 1440) { x = 0; dd++; }
@@ -459,12 +488,13 @@ var SACR = [[-121.715,38.07],[-121.70,38.10],[-121.69,38.155]];
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const KEY = 'current-mockup-v2', VKEY = 'current-vessels-v1';
+const KEY = 'current-mockup-v2b',VKEY = 'current-vessels-v1';
 const tomorrow = (() => { const t = new Date(); t.setDate(t.getDate() + 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
 const DEF = {rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
-  win: {dep: {s: {ref: 'rise', off: 0, clk: '06:00'}, e: {ref: 'noon', off: 0, clk: '12:00'}}, arr: {s: {ref: 'h15', off: 0, clk: '15:00'}, e: {ref: 'set', off: -0.5, clk: '17:00'}}},
-  motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, effSpr: 10, tack: 90, gybe: 60, spin: true,
-  wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'gain', tdBg: null};
+  hours: {dep: [6, 18], arr: [9, 21]},
+  motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
+  wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null};
+const MAXC = 8;
 let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') for (const k in DEF) if (k in o) S[k] = o[k]; } } catch (e) {}
 let SAVED = {};
@@ -607,7 +637,7 @@ function routePopup() {
 
 // ---------- polar viewer / editor ----------
 function polarSVG(P, spin, W) {
-  const H = W * 0.95, cx = W * 0.12, cy = H / 2, vmax = Math.ceil(Math.max(...(spin ? P.vs : P.v).flat()) + 0.5), r = Math.min(W - cx - 20, H / 2 - 16) / vmax;
+  const H = W * 0.95, cx = W * 0.12, cy = H / 2, vmax = Math.ceil(Math.max(...P.vs.flat(), ...P.v.flat()) + 0.5) /* same scale with or without spinnaker */, r = Math.min(W - cx - 20, H / 2 - 16) / vmax;
   let s = '';
   for (let v = 2; v <= vmax; v += 2) s += '<path d="M' + cx + ',' + (cy - v * r) + ' A' + v * r + ',' + v * r + ' 0 0 1 ' + cx + ',' + (cy + v * r) + '" fill="none" stroke="var(--line)"/><text x="' + (cx - 4) + '" y="' + (cy - v * r + 4) + '" text-anchor="end" font-size="12" fill="var(--mut)">' + v + '</text>';
   for (let a = 0; a <= 180; a += 30) { const x = cx + Math.sin(a * RAD) * vmax * r, y = cy - Math.cos(a * RAD) * vmax * r; s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x + '" y2="' + y + '" stroke="var(--line)"/><text x="' + (cx + Math.sin(a * RAD) * (vmax * r + 12)) + '" y="' + (cy - Math.cos(a * RAD) * (vmax * r + 12) + 4) + '" text-anchor="middle" font-size="12" fill="var(--mut)">' + a + '°</text>'; }
@@ -651,9 +681,10 @@ function polarPopup() {
 function segPopup() {
   const pts = routePath(S.a, S.b, altFor()), key = routeKey(), sw = JSON.parse(JSON.stringify(S.segWind[key] || []));
   const render = body => {
-    body.innerHTML = '<p class="note" style="margin-top:0">Blank cells use the main wind (' + S.wdir + '° at ' + S.wspd + ' kt). Direction is where the wind blows from, in degrees true.</p><div style="overflow-x:auto"><table><tr><th>Segment</th><th>Course</th><th>From °</th><th>kt</th><th>Point of sail</th></tr>' +
-      pts.slice(0, -1).map((p, i) => { const c = sw[i] || {}, dir = c.dir != null ? c.dir : S.wdir, hd = bearing(p, pts[i + 1]), al = angDiff(dir, hd);
-        return '<tr><td>' + esc(p.name) + ' → ' + esc(pts[i + 1].name) + '</td><td>' + Math.round(hd) + '°</td><td><input type="number" min="0" max="359" step="5" data-i="' + i + '" data-f="dir" value="' + (c.dir != null ? c.dir : '') + '" placeholder="' + S.wdir + '"></td><td><input type="number" min="0" max="40" step="1" data-i="' + i + '" data-f="spd" value="' + (c.spd != null ? c.spd : '') + '" placeholder="' + S.wspd + '"></td><td>' + pos(al) + '</td></tr>'; }).join('') + '</table></div>';
+    const cf = cfg(), polar = cf.src === 'polar', awaCls = polar ? '' : ' class="off" title="Needs boat speed from a polar"';
+    body.innerHTML = '<p class="note" style="margin-top:0">Blank cells use the main wind (' + S.wdir + '° at ' + S.wspd + ' kt). Direction is where the wind blows from, in degrees true. TWA is the true wind angle actually sailed (the tacking or gybing angle when beating or running). AWA is the apparent wind angle' + (polar ? '.' : ', shown only with speed from a polar.') + '</p><div style="overflow-x:auto"><table><tr><th>Segment</th><th>Course</th><th>From °</th><th>kt</th><th>Point of sail</th><th>TWA</th><th' + awaCls + '>AWA</th></tr>' +
+      pts.slice(0, -1).map((p, i) => { const c = sw[i] || {}, st = sailState(cf, c.dir != null ? c.dir : S.wdir, c.spd != null ? c.spd : S.wspd, bearing(p, pts[i + 1]));
+        return '<tr><td>' + esc(p.name) + ' → ' + esc(pts[i + 1].name) + '</td><td>' + Math.round(st.hd) + '°</td><td><input type="number" min="0" max="359" step="5" data-i="' + i + '" data-f="dir" value="' + (c.dir != null ? c.dir : '') + '" placeholder="' + S.wdir + '"></td><td><input type="number" min="0" max="40" step="1" data-i="' + i + '" data-f="spd" value="' + (c.spd != null ? c.spd : '') + '" placeholder="' + S.wspd + '"></td><td>' + st.desc + '</td><td>' + Math.round(st.twa) + '°</td><td' + awaCls + '>' + (st.awa != null ? Math.round(st.awa) + '°' : '—') + '</td></tr>'; }).join('') + '</table></div>';
     body.querySelector('table').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const v = parseFloat(e.target.value); sw[+i] = sw[+i] || {}; sw[+i][e.target.dataset.f] = isFinite(v) ? v : null; Popup.rerender(); });
   };
   Popup.open({title: 'Wind by segment', size: 'md', render, actions: [
@@ -661,17 +692,15 @@ function segPopup() {
     {label: 'Cancel', onClick: c => c()},
     {label: 'Apply', primary: true, onClick: c => { S.segWind[key] = sw; c(); syncUI(); recompute(); }}]});
 }
-function pos(al) { const tk = S.src === 'polar' ? vmgAngles(vessel(S.boat), S.spin, S.wspd) : {tack: S.tack, gybe: S.gybe}; return al < tk.tack / 2 ? 'tacking (' + Math.round(al) + '° off)' : 180 - al < tk.gybe / 2 ? 'gybing (' + Math.round(al) + '°)' : al < 70 ? 'close-hauled / close reach' : al < 110 ? 'beam reach' : 'broad reach / run'; }
 
 // ---------- compute overview ----------
 function daysList() { const [y, m, d] = (S.from || tomorrow).split('-').map(Number); return Array.from({length: S.days}, (_, i) => dayInfo(y, m, d + i)); }
-const W_ = () => S.win[S.pmode];
-function winOf(day) { const w = W_(); let a = resolveW(day, w.s), b = resolveW(day, w.e); if (b <= a) b = a + 0.25; return [a, b]; }
+const HRS = () => { const h = S.hours[S.pmode]; return h[1] > h[0] ? h : [h[0], h[0] + 3]; };
+const isNight = (day, x) => x < day.rise || (x > day.set && x < day.rise + 24) || x > day.set + 24;
 function computeAll() {
   const days = daysList(), step = 0.25, dep = S.pmode === 'dep';
-  let wmin = 1e9, wmax = -1e9;
-  days.forEach(d => { const w = winOf(d); d.win = w; wmin = Math.min(wmin, w[0]); wmax = Math.max(wmax, w[1]); });
-  const X0 = Math.floor(wmin - 1), X1 = Math.ceil(wmax + 1), nc = Math.round((X1 - X0) / step);
+  const [X0, X1] = HRS(), wmin = X0, wmax = X1, nc = Math.round((X1 - X0) / step);
+  days.forEach(d => { d.win = [X0, X1]; });
   prepTide(days[0].t0 + X0 - 56, days[days.length - 1].t0 + X1 + 56);
   let TmaxWin = 0;
   const Tstill = M.L * M.vk.reduce((a, v) => a + 1 / v, 0) / M.n;
@@ -690,8 +719,8 @@ function computeAll() {
     }
     let best = -1, bv = -1e9, fast = -1;
     day.cells.forEach((c, i) => {
-      c.inw = c.x >= day.win[0] && c.x <= day.win[1];
-      if (!c.inw || !isFinite(c.T)) return;
+      c.night = isNight(day, c.x);
+      if (!isFinite(c.T)) return;
       TmaxWin = Math.max(TmaxWin, c.T);
       const v = S.metric === 'T' ? -c.T : S.metric === 'minU' ? c.minU : c.ben;
       if (v > bv) { bv = v; best = i; }
@@ -714,7 +743,7 @@ const cv = $('hm'), tip = $('tip');
 let geo = null;
 function drawHM() {
   const W = cv.clientWidth || 600, n = R.days.length, rh = n <= 10 ? 28 : n <= 20 ? 20 : n <= 40 ? 13 : 9;
-  const top = 22, left = W < 480 ? 54 : 70, H = top + n * rh + 4, dpr = window.devicePixelRatio || 1;
+  const top = 22, left = W < 480 ? 68 : 86, H = top + n * rh + 4, dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   const cw = (W - left) / R.nc, X = x => left + (x - R.X0) / (R.X1 - R.X0) * (W - left);
@@ -724,30 +753,76 @@ function drawHM() {
   const span = R.X1 - R.X0, every = span > 14 ? 2 : 1;
   for (let h = Math.ceil(R.X0); h <= R.X1; h += every) if (X(h) > left + 10 && X(h) < W - 10) g.fillText(fmtT(h).slice(0, 2), X(h), 10);
   const byDay = {}; (S.cands || []).forEach(c => (byDay[c.k] = byDay[c.k] || []).push(c));
+  const nightInk = [28, 38, 46];
   R.days.forEach((day, i) => {
     const y = top + i * rh;
     day.cells.forEach((c, j) => {
       const v = S.metric === 'T' ? c.T : S.metric === 'minU' ? c.minU : c.ben;
-      let col = colorFor(S.metric, v); if (!c.inw) col = mix(col, colors['--bg'], 0.55);
+      let col = colorFor(S.metric, v); if (c.night) col = mix(col, nightInk, 0.55);
       g.fillStyle = rgb(col); g.fillRect(left + j * cw, y, Math.ceil(cw), rh - 1);
     });
-    g.strokeStyle = rgb(colors['--ink']); g.globalAlpha = .55; g.lineWidth = 1;
-    g.strokeRect(X(day.win[0]) + .5, y + .5, X(day.win[1]) - X(day.win[0]) - 1, rh - 2); g.globalAlpha = 1;
+    // night hatch, so night reads as night in both themes
+    g.save(); g.beginPath();
+    for (const [a, b] of [[R.X0, day.rise], [day.set, day.rise + 24], [day.set + 24, R.X1]]) { const xa = X(Math.max(a, R.X0)), xb = X(Math.min(b, R.X1)); if (xb > xa) g.rect(xa, y, xb - xa, rh - 1); }
+    g.clip(); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; g.beginPath();
+    for (let x = left - rh; x < W; x += 6) { g.moveTo(x, y + rh); g.lineTo(x + rh, y); } g.stroke(); g.restore();
     if (day.best >= 0) { g.fillStyle = rgb(colors['--ink']); g.beginPath(); g.arc(left + (day.best + .5) * cw, y + rh / 2 - .5, Math.max(2, Math.min(3.5, rh / 6)), 0, 7); g.fill(); }
     (byDay[day.key] || []).forEach(c => { g.strokeStyle = rgb(colors['--bg']); g.lineWidth = 4; g.beginPath(); g.arc(X(c.t), y + rh / 2 - .5, Math.max(4, Math.min(8, rh / 3)), 0, 7); g.stroke(); g.strokeStyle = rgb(colors['--c' + (c.slot + 1)]); g.lineWidth = 2.5; g.stroke(); });
     const sel = !!byDay[day.key];
     g.textAlign = 'left'; g.fillStyle = rgb(sel ? colors['--acc'] : colors['--ink']);
     g.font = (sel ? '600 ' : '') + (rh < 12 ? '11px' : '13px') + ' Barlow, sans-serif';
     if (rh >= 9 && (rh >= 12 || i % 2 === 0)) g.fillText((sel ? '● ' : '') + day.short, 4, y + rh / 2);
+    const mo = moonAt(day.t0 + 21); // phase at 21:00 local
+    moonIcon(g, left - 9, y + rh / 2 - .5, Math.max(3, Math.min(6, rh / 2 - 2)), mo.p);
   });
+  // light hour lines
+  g.strokeStyle = rgb(colors['--bg']); g.globalAlpha = .55; g.lineWidth = 1;
+  for (let h = Math.ceil(R.X0); h <= R.X1; h++) { const x = Math.round(X(h)) + .5; if (x <= left + 1 || x >= W - 1) continue; g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + n * rh - 1); g.stroke(); }
+  g.globalAlpha = 1;
   for (const k of ['rise', 'set']) {
     g.beginPath(); let on = false;
     R.days.forEach((day, i) => { const x = X(day[k]), y = top + i * rh + rh / 2; if (x < left || x > W) { on = false; return; } on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; });
     g.strokeStyle = rgb(colors['--ink']); g.lineWidth = 1.5; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
   }
+  // new / full moon symbol at the hour it happens (clamped to the plot edge if outside the shown hours)
+  for (const e of moonEvents(R.days[0].t0 - 24 * 20, R.days[0].t0 + 24 * 40)) {
+    const i = R.days.findIndex(d => e.tu >= d.t0 && e.tu < d.t0 + 24); if (i < 0) continue;
+    const day = R.days[i], hr = e.tu - day.t0, inside = hr >= R.X0 && hr <= R.X1, x = X(Math.max(R.X0, Math.min(R.X1, hr))), y = top + i * rh + rh / 2 - .5, r = Math.max(4, Math.min(8, rh / 2 - 1));
+    g.globalAlpha = inside ? 1 : .6;
+    g.beginPath(); g.arc(Math.max(left + r + 1, Math.min(W - r - 1, x)), y, r + 2, 0, 7); g.fillStyle = rgb(colors['--bg']); g.fill();
+    moonIcon(g, Math.max(left + r + 1, Math.min(W - r - 1, x)), y, r, e.full ? 0.5 : 0);
+    g.globalAlpha = 1;
+  }
+  moonNote();
   const lb = $('lgBar');
-  if (S.metric === 'T') { lb.style.background = 'linear-gradient(90deg,' + rgb(colors['--fav']) + ',' + rgb(colors['--neu']) + ',' + rgb(colors['--adv']) + ')'; $('lgLo').textContent = fmtDur(scale.lo) + ' faster'; $('lgHi').textContent = fmtDur(scale.hi) + ' slower'; }
-  else { lb.style.background = 'linear-gradient(90deg,' + rgb(colors['--adv']) + ',' + rgb(colors['--neu']) + ',' + rgb(colors['--fav']) + ')'; $('lgLo').textContent = fmtKt(-scale.abs) + ' against'; $('lgHi').textContent = fmtKt(scale.abs) + ' with you'; }
+  if (S.metric === 'T') { lb.style.background = 'linear-gradient(90deg,' + rgb(colors['--fav']) + ',' + rgb(colors['--neu']) + ',' + rgb(colors['--adv']) + ')'; $('lgLo').textContent = fmtDur(scale.lo); $('lgHi').textContent = fmtDur(scale.hi); }
+  else { lb.style.background = 'linear-gradient(90deg,' + rgb(colors['--adv']) + ',' + rgb(colors['--neu']) + ',' + rgb(colors['--fav']) + ')'; $('lgLo').textContent = fmtKt(-scale.abs); $('lgHi').textContent = fmtKt(scale.abs); }
+}
+// small moon: dark disc, lit part bounded by the limb and an elliptical terminator (lit on the right when waxing)
+function moonIcon(g, x, y, r, p) {
+  g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fillStyle = 'rgba(120,135,150,.35)'; g.fill();
+  const c = Math.cos(2 * Math.PI * p), rx = Math.max(0.01, r * Math.abs(c)), PI = Math.PI;
+  g.beginPath();
+  if (p < 0.5) { g.arc(x, y, r, -PI / 2, PI / 2, false); g.ellipse(x, y, rx, r, 0, PI / 2, -PI / 2, c > 0); }
+  else { g.arc(x, y, r, PI / 2, 3 * PI / 2, false); g.ellipse(x, y, rx, r, 0, 3 * PI / 2, PI / 2, c > 0); }
+  g.fillStyle = '#f2ecd0'; g.fill();
+  g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.strokeStyle = 'rgba(120,135,150,.8)'; g.lineWidth = 0.75; g.stroke();
+}
+// line above the plot: new/full moons in range, or how far the nearest ones are outside it
+function moonNote() {
+  const d0 = R.days[0], d1 = R.days[R.days.length - 1], A = d0.t0, B = d1.t0 + 24, ev = moonEvents(A - 24 * 20, B + 24 * 20);
+  const dayOf = tu => { const d = new Date(EPOCH + (tu - (isDST(d0.y, d0.m, d0.d) ? 7 : 8)) * 3.6e6); return DOW[d.getUTCDay()] + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+  const lab = full => (full ? '○ full moon ' : '● new moon '), inR = ev.filter(e => e.tu >= A && e.tu < B);
+  const parts = inR.map(e => lab(e.full) + dayOf(e.tu));
+  for (const full of [false, true]) {
+    const icon = full ? '○' : '●', nm = full ? 'full moon' : 'new moon';
+    if (!inR.some(e => e.full === full)) {
+      const before = ev.filter(e => e.full === full && e.tu < A).pop(), after = ev.find(e => e.full === full && e.tu >= B);
+      const db = before ? Math.ceil((A - before.tu) / 24) : 99, da = after ? Math.ceil((after.tu - B) / 24) : 99;
+      parts.push(icon + ' ' + nm + ' ' + (da <= db ? dayOf(after.tu) + ', ' + da + ' d after the last day' : dayOf(before.tu) + ', ' + db + ' d before the first day'));
+    }
+  }
+  $('moonNote').textContent = parts.join(' · ') + ' · spring tides (stronger currents) follow new and full moon by 1–2 days';
 }
 function hit(ev) {
   if (!geo) return null; const b = cv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top;
@@ -756,9 +831,11 @@ function hit(ev) {
 }
 const showTip = (ev, text) => { tip.textContent = text; tip.style.display = 'block'; tip.style.left = Math.min(ev.clientX + 12, innerWidth - 290) + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; };
 cv.addEventListener('mousemove', ev => {
-  const h = hit(ev); if (!h || h.j < 0) { tip.style.display = 'none'; return; }
+  const h = hit(ev); if (!h) { tip.style.display = 'none'; return; }
+  if (h.j < 0) { const day = R.days[h.i], mo = moonAt(day.t0 + 21), ev2 = moonEvents(day.t0 - 24 * 20, day.t0 + 24 * 40), nx = ev2.find(e => e.tu > day.t0 + 21);
+    showTip(ev, day.long + '\nsunrise ' + fmtT(day.rise) + ' · sunset ' + fmtT(day.set) + '\n' + moonName(mo.p) + ', ' + Math.round(mo.illum * 100) + '% lit' + (nx ? '\n' + (nx.full ? 'full' : 'new') + ' moon in ' + Math.max(0, Math.round((nx.tu - day.t0 - 12) / 24)) + ' d' : '')); return; }
   const day = R.days[h.i], c = day.cells[h.j];
-  showTip(ev, day.long + ' · ' + (S.pmode === 'dep' ? 'depart ' : 'arrive ') + fmtT(c.x) + (isFinite(c.T) ? '\n' + fmtDur(c.T) + ' · net ' + fmtKt(c.ben) + ' · worst ' + fmtKt(c.minU) : '') + (c.inw ? '' : '\n(outside window)'));
+  showTip(ev, day.long + ' · ' + (S.pmode === 'dep' ? 'depart ' : 'arrive ') + fmtT(c.x) + (isFinite(c.T) ? '\n' + fmtDur(c.T) + ' · net ' + fmtKt(c.ben) + ' · worst ' + fmtKt(c.minU) : '') + (c.night ? '\n(night)' : ''));
 });
 cv.addEventListener('mouseleave', () => tip.style.display = 'none');
 cv.addEventListener('click', ev => {
@@ -767,10 +844,19 @@ cv.addEventListener('click', ev => {
   else { const t = day.cells[h.j].x, near = S.cands.find(c => c.k === day.key && Math.abs(c.t - t) < 0.13); if (!near) addCand(day, t); }
   sortCands(); save(); drawHM(); renderCompare();
 });
+// returns false (and flashes the warning) when the limit is reached
 function addCand(day, t) {
-  if (S.cands.length >= 8) { const drop = S.cands.find(c => c.id !== S.ref) || S.cands[0]; S.cands = S.cands.filter(c => c !== drop); }
+  if (S.cands.length >= MAXC) { toast(true); return false; }
   const used = new Set(S.cands.map(c => c.slot)); let slot = 0; while (used.has(slot)) slot++;
   S.cands.push({id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), k: day.key, t: t != null ? t : day.best >= 0 ? day.cells[day.best].x : (day.win[0] + day.win[1]) / 2, slot, on: true});
+  return true;
+}
+let toastT = 0;
+function toast(flash) {
+  const el = $('toast'), full = (S.cands || []).length >= MAXC;
+  el.textContent = full ? 'Maximum of ' + MAXC + ' candidates selected. Remove one (✕ in the table, or click its day label) to add another.' : '';
+  el.classList.toggle('show', full);
+  if (flash && full) { el.classList.add('flash'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('flash'), 900); }
 }
 const sortCands = () => S.cands.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : a.t - b.t);
 
@@ -780,7 +866,8 @@ function tripFor(day, t, vm, shift, rec) {
   if (S.pmode === 'dep') { const r = transit(M, tu, vm, shift, rec); return {dep: t, arr: t + r.T, r}; }
   const d = solveDep(M, tu, vm, shift), r = transit(M, d, vm, shift, rec); return {dep: d - day.t0, arr: d - day.t0 + r.T, r};
 }
-const sprFrac = () => (S.rmode === 'drd' && !S.motor && S.src === 'polar') ? S.effSpr / 100 : S.spr / Math.max(0.5, S.avg);
+// speed spread: average-speed modes only; polar mode relies on timing error (and Stage 2 Monte Carlo)
+const sprFrac = () => (S.rmode === 'drd' && !S.motor && S.src === 'polar') ? 0 : S.spr / Math.max(0.5, S.avg);
 function evalCand(c) {
   const day = R.days.find(d => d.key === c.k); if (!day) return null;
   const tr = tripFor(day, c.t, 1, 0, true), e = S.terr / 60, f = sprFrac(), ends = [];
@@ -796,7 +883,7 @@ function renderTray() {
   const cs = S.cands || [];
   if (!cs.length) { $('tray').innerHTML = '<p class="empty">No candidates yet. Click the heatmap above to add days and times.</p>'; return; }
   const sh = shown(), bestShown = sh.length ? Math.min(...sh.map(c => evals[c.id].c.r.T)) : NaN, ref = refCand(), dep = S.pmode === 'dep';
-  $('tray').innerHTML = '<table><thead><tr><th>Show</th><th>Candidate</th><th>' + (dep ? 'Leave' : 'Arrive') + '</th><th>' + (dep ? 'Arrive (spread)' : 'Leave (spread)') + '</th><th>Time</th><th title="Compared with the fastest departure inside that day\'s window">vs best that day</th><th title="Compared with the fastest shown candidate">vs best shown</th><th>Net</th><th>Worst</th><th>±45 min</th><th>Ref</th><th></th></tr></thead><tbody>' +
+  $('tray').innerHTML = '<table><thead><tr><th>Show</th><th>Candidate</th><th>' + (dep ? 'Leave' : 'Arrive') + '</th><th>' + (dep ? 'Arrive (spread)' : 'Leave (spread)') + '</th><th>Time</th><th title="Compared with the fastest time on that day\'s plot">vs best that day</th><th title="Compared with the fastest shown candidate">vs best shown</th><th>Net</th><th>Worst</th><th>±45 min</th><th>Ref</th><th></th></tr></thead><tbody>' +
     cs.map(c => {
       const e = evals[c.id]; if (!e) return '';
       const T = e.c.r.T, dd = T - e.fastT, ds = T - bestShown, dark = e.c.arr > e.day.set || e.c.dep < e.day.rise;
@@ -831,14 +918,21 @@ function renderCompare(resetAxis) {
   evals = {};
   (S.cands || []).forEach(c => { const e = evalCand(c); if (e) evals[c.id] = e; });
   S.cands = (S.cands || []).filter(c => evals[c.id]);
-  renderTray();
+  renderTray(); toast(false);
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === S.tab));
   updateAxis(resetAxis);
   renderTab();
 }
+function renderChips() {
+  $('chips').innerHTML = (S.cands || []).map(c => '<button type="button" data-id="' + c.id + '" aria-pressed="' + c.on + '" title="Show or hide"><span class="sw" style="background:' + slotVar(c.slot) + '"></span>' + esc(candLabel(c)) + '</button>').join('');
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = S.cands.find(x => x.id === b.dataset.id); if (!c) return; c.on = !c.on; save(); renderTray(); renderTab(); });
 function renderTab() {
-  const t = S.tab, sh = shown();
-  if (!sh.length && t !== 'tl') { chart.innerHTML = '<p class="empty">Tick at least one candidate to compare.</p>'; $('tabNote').textContent = ''; return; }
+  const t = S.tab, sh = shown(), isTable = t === 'table';
+  $('tray').hidden = !isTable; chart.hidden = isTable; $('chips').hidden = isTable || !(S.cands || []).length;
+  if (isTable) { $('tabNote').textContent = 'Untick a candidate to hide it from the charts and the "vs best shown" column. "vs best that day" compares with the fastest time on that day\'s plot. The reference sets the zero line of the gain chart.'; return; }
+  renderChips();
+  if (!sh.length && t !== 'tl') { chart.innerHTML = '<p class="empty">Show at least one candidate to compare.</p>'; $('tabNote').textContent = ''; return; }
   if (t === 'gain') gainChart(sh); else if (t === 'cur') curChart(sh); else if (t === 'td') tdChart(sh); else timeline();
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.t; save(); document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); renderTab(); });
@@ -908,7 +1002,7 @@ function tdChart(sh) {
   let x0 = Math.min(...sh.map(c => evals[c.id].c.dep)) - 0.5, x1 = Math.max(...sh.map(c => evals[c.id].c.arr)) + 0.5; x0 = Math.floor(x0); x1 = Math.ceil(x1);
   $('tabNote').innerHTML = 'Clock time across, distance up the route. Each line is a trip; a steeper line is faster. The background is the current on <label style="display:inline-flex;margin:0"><select id="tdSel">' + sh.map(c => '<option value="' + c.id + '"' + (c.id === bg.id ? ' selected' : '') + '>' + esc(candLabel(c)) + '</option>').join('') + '</select></label>: blue pushes you along, orange is against you. Candidates on other days are drawn at their own clock times over this background.';
   const W = chart.clientWidth || 700, H = Math.max(320, Math.min(520, W * 0.55)), l = 130, r = 12, t = 10, b = 30, dpr = window.devicePixelRatio || 1;
-  chart.innerHTML = '<canvas id="tdc" aria-label="Time-distance diagram"></canvas><div class="cleg">' + sh.map(c => '<span><span class="sw" style="background:' + slotVar(c.slot) + '"></span>' + esc(candLabel(c)) + '</span>').join('') + '</div>';
+  chart.innerHTML = '<canvas id="tdc" aria-label="Time-distance diagram"></canvas>';
   $('tdSel').addEventListener('change', e => { S.tdBg = e.target.value; save(); renderTab(); });
   const c = $('tdc'); c.width = W * dpr; c.height = H * dpr; c.style.height = H + 'px';
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -952,17 +1046,16 @@ function updateAxis(reset) {
 }
 const P = x => ((x - axis[0]) / (axis[1] - axis[0]) * 100).toFixed(3) + '%';
 function trkHTML(c, e) {
-  const day = e.day, tr = e.c, w = day.win;
+  const day = e.day, tr = e.c;
   const nights = [[-48, day.rise], [day.set, day.rise + 24], [day.set + 24, day.rise + 48]].filter(n => n[1] > axis[0] && n[0] < axis[1])
     .map(n => '<div class="nt" style="left:' + P(Math.max(n[0], axis[0])) + ';width:calc(' + P(Math.min(n[1], axis[1])) + ' - ' + P(Math.max(n[0], axis[0])) + ')"></div>').join('');
   const pts = tr.r.tr, stops = pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 40)) === 0).map(p => rgb(colorFor('ben', p[2])) + ' ' + (p[0] / tr.r.T * 100).toFixed(1) + '%').join(',');
-  return nights + '<div class="wn" style="left:' + P(w[0]) + ';width:calc(' + P(w[1]) + ' - ' + P(w[0]) + ')"></div>' +
-    '<div class="trip" style="left:' + P(tr.dep) + ';width:calc(' + P(tr.arr) + ' - ' + P(tr.dep) + ');background:linear-gradient(90deg,' + stops + ')"></div>' +
+  return nights + '<div class="trip" style="left:' + P(tr.dep) + ';width:calc(' + P(tr.arr) + ' - ' + P(tr.dep) + ');background:linear-gradient(90deg,' + stops + ')"></div>' +
     '<div class="bz" style="left:' + P(e.lo) + ';width:calc(' + P(e.hi) + ' - ' + P(e.lo) + ')"></div>' +
     '<div class="hd" style="left:' + P(c.t) + ';background:' + slotVar(c.slot) + '"></div>';
 }
 function timeline() {
-  $('tabNote').textContent = 'Drag along a bar to change that candidate\'s time; the table and charts follow. The bar is coloured by the current met; the hatched box is the arrival spread; shading is night; the dashed box is the window.';
+  $('tabNote').textContent = 'Drag along a bar to change that candidate\'s time; the table and charts follow. The bar is coloured by the current met; the hatched box is the arrival spread; shading is night.';
   const cs = S.cands || [];
   const span = axis[1] - axis[0], every = span > 18 ? 3 : span > 10 ? 2 : 1, ticks = [];
   for (let h = Math.ceil(axis[0] / every) * every; h <= axis[1]; h += every) { const p = (h - axis[0]) / span * 100; if (p > 2 && p < 98) ticks.push('<span style="left:' + p + '%">' + fmtT(h).replace(':00', '') + '</span>'); }
@@ -984,7 +1077,6 @@ function moveTo(ev, t) {
 }
 
 // ---------- controls ----------
-const REFS = [['rise', 'Sunrise'], ['noon', 'Noon (12:00)'], ['h15', '15:00'], ['set', 'Sunset'], ['custom', 'Custom time']];
 function setDisabled(el, off) { el.querySelectorAll('input,select,button').forEach(x => x.disabled = off); el.classList.toggle('off', off); }
 function syncUI() {
   const quick = S.rmode === 'qtd', sail = !quick && !S.motor, polar = sail && S.src === 'polar';
@@ -995,24 +1087,18 @@ function syncUI() {
   $('routeBtn').innerHTML = '<span><b>' + esc(PORTS[S.a].short) + ' → ' + esc(PORTS[S.b].short) + ' · ' + L.toFixed(1) + ' nm</b><small>' + (quick ? 'Minimum-distance channel route' : esc(alt ? alt.name + ' ' + alt.ver : 'Channel centreline v1') + ' · corridor shown') + '</small></span><span>Change ›</span>';
   drawMiniMap();
   $('from').value = S.from; $('days').value = S.days; $('daysOut').textContent = S.days;
-  const w = W_(); document.querySelector('#wsL .wl').textContent = S.pmode === 'dep' ? 'Leave from' : 'Arrive from';
-  for (const [p, e] of [['ws', w.s], ['we', w.e]]) {
-    $(p + 'R').innerHTML = REFS.map(r => '<option value="' + r[0] + '">' + r[1] + '</option>').join(''); $(p + 'R').value = e.ref;
-    const offOn = e.ref === 'rise' || e.ref === 'set';
-    $(p + 'O').hidden = !offOn; $(p + 'O').nextElementSibling.hidden = !offOn; $(p + 'O').value = (+e.off || 0).toFixed(Math.abs((+e.off || 0) * 2 % 1) > 1e-9 ? 2 : 1);
-    $(p + 'C').hidden = e.ref !== 'custom'; $(p + 'C').value = e.clk || '06:00';
-  }
+  const hr = S.hours[S.pmode], hopt = from => Array.from({length: 9}, (_, i) => i * 3).filter(h => from ? h < 24 : h > 0).map(h => '<option value="' + h + '">' + String(h).padStart(2, '0') + ':00</option>').join('');
+  $('hA').innerHTML = hopt(true); $('hB').innerHTML = hopt(false); $('hA').value = hr[0]; $('hB').value = hr[1];
   // vessel
   $('boat').innerHTML = Object.keys(BOATS).map(k => '<option value="' + k + '">' + esc(BOATS[k].name) + '</option>').join('') + Object.keys(SAVED).map(k => '<option value="' + k + '">' + esc(SAVED[k].name) + '</option>').join('');
   $('boat').value = S.boat; $('motor').checked = S.motor;
   document.querySelectorAll('#src button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (quick ? 'avg' : S.src)));
-  for (const k of ['avg', 'spr', 'effUp', 'effDn', 'effSpr', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).value = S[k];
+  for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).value = S[k];
   if (polar) { const a = vmgAngles(vessel(S.boat), S.spin, S.wspd); $('tack').value = a.tack; $('gybe').value = a.gybe; }
-  setDisabled($('motorL'), quick); setDisabled($('sailBox'), !sail); setDisabled($('avgL'), polar); setDisabled($('effL'), !polar);
-  setDisabled($('angL'), !sail || polar);
-  if (polar) $('angL').classList.remove('off'); // derived angles stay readable
+  setDisabled($('motorL'), quick); setDisabled($('srcBox'), !sail); setDisabled($('avgL'), polar);
+  setDisabled($('angL'), !sail || polar); setDisabled($('polBox'), !polar);
   $('vWhy').style.display = 'block';
-  $('vWhy').textContent = quick ? 'Quick mode uses only the average speed ± spread.' : S.motor ? 'Motor boat: average speed ± spread; no polar, wind or tacking.' : polar ? 'Speed and tack/gybe angles come from the polar (angles shown at ' + S.wspd + ' kt) × efficiency.' : 'The polar shapes speed by point of sail around your average speed; tack and gybe angles add distance in the no-go zones.';
+  $('vWhy').textContent = quick ? 'Quick mode uses only the average speed ± spread.' : S.motor ? 'Motor boat: average speed ± spread; no polar, wind or tacking.' : polar ? 'Boat speed is polar × efficiency; tack and gybe angles come from the polar (dimmed values are at ' + S.wspd + ' kt).' : 'Average speed ± spread through the water; tack and gybe angles add distance in the no-go zones.';
   $('fsW').disabled = !sail; $('fsW').classList.toggle('off', !sail);
   const sw = S.segWind[routeKey()] || [], nset = sw.filter(x => x && (x.dir != null || x.spd != null)).length;
   $('segNote').textContent = nset ? nset + ' segment' + (nset > 1 ? 's' : '') + ' set' : '';
@@ -1040,17 +1126,16 @@ $('routeBtn').addEventListener('click', routePopup);
 $('map').addEventListener('click', routePopup);
 $('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
 $('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; recompute(); });
-for (const [p, k] of [['ws', 's'], ['we', 'e']]) {
-  $(p + 'R').addEventListener('change', e => { const w = W_()[k], day = daysList()[0], cur = resolveW(day, w); w.ref = e.target.value; if (w.ref === 'rise' || w.ref === 'set') w.off = Math.round((cur - day[w.ref]) * 2) / 2; if (w.ref === 'custom') w.clk = fmtT(cur).slice(0, 5); syncUI(); recompute({resetAxis: true}); });
-  $(p + 'O').addEventListener('change', e => { W_()[k].off = num(e.target.value, 0); recompute({resetAxis: true}); });
-  $(p + 'C').addEventListener('change', e => { if (e.target.value) { W_()[k].clk = e.target.value; recompute({resetAxis: true}); } });
-}
+for (const [id, i] of [['hA', 0], ['hB', 1]]) $(id).addEventListener('change', e => {
+  const h = S.hours[S.pmode]; h[i] = +e.target.value;
+  if (h[1] <= h[0]) { if (i === 0) h[1] = Math.min(24, h[0] + 3); else h[0] = Math.max(0, h[1] - 3); }
+  syncUI(); recompute({resetAxis: true});
+});
 $('motor').addEventListener('change', e => { S.motor = e.target.checked; syncUI(); recompute({resetScale: true}); });
 $('src').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.src = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 $('boat').addEventListener('change', e => { S.boat = e.target.value; recompute(); });
 $('polarBtn').addEventListener('click', polarPopup);
-$('fromPolar').addEventListener('click', () => { const a = vmgAngles(vessel(S.boat), S.spin, S.wspd); S.tack = a.tack; S.gybe = a.gybe; syncUI(); recompute(); });
-for (const k of ['avg', 'spr', 'effUp', 'effDn', 'effSpr', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).addEventListener('change', e => { S[k] = num(e.target.value, S[k]); if (k === 'wdir') S[k] = ((S[k] % 360) + 360) % 360; syncUI(); recompute(); });
+for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).addEventListener('change', e => { S[k] = num(e.target.value, S[k]); if (k === 'wdir') S[k] = ((S[k] % 360) + 360) % 360; syncUI(); recompute(); });
 $('segBtn').addEventListener('click', segPopup);
 $('metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metric = b.dataset.m; syncUI(); recompute({resetScale: true}); });
 $('refit').addEventListener('click', () => { updateScale(true); drawHM(); renderCompare(true); });

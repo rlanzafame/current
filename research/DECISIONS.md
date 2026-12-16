@@ -35,18 +35,29 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
   - DRD popup: the same picker plus the **list of route files** for that pair (centreline plus alternatives), with the corridor previewed.
 - **Small inline map on the main page:** shows the line in QTD, and the line plus corridor width in DRD. The shore is a simple line in both.
 - **A reusable popup viewer** is needed in many places. It is one component with configurable options: size, full screen, tabs, footer actions, Escape and backdrop to close, and full screen on phones.
-- **Departure window** (and arrival window):
-  - Each end is one of: **sunrise ± offset, noon (12:00), 15:00, sunset ± offset, or custom** (direct time entry). Only sunrise and sunset take an offset.
-  - **Offsets are decimal hours** (−1.5 = 1 h 30 min before). Arrows step 0.5 h, and any value can be typed.
-  - The preset list is dropped. Arrival mode keeps its own window (default 15:00 to sunset − 0.5 h), so it no longer implies overnight departures.
+- **No departure/arrival window selector** (revised 2026-12-15, second review). Picking good times by eye on the plot is easy, so a search window is not needed:
+  - The day × time plot has **two drop-downs for the hours shown**: start and end, in 3-hour steps from 00:00 to 24:00. The default is 06–18 for departures and 09–21 for arrivals.
+  - "Best" means the best time within the hours shown.
+  - **Night is clearly marked:** darkened and hatched cells, dashed sunrise and sunset lines, and a light line every hour.
+  - The legend shows values only (kt or durations), with no "with you / against" or "faster / slower" words.
+  - When the **maximum of 8 candidates** is reached, a warning sits in the bottom-right corner and further adds are refused. It used to replace the oldest candidate silently.
+- **Moon phase** (task, 2026-12-15): include moon phase data in the application.
+  - In the mockup, a small moon icon next to each day label shows the phase.
+  - A new or full moon symbol is drawn in the row and at the hour it happens.
+  - A line above the plot lists new and full moons in the range. If one falls outside the range, it says how many days before the first day or after the last day.
+  - Hovering a day label shows the phase name, % lit, and the days to the next new or full moon.
+  - Day-level accuracy is enough. The mockup uses Meeus' mean lunation plus the main correction terms, which is accurate to about 1 h.
+  - The moon matters here because spring tides (stronger currents) follow new and full moon by 1–2 days.
 - **"Current timing error"** means the uncertainty in when NOAA's predicted slack and peak currents actually happen. It moves out of the vessel section into a separate **Prediction uncertainty** group.
 - **Wind is a true compass direction and speed** (default **from 270° at 15 kt**), not an angle relative to the boat. The app converts it to an angle off the course on each segment. A **"Define by segment…"** button opens a popup table for per-segment direction and speed.
 - **Vessel section** (renamed from "Boat"):
   - **Motor boat** checkbox: greys out polar, wind and tack inputs, and uses average speed ± spread.
   - **Generic boat types** with placeholder polars: 25 ft sport boat (planing), 30 ft displacement, 36 ft cruising, 40 ft performance. A **spinnaker checkbox** selects the downwind table.
   - The **polar popup** shows the diagram and an editable table. Changes are saved as a new vessel in the browser for now, and later in the vessel file.
-  - **Speed from "Average speed":** the user's average speed, with the polar setting the relative speed between points of sail. Tack and gybe angles are inputs, and can be filled from the polar.
-  - **Speed from "Polar":** polar speed × efficiency. Upwind efficiency applies at the tacking angle, downwind efficiency at the gybing angle, interpolated for reaching angles, with a ± spread in percent. Tack and gybe angles come from the polar's best VMG at the wind speed.
+  - **Speed from "Average speed"** (revised): only the average speed ± spread and the tack and gybe angles. There is **no polar**: the boat picker and the polar viewer are disabled.
+  - **Speed from "Polar"**: polar speed × efficiency. Efficiency is entered as **upwind** (at the tacking angle) and **downwind** (at the gybing angle), interpolated for reaching angles. There is no ± spread, because probabilistic speed variation belongs to Stage 2. Tack and gybe angles come from the polar's best VMG; they are shown dimmed.
+  - In the polar viewer, the speed scale stays the same when the spinnaker is toggled.
+- **Wind by segment table** columns: course, wind from and speed, point of sail (description only), **TWA** (the angle actually sailed), and **AWA**. AWA is greyed out unless boat speed comes from a polar.
 - **Comparison of days and times** (this replaces the separate "selected days" and "current along route" sections):
   - **Candidates** are any (day, time) pairs, including several on the same day. Each gets a fixed colour, with a maximum of 8. Rings on the heatmap show where they are.
   - A **tray table** with show/hide tickboxes lists, per candidate:
@@ -56,11 +67,13 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
     - net and worst current,
     - the ±45 min sensitivity,
     - a reference picker.
-  - **Tabs:**
-    - **Gain along route:** cumulative minutes ahead or behind the reference, plotted against distance.
-    - **Current along route:** an overlay of the current met by each candidate.
-    - **Time–distance:** clock time against route distance, with a current-field background for a chosen day.
-    - **Timeline:** the trip bars, which can be dragged.
+  - **Tabs, in this order:**
+    1. **Table:** the tray described above.
+    2. **Timeline:** the trip bars, which can be dragged.
+    3. **Gain along route:** cumulative minutes ahead or behind the reference, plotted against distance.
+    4. **Current along route:** an overlay of the current met by each candidate.
+    5. **Time–distance:** clock time against route distance, with a current-field background for a chosen day.
+  - The chart tabs have **chips** to show or hide each candidate.
 - Feedback noted: the current mockup shows little variation between days. That is partly the synthetic tide. Revisit once real NOAA predictions are in.
 
 ## Trip library (community)
