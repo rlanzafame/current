@@ -135,6 +135,14 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
 - **Error magnitudes:** start with user-adjustable defaults. Calibrate later in developer mode with Python, comparing NOAA PORTS and USGS observations against predictions.
 - **Later, not prioritized:** real-time, observed and forecast data (USGS, SFBOFS).
 
+- **How NOAA data is used (prototype on the `noaa-data` branch, 2026-12-15):**
+  - **Fetching:** the app fetches **max/slack events** (`interval=MAX_SLACK`) for every station, harmonic and subordinate alike. Subordinate stations only offer events anyway. Events are about 5× smaller than 30-minute series. Requests go per station per calendar month (the API caps a request at 31 days), five at a time, with a 20 s timeout and 3 tries. Results are cached in localStorage under `noaa1:<id/bin>:<yyyymm>`.
+  - **Curve rebuild:** the curve between events uses a quarter sine (slack→max), a quarter cosine (max→slack) or a half cosine (max→max). Checked against NOAA's 30-minute predictions at 5 harmonic stations: RMS error 0.01–0.07 kt (2–3% of peak), worst case 0.27 kt.
+  - **Along the route:** each 0.25 nm cell blends the station behind and the station ahead, weighted by distance. Each station's velocity is projected onto the route direction at its waypoint, using its flood and ebb direction. The blend is time-shifted by the lag between the two stations, found by cross-correlation within ±3 h. The shift is 0 when no clear match is found.
+  - Reversed routes need no special handling, because the projection flips the sign.
+  - **Waypoint stations:** each waypoint is assigned a NOAA station, listed in the mockup's `WP` and `STATIONS` tables. The low-confidence stretches are Jersey Point and Prisoners Point (no station; interpolated between Antioch Route 160 and Vulcan Island) and Stockton Sailing Club (nearest station Vulcan Island, 2.8 nm away).
+  - **Rejected station:** Fleming Point (PCT0596) was rejected for the Berkeley flats. Its axis runs across the route, so it misrepresents the current along it.
+
 ## Post-trip analysis
 - Compare the plan against what actually happened, from a **GPX upload or manual times**, and explain the deviations.
 - Trip files are JSON with a **snapshot of the predictions used at planning time**.

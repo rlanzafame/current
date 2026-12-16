@@ -94,6 +94,8 @@ tr.hid td{opacity:.45}
 .chips button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 #toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:320px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:30;display:none}
 #toast.show{display:block}
+.loading canvas,.loading .tray,.loading .chart{opacity:.35;pointer-events:none;transition:opacity .2s}
+header .seg{color:var(--seaink)}
 #toast.flash{outline:3px solid var(--acc)}
 .cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
 /* timeline */
@@ -139,7 +141,9 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <body>
 <header class="band"><div class="wrap hrow">
 <div><h1>Trip planner</h1>
-<p class="note">Clickable mockup v2. Currents are synthetic, shaped like NOAA predictions. Not for navigation.</p></div>
+<p class="note">Clickable mockup v2. Not for navigation.</p>
+<label style="margin-top:8px">Currents <span class="seg" id="dsrc" role="group" aria-label="Current data source"><button type="button" data-v="noaa">NOAA predictions</button><button type="button" data-v="synth">Synthetic</button></span></label>
+<p class="note" id="dataNote" aria-live="polite"></p></div>
 <div><span class="seg big" id="rmode" role="group" aria-label="Planning mode"><button type="button" data-v="qtd">Quick time &amp; distance</button><button type="button" data-v="drd">Detailed route</button></span>
 <p class="note" id="rmodeNote"></p></div>
 </div></header>
@@ -212,6 +216,7 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <li><b>Average speed</b>: average speed ± spread, plus your tack and gybe angles. <b>Speed from polar</b>: speed = polar speed × efficiency, interpolated from the upwind efficiency (at the tacking angle) to the downwind efficiency (at the gybing angle). Tack and gybe angles come from the polar's best VMG. Polars are generic placeholders.</li>
 <li>The arrival spread is quick runs of speed ± spread (average-speed modes) and current timing ± error, not Monte Carlo; that is Stage 2. Net current is the trip-average current along the route; positive pushes you along.</li>
 <li>Moon phases are computed in the page (Meeus' mean lunation plus the main correction terms, accurate to about an hour).</li>
+<li><b>Currents:</b> NOAA CO-OPS current predictions (shallowest bin) are fetched in your browser, one station-month at a time, and cached in local storage. Only max and slack times are fetched: the curve between them is rebuilt with quarter-sine and cosine shapes, which matches NOAA's own 30-minute predictions to about 0.05 kt (RMS). Between two stations, the current is a distance-weighted blend, time-shifted by the lag between them (found by cross-correlation), and projected onto the route direction using each station's flood and ebb direction. Stretches with no nearby station (Jersey Point to Prisoners Point, and Stockton) are low confidence. Small squares on the maps mark the stations used.</li>
 <li>The shoreline is a rough sketch until chart data (NOAA ENC) is wired in.</li>
 </ul>
 </div></footer>
@@ -232,36 +237,89 @@ var CONST = [
 function tide(tu) { var s = 0; for (var i = 0; i < CONST.length; i++) { var c = CONST[i]; s += c.a * Math.cos(c.w * tu - c.p); } return s / 1.3; }
 
 // Main channel chain, upstream from Alameda.
-// [name, chain distance nm, flood amplitude kt (+ = flood runs upstream), lag h, river ebb kt, NOAA station, confidence, lat, lon, corridor width nm]
+// [name, chain distance nm, synthetic flood amplitude kt, synthetic lag h, synthetic river ebb kt,
+//  NOAA station 'id/bin' (null = none), confidence, lat, lon, corridor width nm]
+// confidence: h = harmonic station nearby, s = subordinate station nearby,
+//             i = no station: interpolated between neighbours (time-shifted), n = nearest station only (low confidence)
 var WP = {
-  fortman:    ['Fortman Marina', 0, -0.5, 0.7, 0.0, 'SFB1216', 'h', 37.7790, -122.2470, 0.08],
-  brooklyn:   ['Brooklyn Basin', 2.0, -0.7, 0.6, 0.0, 'SFB1215', 'h', 37.7880, -122.2600, 0.10],
-  estuary:    ['Estuary entrance', 4.5, -0.9, 0.45, 0.02, 'SFB1213', 'h', 37.7960, -122.3250, 0.15],
-  treasure:   ['Treasure Is. (east)', 7.0, -0.4, 0.35, 0.05, 'PCT0351', 'h', 37.8170, -122.3500, 0.8],
-  berkeley:   ['Berkeley flats', 10.5, 0.3, 0.4, 0.06, 'SFB1218', 'h', 37.8620, -122.3450, 1.2],
-  southampton:['Southampton Shoal', 14.0, 1.0, 0.5, 0.08, 's08010', 'h', 37.8900, -122.4000, 1.0],
-  sanpablo:   ['Pt San Pablo', 18.0, 2.0, 0.6, 0.12, 'SFB1312', 'h', 37.9650, -122.4450, 0.6],
-  pinole:     ['Pinole Shoal', 22.5, 1.5, 0.9, 0.15, 'SFB1315', 'h', 38.0200, -122.3400, 1.4],
-  davis:      ['Davis Point', 27.0, 1.8, 1.2, 0.2, 'SFB1316', 'h', 38.0550, -122.2650, 0.6],
-  carquinez:  ['Carquinez Bridge', 29.0, 2.6, 1.4, 0.28, 'SFB1318', 'h', 38.0610, -122.2270, 0.4],
-  benicia:    ['Benicia Bridge', 34.0, 2.2, 1.7, 0.3, 's06010', 'h', 38.0420, -122.1250, 0.5],
-  roe:        ['Roe Island', 39.0, 1.6, 2.1, 0.33, 'SFB1323', 'h', 38.0640, -122.0300, 0.9],
-  middle:     ['Middle Point', 43.0, 1.5, 2.4, 0.35, 'SFB1324', 'h', 38.0520, -121.9600, 0.8],
-  simmons:    ['Simmons Point', 46.0, 1.4, 2.6, 0.37, 'SFB1325', 'h', 38.0500, -121.9300, 0.6],
-  pittsburg:  ['Pittsburg', 48.5, 1.1, 2.9, 0.4, 'SFB1326', 'h', 38.0440, -121.8850, 0.4],
-  antioch:    ['Antioch Point', 52.0, 1.1, 3.1, 0.35, 'SFB1327', 'h', 38.0280, -121.8200, 0.4],
-  sherman:    ['Sherman Is. east', 55.5, 1.0, 3.3, 0.33, 'SFB1332', 'h', 38.0420, -121.7500, 0.4],
-  jersey:     ['Jersey Point', 59.0, 0.9, 3.7, 0.3, 'interp.', 'i', 38.0450, -121.6950, 0.2],
-  prisoners:  ['Prisoners Point', 66.0, 0.8, 4.3, 0.26, 'interp.', 'i', 38.0600, -121.5600, 0.15],
-  vulcan:     ['Vulcan Island', 76.0, 0.6, 5.1, 0.22, 'PCT0936', 's', 37.9900, -121.4000, 0.15],
-  ssc:        ['Stockton Sailing Club', 79.0, 0.5, 5.3, 0.2, 'interp.', 'i', 37.9700, -121.3350, 0.08]
+  fortman:    ['Fortman Marina', 0, -0.5, 0.7, 0.0, 'SFB1215/8', 'h', 37.7790, -122.2470, 0.08],
+  brooklyn:   ['Brooklyn Basin', 2.0, -0.7, 0.6, 0.0, 'SFB1215/8', 'h', 37.7880, -122.2600, 0.10],
+  estuary:    ['Estuary entrance', 4.5, -0.9, 0.45, 0.02, 'SFB1213/12', 'h', 37.7960, -122.3250, 0.15],
+  treasure:   ['Treasure Is. (east)', 7.0, -0.4, 0.35, 0.05, 'PCT0336/1', 'h', 37.8170, -122.3500, 0.8],
+  berkeley:   ['Berkeley flats', 10.5, 0.3, 0.4, 0.06, 'SFB1218/1', 'h', 37.8620, -122.3450, 1.2],
+  southampton:['Southampton Shoal', 14.0, 1.0, 0.5, 0.08, 'SFB1309/11', 'h', 37.8900, -122.4000, 1.0],
+  sanpablo:   ['Pt San Pablo', 18.0, 2.0, 0.6, 0.12, 'SFB1312/16', 'h', 37.9650, -122.4450, 0.6],
+  pinole:     ['Pinole Shoal', 22.5, 1.5, 0.9, 0.15, 'SFB1315/6', 'h', 38.0200, -122.3400, 1.4],
+  davis:      ['Davis Point', 27.0, 1.8, 1.2, 0.2, 'SFB1316/9', 'h', 38.0550, -122.2650, 0.6],
+  carquinez:  ['Carquinez Bridge', 29.0, 2.6, 1.4, 0.28, 'SFB1318/9', 'h', 38.0610, -122.2270, 0.4],
+  benicia:    ['Benicia Bridge', 34.0, 2.2, 1.7, 0.3, 's06010/16', 'h', 38.0420, -122.1250, 0.5],
+  roe:        ['Roe Island', 39.0, 1.6, 2.1, 0.33, 'SFB1323/8', 'h', 38.0640, -122.0300, 0.9],
+  middle:     ['Middle Point', 43.0, 1.5, 2.4, 0.35, 'SFB1324/8', 'h', 38.0520, -121.9600, 0.8],
+  simmons:    ['Simmons Point', 46.0, 1.4, 2.6, 0.37, 'SFB1325/9', 'h', 38.0500, -121.9300, 0.6],
+  pittsburg:  ['Pittsburg', 48.5, 1.1, 2.9, 0.4, 'SFB1326/9', 'h', 38.0440, -121.8850, 0.4],
+  antioch:    ['Antioch Point', 52.0, 1.1, 3.1, 0.35, 'SFB1327/13', 'h', 38.0280, -121.8200, 0.4],
+  sherman:    ['Sherman Is. east', 55.5, 1.0, 3.3, 0.33, 'SFB1329/8', 'h', 38.0420, -121.7500, 0.4],
+  jersey:     ['Jersey Point', 59.0, 0.9, 3.7, 0.3, null, 'i', 38.0450, -121.6950, 0.2],
+  prisoners:  ['Prisoners Point', 66.0, 0.8, 4.3, 0.26, null, 'i', 38.0600, -121.5600, 0.15],
+  vulcan:     ['Vulcan Island', 76.0, 0.6, 5.1, 0.22, 'PCT0936/1', 's', 37.9900, -121.4000, 0.15],
+  ssc:        ['Stockton Sailing Club', 79.0, 0.5, 5.3, 0.2, 'PCT0936/1', 'n', 37.9700, -121.3350, 0.08]
 };
+// NOAA CO-OPS current stations used (shallowest bin): [name, lat, lon, type H/S, bin depth ft]
+var STATIONS = {
+  'SFB1215/8': ['Brooklyn Basin', 37.7852, -122.2605, 'H', 5.0],
+  'SFB1213/12': ['Oakland Inner Harbor Channel', 37.7950, -122.3183, 'H', 4.0],
+  'PCT0336/1': ['Oakland, Yerba Buena Island', 37.8098, -122.3507, 'H', 13.0],
+  'SFB1218/1': ['Emeryville Marina', 37.8433, -122.3254, 'H', 5.0],
+  'PCT0596/1': ['Fleming Point, 1.72 nmi. SW of', 37.8770, -122.3588, 'S', 3.0],
+  'SFB1309/11': ['Point Chauncey, 1.3 miles east of', 37.8908, -122.4188, 'H', 7.0],
+  'PCT0661/1': ['Point Richmond, 0.8 nmi. NNW of', 37.9208, -122.3967, 'S', 4.0],
+  'SFB1312/16': ['Point San Pablo, midchannel', 37.9689, -122.4391, 'H', 11.0],
+  'SFB1315/6': ['Pinole Shoal', 38.0476, -122.3341, 'H', 6.0],
+  'SFB1316/9': ['Davis Point, 1.0 nmi. NW of', 38.0619, -122.2767, 'H', 7.0],
+  'SFB1318/9': ['Carquinez Bridge, I-80', 38.0624, -122.2275, 'H', 20.0],
+  's06010/16': ['Benicia Bridge', 38.0346, -122.1252, 'H', 15.0],
+  'SFB1323/8': ['Roe Island Channel', 38.0651, -122.0345, 'H', 6.0],
+  'SFB1324/8': ['Middle Point Lt., 0.18 nmi. NNW of', 38.0575, -121.9930, 'H', 7.0],
+  'SFB1325/9': ['Simmons Point, 0.6nm ESE of', 38.0481, -121.9225, 'H', 6.0],
+  'SFB1326/9': ['New York Slough, 0.6miles E of Pt. Emmet', 38.0325, -121.8691, 'H', 5.0],
+  'SFB1327/13': ['Antioch Point', 38.0239, -121.8226, 'H', 9.0],
+  'SFB1329/8': ['Antioch, Route 160 bridge', 38.0270, -121.7531, 'H', 7.0],
+  'PCT0936/1': ['Vulcan Island, 0.5 mile east of', 37.9853, -121.3908, 'S', 17.0]
+};
+
+// ---- NOAA predictions: max/slack events -> continuous curves ----
+// Events: [[tu (hours since EPOCH, UTC), v (kt, + flood), type 0 slack / 1 max]] sorted by time.
+// Slack -> max follows a quarter sine, max -> slack a quarter cosine, max -> max a half cosine.
+function eventValue(e0, e1, tu) {
+  var f = (tu - e0[0]) / (e1[0] - e0[0] || 1);
+  if (e0[2] === 0 && e1[2] === 1) return e1[1] * Math.sin(Math.PI / 2 * f);
+  if (e0[2] === 1 && e1[2] === 0) return e0[1] * Math.cos(Math.PI / 2 * f);
+  return e0[1] + (e1[1] - e0[1]) * (1 - Math.cos(Math.PI * f)) / 2;
+}
+// Sample events onto a regular grid (step h) from tuA; NaN outside the events.
+function eventsToGrid(ev, tuA, n, step) {
+  var g = new Float32Array(n), j = 0;
+  for (var i = 0; i < n; i++) {
+    var t = tuA + i * step;
+    while (j < ev.length - 2 && ev[j + 1][0] <= t) j++;
+    g[i] = (t < ev[0][0] || t > ev[ev.length - 1][0]) ? NaN : eventValue(ev[j], ev[j + 1], t);
+  }
+  return g;
+}
+// Parse a datagetter JSON (time_zone=gmt) into {flood, ebb, ev}
+function parseNoaa(js) {
+  var cp = js && js.current_predictions && js.current_predictions.cp;
+  if (!cp || !cp.length) throw new Error(js && js.error ? js.error.message : 'no predictions');
+  var f = +cp[0].meanFloodDir, e = cp[0].meanEbbDir == null ? (f + 180) % 360 : +cp[0].meanEbbDir;
+  var ev = cp.map(function (c) { var p = c.Time.split(/[- :]/); return [(Date.UTC(+p[0], +p[1] - 1, +p[2], +p[3], +p[4]) - EPOCH) / 3.6e6, +c.Velocity_Major, c.Type === 'slack' ? 0 : 1]; });
+  return {flood: f, ebb: e, ev: ev};
+}
 var CHAIN = ['fortman','brooklyn','estuary','treasure','berkeley','southampton','sanpablo','pinole','davis','carquinez','benicia','roe','middle','simmons','pittsburg','antioch','sherman','jersey','prisoners','vulcan','ssc'];
 // Places a trip can start or end. "row" = an off-chain marina joined to the chain at distance d.
 var PORTS = {
   alameda:  {name: 'Fortman Marina, Alameda', short: 'Alameda', wp: 'fortman'},
-  berkeley: {name: 'Berkeley Marina', short: 'Berkeley', row: ['Berkeley Marina', 9.0, 0.2, 0.4, 0.05, 'SFB1218', 'h', 37.8660, -122.3180, 0.3]},
-  richmond: {name: 'Richmond (Marina Bay)', short: 'Richmond', row: ['Richmond (Marina Bay)', 12.5, 0.6, 0.5, 0.06, 'PCT0661', 'h', 37.9120, -122.3520, 0.3]},
+  berkeley: {name: 'Berkeley Marina', short: 'Berkeley', row: ['Berkeley Marina', 9.0, 0.2, 0.4, 0.05, 'SFB1218/1', 'h', 37.8660, -122.3180, 0.3]},
+  richmond: {name: 'Richmond (Marina Bay)', short: 'Richmond', row: ['Richmond (Marina Bay)', 12.5, 0.6, 0.5, 0.06, 'PCT0661/1', 's', 37.9120, -122.3520, 0.3]},
   benicia:  {name: 'Benicia', short: 'Benicia', wp: 'benicia'},
   pittsburg:{name: 'Pittsburg', short: 'Pittsburg', wp: 'pittsburg'},
   antioch:  {name: 'Antioch', short: 'Antioch', wp: 'antioch'},
@@ -368,9 +426,54 @@ function buildModel(cfg) {
     while (js < pts.length - 2 && s > pts[js + 1].d) js++;
     var p = pts[js], q = pts[js + 1], f = (s - p.d) / (q.d - p.d || 1), I = M.segInfo[js];
     M.amp.push(p.amp + f * (q.amp - p.amp)); M.lag.push(p.lag + f * (q.lag - p.lag)); M.riv.push(p.riv + f * (q.riv - p.riv));
-    M.conf.push(p.conf === 'h' && q.conf === 'h' ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
+    var good = function (c) { return c === 'h' || c === 's'; };
+    M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
   }
+  if (cfg.noaa) attachNoaa(M, cfg.noaa);
   return M;
+}
+
+// NOAA mode: each 0.25 nm cell blends the two nearest stations along the route (A behind, B ahead),
+// weighted by distance and time-shifted by the A->B lag, each projected onto the route direction at its waypoint.
+function attachNoaa(M, store) {
+  var pts = M.pts, anchors = [];
+  pts.forEach(function (p, i) {
+    if (!p.sta || !store.st[p.sta]) return;
+    var hs = [];
+    if (i > 0) hs.push(bearing(pts[i - 1], p));
+    if (i < pts.length - 1) hs.push(bearing(p, pts[i + 1]));
+    var x = 0, y = 0; hs.forEach(function (h) { x += Math.cos(h * RAD); y += Math.sin(h * RAD); });
+    var hd = Math.atan2(y, x) / RAD, st = store.st[p.sta];
+    anchors.push({d: p.d, key: p.sta, G: st, c: Math.cos((st.flood - hd) * RAD)});
+  });
+  if (!anchors.length) return;
+  M.noaa = true; M.anchors = anchors; M.ga = []; M.gb = []; M.ca = []; M.cb = []; M.f = []; M.lg = [];
+  for (var k = 0, ai = 0; k < M.n; k++) {
+    var s = Math.min(k * M.ds, M.L);
+    while (ai < anchors.length - 2 && s >= anchors[ai + 1].d) ai++;
+    var A = anchors[ai], B = anchors[Math.min(ai + 1, anchors.length - 1)], f;
+    if (s <= A.d || A === B) { f = 0; B = A; } else if (s >= B.d) f = 1; else f = (s - A.d) / (B.d - A.d);
+    M.ga.push(A.G); M.gb.push(B.G); M.ca.push(A.c); M.cb.push(B.c); M.f.push(f);
+    M.lg.push(A === B ? 0 : store.lag(A.key, B.key, A.c * B.c < 0 ? -1 : 1));
+  }
+}
+function gridV(G, t) {
+  var x = (t - G.a) / G.step, i = Math.floor(x);
+  if (i < 0) return G.g[0]; if (i >= G.n - 1) return G.g[G.n - 1];
+  return G.g[i] + (x - i) * (G.g[i + 1] - G.g[i]);
+}
+// lag (h) of B behind A: maximises the correlation of A(t) and sgn·B(t + lag) over three days, within ±3 h.
+// sgn = -1 when the two stations' flood directions point opposite ways along the route.
+function stationLag(GA, GB, sgn) {
+  var t0 = Math.max(GA.a, GB.a) + 24, best = 0, bc = -2;
+  for (var L = -3; L <= 3.001; L += 0.1) {
+    var sab = 0, saa = 0, sbb = 0;
+    for (var t = t0; t < t0 + 72; t += 0.1) { var a = gridV(GA, t), b = gridV(GB, t + L); sab += a * b; saa += a * a; sbb += b * b; }
+    var c = (sgn || 1) * sab / Math.sqrt(saa * sbb || 1);
+    if (c > bc) { bc = c; best = L; }
+  }
+  if (Math.abs(best) > 2.9 || bc < 0.5) return 0; // no clear match: blend without a time shift
+  return Math.round(best * 10) / 10;
 }
 
 // Precomputed tide table (1-min steps)
@@ -385,7 +488,11 @@ function tideF(tu) {
   if (!TT.tab || i < 0 || i >= TT.n - 1) return tide(tu);
   var f = x - i; return TT.tab[i] + f * (TT.tab[i + 1] - TT.tab[i]);
 }
-function uAt(M, k, tu, shift) { return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k]; }
+function uAt(M, k, tu, shift) {
+  if (!M.noaa) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
+  var t = tu - shift, f = M.f[k], L = M.lg[k];
+  return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
+}
 
 // One trip. vm = speed multiplier (spread). Returns T, ben, minU, stall, tr = [[tRel, s, u]]
 function transit(M, tu0, vm, shift, rec) {
@@ -495,7 +602,7 @@ const tomorrow = (() => { const t = new Date(); t.setDate(t.getDate() + 1); retu
 const DEF = {rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
   hours: {dep: [6, 18], arr: [9, 21]},
   motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
-  wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null};
+  wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa'};
 const MAXC = 8;
 let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') for (const k in DEF) if (k in o) S[k] = o[k]; } } catch (e) {}
@@ -511,6 +618,54 @@ const altFor = () => S.rmode === 'drd' && S.file !== 'centre' ? ALT.find(x => x.
 const altOK = (alt, a, b) => { const da = portRow(a)[1], db = portRow(b)[1]; return Math.min(da, db) <= alt.d0 && Math.max(da, db) >= alt.d1; };
 
 let M, R = null, axis = null, scale = null, colors = {}, evals = {};
+
+// ---------- NOAA predictions: fetch by station and calendar month, cache in localStorage ----------
+const NOAA = (() => {
+  const API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&units=english&time_zone=gmt&format=json&interval=MAX_SLACK&application=bay_delta_trip_planner';
+  const CK = 'noaa1:';
+  const raw = {};           // key -> {flood, ebb, months: {ym: ev}}
+  const store = {st: {}, lagC: {}, lag(a, b, sgn) { const k = a + '>' + b + (sgn < 0 ? '-' : ''); if (!(k in this.lagC)) this.lagC[k] = stationLag(this.st[a], this.st[b], sgn); return this.lagC[k]; }};
+  let pending = null, pendingSig = '';
+  const monthsOf = (tuA, tuB) => { const out = [], d = new Date(EPOCH + tuA * 3.6e6), end = new Date(EPOCH + tuB * 3.6e6); let y = d.getUTCFullYear(), m = d.getUTCMonth(); while (y < end.getUTCFullYear() || (y === end.getUTCFullYear() && m <= end.getUTCMonth())) { out.push(y * 100 + m + 1); if (++m === 12) { m = 0; y++; } } return out; };
+  const have = (key, ym) => raw[key] && raw[key].months[ym];
+  function fromCache(key, ym) {
+    try { const o = JSON.parse(localStorage.getItem(CK + key + ':' + ym) || 'null'); if (!o) return false;
+      put(key, ym, {flood: o.f, ebb: o.e, ev: o.ev.map(r => [r[0] / 60, r[1] / 100, r[2]])}); return true; } catch (e) { return false; }
+  }
+  function put(key, ym, p) { const r = raw[key] = raw[key] || {months: {}}; r.flood = p.flood; r.ebb = p.ebb; r.months[ym] = p.ev; delete store.st[key]; for (const k in store.lagC) if (k.indexOf(key) >= 0) delete store.lagC[k]; }
+  async function fetchMonth(key, ym) {
+    const [id, bin] = key.split('/'), y = Math.floor(ym / 100), m = ym % 100, last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const url = API + '&station=' + id + '&bin=' + bin + '&begin_date=' + ym + '01&end_date=' + ym + String(last).padStart(2, '0');
+    let p, err;
+    for (let attempt = 0; attempt < 3 && !p; attempt++) { // 20 s timeout per try, 3 tries
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
+      try { const res = await fetch(url, {signal: ac.signal}); if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + key); p = parseNoaa(await res.json()); }
+      catch (e) { err = e.name === 'AbortError' ? new Error('timeout for ' + key) : e; }
+      finally { clearTimeout(tm); }
+    }
+    if (!p) throw err;
+    put(key, ym, p);
+    try { localStorage.setItem(CK + key + ':' + ym, JSON.stringify({f: p.flood, e: p.ebb, ev: p.ev.map(r => [Math.round(r[0] * 60), Math.round(r[1] * 100), r[2]])})); } catch (e) {}
+  }
+  function build(key) {
+    const r = raw[key], ev = Object.keys(r.months).sort().flatMap(ym => r.months[ym]).sort((a, b) => a[0] - b[0]).filter((e, i, a) => !i || e[0] - a[i - 1][0] > 1e-6);
+    const a = Math.floor(ev[0][0]), step = 1 / 60, n = Math.ceil((ev[ev.length - 1][0] - a) / step) + 1;
+    store.st[key] = {a, step, n, g: eventsToGrid(ev, a, n, step), flood: r.flood, ebb: r.ebb, events: ev.length};
+  }
+  // ready(keys, tuA, tuB): true if loaded; otherwise starts loading and returns a promise
+  function ensure(keys, tuA, tuB, onProgress) {
+    const months = monthsOf(tuA, tuB), todo = [];
+    for (const k of keys) for (const ym of months) if (!have(k, ym) && !fromCache(k, ym)) todo.push([k, ym]);
+    if (!todo.length) { for (const k of keys) if (!store.st[k]) build(k); return true; }
+    const sig = todo.map(t => t.join('@')).join(',');
+    if (pending && sig === pendingSig) return pending;
+    let done = 0; pendingSig = sig;
+    const queue = todo.slice(), worker = async () => { while (queue.length) { const [k, ym] = queue.shift(); await fetchMonth(k, ym); done++; onProgress && onProgress(done, todo.length); } };
+    pending = Promise.all([worker(), worker(), worker(), worker(), worker()]).then(() => { for (const k of keys) build(k); pending = null; }, e => { pending = null; throw e; });
+    return pending;
+  }
+  return {store, ensure, info: () => Object.keys(store.st).length};
+})();
 
 // ---------- colors ----------
 const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
@@ -590,6 +745,8 @@ function mapSVG(o) {
     const P = o.pts.map(p => [p.lon, p.lat]);
     if (o.corridor) for (let i = 0; i < o.pts.length - 1; i++) { const w = Math.max(3, (o.pts[i].w + o.pts[i + 1].w) / 2 * pr.pxPerNm); s += '<line x1="' + pr.x(P[i][0]) + '" y1="' + pr.y(P[i][1]) + '" x2="' + pr.x(P[i + 1][0]) + '" y2="' + pr.y(P[i + 1][1]) + '" stroke="var(--acc)" stroke-opacity=".22" stroke-width="' + w.toFixed(1) + '" stroke-linecap="round"/>'; }
     s += '<polyline points="' + pl(pr, P) + '" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>';
+    // NOAA stations used by this route: small squares
+    for (const k of new Set(o.pts.map(p => p.sta).filter(Boolean))) { const st = STATIONS[k]; if (!st) continue; const x = pr.x(st[2]), y = pr.y(st[1]); s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"><title>NOAA ' + k + ' · ' + esc(st[0]) + (st[3] === 'S' ? ' (subordinate)' : '') + '</title></rect>'; }
     for (const [i, lab] of [[0, 'start'], [P.length - 1, 'finish']]) s += '<circle cx="' + pr.x(P[i][0]) + '" cy="' + pr.y(P[i][1]) + '" r="5" fill="' + (i ? 'var(--acc)' : 'var(--bg)') + '" stroke="var(--acc)" stroke-width="2.5"><title>' + lab + '</title></circle>';
   }
   if (o.network) for (const id in PORTS) {
@@ -744,6 +901,7 @@ function updateScale(reset) {
 const cv = $('hm'), tip = $('tip');
 let geo = null;
 function drawHM() {
+  if (!R) return;
   const W = cv.clientWidth || 600, n = R.days.length, rh = n <= 10 ? 28 : n <= 20 ? 20 : n <= 40 ? 13 : 9;
   const top = 22, left = W < 480 ? 68 : 86, H = top + n * rh + 4, dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
@@ -917,6 +1075,7 @@ $('tray').addEventListener('click', ev => {
 // ---------- comparison charts ----------
 const chart = $('chart');
 function renderCompare(resetAxis) {
+  if (!R) return;
   evals = {};
   (S.cands || []).forEach(c => { const e = evalCand(c); if (e) evals[c.id] = e; });
   S.cands = (S.cands || []).filter(c => evals[c.id]);
@@ -930,6 +1089,7 @@ function renderChips() {
 }
 $('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = S.cands.find(x => x.id === b.dataset.id); if (!c) return; c.on = !c.on; save(); renderTray(); renderTab(); });
 function renderTab() {
+  if (!R) return;
   const t = S.tab, sh = shown(), isTable = t === 'table';
   $('tray').hidden = !isTable; chart.hidden = isTable; $('chips').hidden = isTable || !(S.cands || []).length;
   if (isTable) { $('tabNote').textContent = 'Untick a candidate to hide it from the charts and the "vs best shown" column. "vs best that day" compares with the fastest time on that day\'s plot. The reference sets the zero line of the gain chart.'; return; }
@@ -1083,6 +1243,7 @@ function setDisabled(el, off) { el.querySelectorAll('input,select,button').forEa
 function syncUI() {
   const quick = S.rmode === 'qtd', sail = !quick && !S.motor, polar = sail && S.src === 'polar';
   document.querySelectorAll('#rmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.rmode));
+  document.querySelectorAll('#dsrc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.data));
   $('rmodeNote').textContent = quick ? 'Start and finish, average speed ± spread, current along the shortest channel route.' : 'Route file with corridor, wind, and vessel polar or motor speed.';
   document.querySelectorAll('#pmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.pmode));
   const pts = routePath(S.a, S.b, altFor()), L = pts[pts.length - 1].d, alt = altFor();
@@ -1110,9 +1271,27 @@ function cfg() {
   const pts = routePath(S.a, S.b, altFor());
   return {pts, quick: S.rmode === 'qtd', motor: S.motor, src: S.src, avg: S.avg, P: vessel(S.boat), spin: S.spin, effUp: S.effUp, effDn: S.effDn, tack: S.tack, gybe: S.gybe, wdir: S.wdir, wspd: S.wspd, segWind: S.segWind[routeKey()]};
 }
+let waitOpts = null;
+function routeStations() { return [...new Set(routePath(S.a, S.b, altFor()).map(p => p.sta).filter(Boolean))]; }
+function setLoading(on, text) { $('ov').classList.toggle('loading', on); $('cmp').classList.toggle('loading', on); if (text != null) $('dataNote').textContent = text; }
 function recompute(opts) {
   opts = opts || {};
-  M = buildModel(cfg());
+  let noaa = null;
+  if (S.data === 'noaa') {
+    const days = daysList(), keys = routeStations(), tuA = days[0].t0 - 48, tuB = days[days.length - 1].t0 + 24 + 52;
+    const r = NOAA.ensure(keys, tuA, tuB, (d, n) => setLoading(true, 'Loading NOAA predictions… ' + d + ' of ' + n + ' station-months'));
+    if (r !== true) {
+      waitOpts = {resetScale: true, resetAxis: true};
+      setLoading(true, 'Loading NOAA predictions…');
+      r.then(() => { const o = waitOpts; waitOpts = null; recompute(o); },
+        e => { S.data = 'synth'; syncUI(); setLoading(false); recompute({resetScale: true}); $('dataNote').textContent = 'Could not load NOAA predictions (' + e.message + '). Showing synthetic currents.'; });
+      return;
+    }
+    noaa = NOAA.store;
+    const lo = routePath(S.a, S.b, altFor()).filter(p => p.conf === 'i' || p.conf === 'n').map(p => p.name);
+    setLoading(false, 'NOAA CO-OPS predictions, ' + keys.length + ' stations along this route (shallowest bin). Curves are rebuilt from max and slack times, and blended between stations with a time shift.' + (lo.length ? ' No station near ' + lo.join(', ') + ': low confidence.' : ''));
+  } else setLoading(false, 'Synthetic currents: a made-up tide shaped like NOAA predictions, for comparison.');
+  M = buildModel(Object.assign(cfg(), {noaa}));
   R = computeAll(); updateScale(opts.resetScale);
   if (!S.cands) { S.cands = []; S.ref = null; R.days.filter(d => d.best >= 0).sort((a, b) => b.cells[b.best].ben - a.cells[a.best].ben).slice(0, 3).forEach(d => addCand(d)); sortCands(); }
   const lab = S.pmode === 'dep' ? 'departure' : 'arrival', vbar = M.L / (M.vk.reduce((a, v) => a + 1 / v, 0) / M.n) / M.L;
@@ -1122,12 +1301,14 @@ function recompute(opts) {
   drawHM(); renderCompare(opts.resetAxis); save();
 }
 const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
+$('dsrc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.data) return; S.data = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 $('rmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.rmode) return; S.rmode = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 $('pmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.pmode) return; S.pmode = b.dataset.v; S.cands = null; syncUI(); recompute({resetScale: true, resetAxis: true}); });
 $('routeBtn').addEventListener('click', routePopup);
 $('map').addEventListener('click', routePopup);
 $('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
-$('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; recompute(); });
+let daysT = 0;
+$('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; clearTimeout(daysT); daysT = setTimeout(() => recompute(), 150); });
 for (const [id, i] of [['hA', 0], ['hB', 1]]) $(id).addEventListener('change', e => {
   const h = S.hours[S.pmode]; h[i] = +e.target.value;
   if (h[1] <= h[0]) { if (i === 0) h[1] = Math.min(24, h[0] + 3); else h[0] = Math.max(0, h[1] - 3); }
@@ -1142,6 +1323,7 @@ $('segBtn').addEventListener('click', segPopup);
 $('metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metric = b.dataset.m; syncUI(); recompute({resetScale: true}); });
 $('refit').addEventListener('click', () => { updateScale(true); drawHM(); renderCompare(true); });
 
+window.__planner = {get R() { return R; }, get M() { return M; }, NOAA, recompute}; // test hook
 readColors(); syncUI(); recompute({resetScale: true, resetAxis: true});
 let rz = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { drawHM(); if (!drag) renderTab(); }); }); ro.observe(cv);
 const redraw = () => { readColors(); drawHM(); renderCompare(); };
