@@ -1,7 +1,7 @@
 # Publishes the static site to the gh-pages branch:
 #   main            -> site root            https://<user>.github.io/current/
 #   any other branch -> /preview/<branch>/   https://<user>.github.io/current/preview/<branch>/
-# Deleting a branch removes its preview. One-time repo setting:
+# Deleting a branch removes its preview (every run also removes previews of branches that no longer exist). One-time repo setting:
 #   Settings -> Pages -> Build and deployment -> Deploy from a branch -> gh-pages / (root)
 name: Publish site (main + branch previews)
 
@@ -40,6 +40,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+          REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
           slug=$(printf '%s' "$REF_NAME" | sed 's#[^A-Za-z0-9._-]#-#g')
           if [ "$EVENT" = "delete" ]; then
@@ -51,6 +52,14 @@ jobs:
             # what this build is, for the preview list: date, then the last commit's subject
             git -C src log -1 --format='%cs%n%s' > "$target/.build.txt"
           fi
+          # Remove every preview whose branch no longer exists. When several branches are deleted at once,
+          # GitHub cancels all but one queued run, so the per-branch delete above is not enough on its own.
+          git ls-remote --heads "$REPO_URL" | sed 's#.*refs/heads/##; s#[^A-Za-z0-9._-]#-#g' > "$RUNNER_TEMP/branches"
+          for d in site/preview/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d")
+            grep -qxF "$n" "$RUNNER_TEMP/branches" || { echo "removing stale preview $n"; rm -rf "$d"; }
+          done
           touch site/.nojekyll
           mkdir -p site/preview
           esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
