@@ -5,7 +5,7 @@ Quick mode needs a stored route between any two places. Each route is the line a
 - a first draft built from the mockup's tables and USACE channel centerlines,
 - a list of things to decide together.
 
-**Map of the draft:** [mockups/network-review.html](../mockups/network-review.html) (preview: https://rlanzafame.github.io/current/preview/route-files/mockups/network-review.html). Channel lines are solid and straight guesses dashed. Tap a line or point for details.
+**Map of the draft:** [mockups/map.html](../mockups/map.html) (it replaced the first review page in round 4). Places now live in their own library; see [PLACES.md](PLACES.md).
 
 ## Proposal: one network, not one file per route
 

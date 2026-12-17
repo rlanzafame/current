@@ -55,6 +55,8 @@ const net = JSON.parse(readFileSync(NET, 'utf8'));
 const r5 = x => Math.round(x * 1e5) / 1e5, rows = [];
 for (const e of net.edges) {
   const A = net.nodes[e.from], B = net.nodes[e.to], pa = [A.lat, A.lon], pb = [B.lat, B.lon], straight = haversineNm(pa, pb);
+  // hand-drawn and generated option lines are never replaced
+  if (e.via_source === 'drawn' || e.via_source === 'offset') { rows.push({e: A.name + ' → ' + B.name, straight, L: lineLength(edgeLine(net, e)), src: e.via_source, why: ''}); continue; }
   const [va, da] = nearestV(pa), [vb, db] = nearestV(pb);
   let via = [], src = 'straight', why = '';
   if (da > ATTACH_NM || db > ATTACH_NM) why = `no centerline within ${ATTACH_NM} nm of ${da > ATTACH_NM ? A.name : B.name}`;

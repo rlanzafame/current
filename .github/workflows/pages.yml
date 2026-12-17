@@ -48,17 +48,28 @@ jobs:
             if [ "$REF_NAME" = "main" ]; then target=site; else target="site/preview/$slug"; fi
             mkdir -p "$target"
             rsync -a --delete --exclude '.git' --exclude '.github' --exclude 'preview/' src/ "$target/"
+            # what this build is, for the preview list: date, then the last commit's subject
+            git -C src log -1 --format='%cs%n%s' > "$target/.build.txt"
           fi
           touch site/.nojekyll
           mkdir -p site/preview
+          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          row() {  # $1 link, $2 name, $3 build file
+            d=$(sed -n 1p "$3" 2>/dev/null); s=$(sed -n 2p "$3" 2>/dev/null | esc)
+            echo "<tr><td><a href=\"$1\">$2</a></td><td>${d:-?}</td><td>${s:-}</td></tr>"
+          }
           {
-            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Branch previews</title></head><body style="font-family:system-ui;margin:2rem"><h1>Branch previews</h1><ul><li><a href="../">main</a></li>'
+            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Branch previews</title>'
+            echo '<style>body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:1.5rem 1rem;max-width:52rem;margin:auto}td,th{padding:.35rem .6rem;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:.8rem;text-transform:uppercase;color:#667}.m{color:#667}</style></head><body>'
+            echo '<h1>Branch previews</h1><p class="m">The released site is <a href="../">main</a>. Every other branch on GitHub is published here while it exists; deleting a branch removes its preview. Each preview opens on its own landing page, whose "Latest build" section says what changed.</p>'
+            echo '<table><tr><th>Branch</th><th>Built</th><th>Last change</th></tr>'
+            row "../" "main (released)" site/.build.txt
             for d in site/preview/*/; do
               [ -d "$d" ] || continue
               n=$(basename "$d")
-              echo "<li><a href=\"$n/\">$n</a></li>"
+              row "$n/" "$n" "$d.build.txt"
             done
-            echo '</ul></body></html>'
+            echo '</table></body></html>'
           } > site/preview/index.html
           cd site
           git config user.name "github-actions[bot]"

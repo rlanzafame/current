@@ -1,47 +1,10 @@
 {
   "format": "bay-delta-network",
-  "version": 0,
+  "version": 1,
   "status": "draft for review: waypoint coordinates are approximate; via lines follow USACE channel centerlines where they connect, otherwise straight",
   "units": {
     "distance": "nm (computed from geometry)",
     "corridor_nm": "corridor width in nm"
-  },
-  "places": {
-    "alameda": {
-      "name": "Fortman Marina, Alameda",
-      "short": "Alameda",
-      "node": "fortman"
-    },
-    "berkeley": {
-      "name": "Berkeley Marina",
-      "short": "Berkeley",
-      "node": "berkeley_marina"
-    },
-    "richmond": {
-      "name": "Richmond (Marina Bay)",
-      "short": "Richmond",
-      "node": "richmond_marina"
-    },
-    "benicia": {
-      "name": "Benicia",
-      "short": "Benicia",
-      "node": "benicia"
-    },
-    "pittsburg": {
-      "name": "Pittsburg",
-      "short": "Pittsburg",
-      "node": "pittsburg"
-    },
-    "antioch": {
-      "name": "Antioch",
-      "short": "Antioch",
-      "node": "antioch"
-    },
-    "stockton": {
-      "name": "Stockton Sailing Club",
-      "short": "Stockton",
-      "node": "ssc"
-    }
   },
   "nodes": {
     "fortman": {
@@ -109,12 +72,13 @@
     },
     "pinole": {
       "name": "Pinole Shoal",
-      "lat": 38.02,
-      "lon": -122.34,
+      "lat": 38.03241,
+      "lon": -122.36698,
       "kind": "waypoint",
       "station": "SFB1315/6",
       "confidence": "h",
-      "corridor_nm": 1.4
+      "corridor_nm": 1.4,
+      "note": "on the Pinole Shoal Channel midline (USACE NCF reach polygon)"
     },
     "davis": {
       "name": "Davis Point",
@@ -133,15 +97,6 @@
       "station": "SFB1318/9",
       "confidence": "h",
       "corridor_nm": 0.4
-    },
-    "benicia": {
-      "name": "Benicia Bridge",
-      "lat": 38.042,
-      "lon": -122.125,
-      "kind": "marina",
-      "station": "s06010/16",
-      "confidence": "h",
-      "corridor_nm": 0.5
     },
     "roe": {
       "name": "Roe Island",
@@ -222,16 +177,18 @@
       "kind": "waypoint",
       "station": "PCT0936/1",
       "confidence": "s",
-      "corridor_nm": 0.15
+      "corridor_nm": 0.15,
+      "note": "check: SSC moved 2 nm west; vulcan→ssc now runs back downstream"
     },
     "ssc": {
-      "name": "Stockton Sailing Club",
-      "lat": 37.97,
-      "lon": -121.335,
+      "name": "Stockton Sailing Club (mid-channel off the club)",
+      "lat": 37.9717,
+      "lon": -121.3748,
       "kind": "marina",
       "station": "PCT0936/1",
       "confidence": "n",
-      "corridor_nm": 0.08
+      "corridor_nm": 0.08,
+      "note": "club at Buckley Cove 37.9737, -121.3734 (OSM); point is the DWSC centerline off the club, read from the NOAA chart"
     },
     "berkeley_marina": {
       "name": "Berkeley Marina",
@@ -250,6 +207,264 @@
       "station": "PCT0661/1",
       "confidence": "s",
       "corridor_nm": 0.3
+    },
+    "benicia_bridge": {
+      "name": "Benicia Bridge",
+      "lat": 38.042,
+      "lon": -122.125,
+      "kind": "marina",
+      "station": "s06010/16",
+      "confidence": "h",
+      "corridor_nm": 0.5
+    },
+    "bbw": {
+      "name": "Bay Bridge west span",
+      "lat": 37.8,
+      "lon": -122.38,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.3,
+      "checked": false
+    },
+    "ti_north": {
+      "name": "Treasure Island, north",
+      "lat": 37.834,
+      "lon": -122.372,
+      "kind": "waypoint",
+      "station": "PCT0336/1",
+      "confidence": "i",
+      "corridor_nm": 0.4,
+      "checked": false
+    },
+    "alcatraz_s": {
+      "name": "Alcatraz, south",
+      "lat": 37.82,
+      "lon": -122.423,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.5,
+      "checked": false
+    },
+    "gg_inner": {
+      "name": "Inside the Golden Gate",
+      "lat": 37.822,
+      "lon": -122.455,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.4,
+      "checked": false
+    },
+    "gg_center": {
+      "name": "Golden Gate Bridge, center span",
+      "lat": 37.82,
+      "lon": -122.4783,
+      "kind": "gate",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.25,
+      "checked": false
+    },
+    "bonita_channel": {
+      "name": "Mid-channel, Pt Bonita–Lands End",
+      "lat": 37.8075,
+      "lon": -122.519,
+      "kind": "gate",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.4,
+      "checked": false
+    },
+    "yellow_bluff": {
+      "name": "Yellow Bluff",
+      "lat": 37.836,
+      "lon": -122.468,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.2,
+      "checked": false
+    },
+    "raccoon_w": {
+      "name": "Raccoon Strait, west",
+      "lat": 37.8635,
+      "lon": -122.452,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.15,
+      "checked": false
+    },
+    "raccoon_e": {
+      "name": "Raccoon Strait, east",
+      "lat": 37.862,
+      "lon": -122.43,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.2,
+      "checked": false
+    },
+    "stfyc": {
+      "name": "St. Francis Yacht Club",
+      "lat": 37.815,
+      "lon": -122.4465,
+      "kind": "club",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "sfyc": {
+      "name": "San Francisco Yacht Club (Belvedere)",
+      "lat": 37.865,
+      "lon": -122.4555,
+      "kind": "club",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "sausalito": {
+      "name": "Sausalito",
+      "lat": 37.8585,
+      "lon": -122.4765,
+      "kind": "marina",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "fortbaker": {
+      "name": "Fort Baker (Horseshoe Bay)",
+      "lat": 37.8306,
+      "lon": -122.474,
+      "kind": "anchorage",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "ayala": {
+      "name": "Ayala Cove (Angel Island)",
+      "lat": 37.8675,
+      "lon": -122.4345,
+      "kind": "anchorage",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "southbeach": {
+      "name": "South Beach Harbor",
+      "lat": 37.781,
+      "lon": -122.3835,
+      "kind": "marina",
+      "station": "SFB1213/12",
+      "confidence": "i",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "mare_strait": {
+      "name": "Mare Island Strait entrance",
+      "lat": 38.063,
+      "lon": -122.2547,
+      "kind": "waypoint",
+      "station": "SFB1316/9",
+      "confidence": "i",
+      "corridor_nm": 0.1,
+      "checked": false
+    },
+    "vallejo_yc": {
+      "name": "Vallejo Yacht Club (mid-strait)",
+      "lat": 38.1,
+      "lon": -122.2755,
+      "kind": "club",
+      "station": "SFB1316/9",
+      "confidence": "i",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "benicia_marina": {
+      "name": "Benicia Marina",
+      "lat": 38.043,
+      "lon": -122.156,
+      "kind": "marina",
+      "station": "s06010/16",
+      "confidence": "i",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "martinez": {
+      "name": "Martinez Marina",
+      "lat": 38.029,
+      "lon": -122.137,
+      "kind": "marina",
+      "station": "s06010/16",
+      "confidence": "i",
+      "corridor_nm": 0.05,
+      "checked": false
+    },
+    "sac_mouth": {
+      "name": "Sacramento River mouth (Collinsville)",
+      "lat": 38.062,
+      "lon": -121.806,
+      "kind": "waypoint",
+      "station": "SFB1327/13",
+      "confidence": "i",
+      "corridor_nm": 0.3
+    },
+    "sac_decker": {
+      "name": "Decker Island",
+      "lat": 38.0935,
+      "lon": -121.734,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "i",
+      "corridor_nm": 0.2,
+      "checked": false
+    },
+    "sac_threemile": {
+      "name": "Threemile Slough",
+      "lat": 38.1106,
+      "lon": -121.7052,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "i",
+      "corridor_nm": 0.15,
+      "checked": false
+    },
+    "rio_vista": {
+      "name": "Rio Vista",
+      "lat": 38.156,
+      "lon": -121.686,
+      "kind": "town",
+      "station": null,
+      "confidence": "i",
+      "corridor_nm": 0.1,
+      "checked": false
+    },
+    "sevenmile": {
+      "name": "Seven Mile Slough mouth",
+      "lat": 38.1034,
+      "lon": -121.612,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "i",
+      "corridor_nm": 0.1,
+      "checked": false
+    },
+    "owl_harbor": {
+      "name": "Owl Harbor",
+      "lat": 38.1135,
+      "lon": -121.617,
+      "kind": "marina",
+      "station": null,
+      "confidence": "i",
+      "corridor_nm": 0.03,
+      "checked": false
     }
   },
   "edges": [
@@ -346,16 +561,42 @@
     {
       "from": "sanpablo",
       "to": "pinole",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "no centerline within 1.2 nm of Pinole Shoal"
+      "via": [
+        [
+          37.99964,
+          -122.41565
+        ],
+        [
+          38.01049,
+          -122.40498
+        ],
+        [
+          38.01955,
+          -122.3933
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "Pinole Shoal Channel midline from the USACE NCF reach polygon",
+      "reach": "pinole",
+      "line": "channel"
     },
     {
       "from": "pinole",
       "to": "davis",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "no centerline within 1.2 nm of Pinole Shoal"
+      "via": [
+        [
+          38.05178,
+          -122.32753
+        ],
+        [
+          38.05978,
+          -122.28167
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "Pinole Shoal Channel midline from the USACE NCF reach polygon",
+      "reach": "pinole",
+      "line": "channel"
     },
     {
       "from": "davis",
@@ -378,13 +619,36 @@
     },
     {
       "from": "carquinez",
-      "to": "benicia",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
+      "to": "benicia_bridge",
+      "via": [
+        [
+          38.0574,
+          -122.2047
+        ],
+        [
+          38.0541,
+          -122.1876
+        ],
+        [
+          38.0473,
+          -122.1704
+        ],
+        [
+          38.0405,
+          -122.1532
+        ],
+        [
+          38.0385,
+          -122.138
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "mid-strait line drawn from the NOAA chart (no federal channel in the strait)",
+      "reach": "carquinez",
+      "line": "channel"
     },
     {
-      "from": "benicia",
+      "from": "benicia_bridge",
       "to": "roe",
       "via": [
         [
@@ -410,13 +674,11 @@
         [
           38.06613,
           -122.04344
-        ],
-        [
-          38.06195,
-          -122.02192
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "USACE NCF centerline",
+      "reach": "portchicago",
+      "line": "channel"
     },
     {
       "from": "roe",
@@ -586,10 +848,67 @@
     },
     {
       "from": "jersey",
+      "to": "sevenmile",
+      "via": [
+        [
+          38.0557,
+          -121.6813
+        ],
+        [
+          38.0784,
+          -121.6813
+        ],
+        [
+          38.0918,
+          -121.6786
+        ],
+        [
+          38.0971,
+          -121.666
+        ],
+        [
+          38.0899,
+          -121.648
+        ],
+        [
+          38.0926,
+          -121.6354
+        ],
+        [
+          38.1007,
+          -121.6264
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "drawn from the NOAA chart along the San Joaquin DWSC around Bradford Island"
+    },
+    {
+      "from": "sevenmile",
       "to": "prisoners",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "channel path 11.2 nm is a long detour"
+      "via": [
+        [
+          38.1025,
+          -121.594
+        ],
+        [
+          38.0989,
+          -121.5796
+        ],
+        [
+          38.089,
+          -121.5742
+        ],
+        [
+          38.0746,
+          -121.5724
+        ],
+        [
+          38.0638,
+          -121.5652
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "drawn from the NOAA chart: east past Webb Tract, south along Andrus Island"
     },
     {
       "from": "prisoners",
@@ -659,16 +978,12 @@
           -121.40209
         ],
         [
-          37.98501,
-          -121.39036
+          37.98539,
+          -121.39093
         ],
         [
-          37.95915,
-          -121.35981
-        ],
-        [
-          37.95392,
-          -121.34463
+          37.97278,
+          -121.3761
         ]
       ],
       "via_source": "USACE NCF centerline"
@@ -720,6 +1035,1096 @@
       ],
       "note": "spur: draft joins the chain at Southampton Shoal; check the Richmond channel",
       "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "estuary",
+      "to": "bbw",
+      "via": [
+        [
+          37.79767,
+          -122.3264
+        ],
+        [
+          37.80089,
+          -122.34036
+        ],
+        [
+          37.80359,
+          -122.34549
+        ],
+        [
+          37.80366,
+          -122.34787
+        ],
+        [
+          37.79854,
+          -122.3744
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "southbeach",
+      "to": "bbw",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "both ends attach to the same centerline point"
+    },
+    {
+      "from": "bbw",
+      "to": "alcatraz_s",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Alcatraz, south"
+    },
+    {
+      "from": "treasure",
+      "to": "ti_north",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Treasure Island, north"
+    },
+    {
+      "from": "ti_north",
+      "to": "alcatraz_s",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Treasure Island, north"
+    },
+    {
+      "from": "ti_north",
+      "to": "raccoon_e",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Treasure Island, north"
+    },
+    {
+      "from": "alcatraz_s",
+      "to": "stfyc",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Alcatraz, south"
+    },
+    {
+      "from": "alcatraz_s",
+      "to": "gg_inner",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Alcatraz, south"
+    },
+    {
+      "from": "gg_inner",
+      "to": "gg_center",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Inside the Golden Gate"
+    },
+    {
+      "from": "gg_center",
+      "to": "bonita_channel",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Golden Gate Bridge, center span"
+    },
+    {
+      "from": "gg_center",
+      "to": "fortbaker",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Golden Gate Bridge, center span"
+    },
+    {
+      "from": "fortbaker",
+      "to": "yellow_bluff",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Fort Baker (Horseshoe Bay)"
+    },
+    {
+      "from": "yellow_bluff",
+      "to": "sausalito",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "both ends attach to the same centerline point"
+    },
+    {
+      "from": "yellow_bluff",
+      "to": "raccoon_w",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "both ends attach to the same centerline point"
+    },
+    {
+      "from": "raccoon_w",
+      "to": "sfyc",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "both ends attach to the same centerline point"
+    },
+    {
+      "from": "raccoon_w",
+      "to": "raccoon_e",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "centerlines do not connect"
+    },
+    {
+      "from": "raccoon_e",
+      "to": "ayala",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "channel path 2.6 nm is a long detour"
+    },
+    {
+      "from": "raccoon_e",
+      "to": "southampton",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "centerlines do not connect"
+    },
+    {
+      "from": "alcatraz_s",
+      "to": "raccoon_e",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "no centerline within 1.2 nm of Alcatraz, south"
+    },
+    {
+      "from": "davis",
+      "to": "mare_strait",
+      "via": [
+        [
+          38.05848,
+          -122.26417
+        ],
+        [
+          38.06077,
+          -122.25158
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "mare_strait",
+      "to": "vallejo_yc",
+      "via": [
+        [
+          38.06077,
+          -122.25158
+        ],
+        [
+          38.06094,
+          -122.24912
+        ],
+        [
+          38.06487,
+          -122.24717
+        ],
+        [
+          38.07369,
+          -122.24512
+        ],
+        [
+          38.08024,
+          -122.24815
+        ],
+        [
+          38.08687,
+          -122.25292
+        ],
+        [
+          38.09061,
+          -122.25786
+        ],
+        [
+          38.10656,
+          -122.27289
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "carquinez",
+      "to": "benicia_marina",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "centerlines do not connect"
+    },
+    {
+      "from": "benicia_marina",
+      "to": "benicia_bridge",
+      "via": [
+        [
+          38.03175,
+          -122.13658
+        ],
+        [
+          38.03837,
+          -122.12136
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "carquinez",
+      "to": "martinez",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "centerlines do not connect"
+    },
+    {
+      "from": "martinez",
+      "to": "benicia_bridge",
+      "via": [
+        [
+          38.03175,
+          -122.13658
+        ],
+        [
+          38.03837,
+          -122.12136
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "simmons",
+      "to": "sac_mouth",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "straight: check against the chart (Suisun Bay to Collinsville)"
+    },
+    {
+      "from": "sac_mouth",
+      "to": "sac_decker",
+      "via": [
+        [
+          38.06034,
+          -121.8062
+        ],
+        [
+          38.06051,
+          -121.80033
+        ],
+        [
+          38.06222,
+          -121.79486
+        ],
+        [
+          38.08972,
+          -121.74208
+        ],
+        [
+          38.09398,
+          -121.73527
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "sac_decker",
+      "to": "sac_threemile",
+      "via": [
+        [
+          38.09398,
+          -121.73527
+        ],
+        [
+          38.11331,
+          -121.70867
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "sac_threemile",
+      "to": "rio_vista",
+      "via": [
+        [
+          38.11331,
+          -121.70867
+        ],
+        [
+          38.11983,
+          -121.70178
+        ],
+        [
+          38.12733,
+          -121.69673
+        ],
+        [
+          38.15208,
+          -121.68888
+        ],
+        [
+          38.15627,
+          -121.68634
+        ]
+      ],
+      "via_source": "USACE NCF centerline"
+    },
+    {
+      "from": "sevenmile",
+      "to": "owl_harbor",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "up Seven Mile Slough; check"
+    },
+    {
+      "from": "sanpablo",
+      "to": "davis",
+      "reach": "pinole",
+      "line": "smallboat",
+      "via": [
+        [
+          37.96805,
+          -122.44121
+        ],
+        [
+          37.97057,
+          -122.43643
+        ],
+        [
+          37.97311,
+          -122.43165
+        ],
+        [
+          37.97617,
+          -122.4279
+        ],
+        [
+          37.97966,
+          -122.42495
+        ],
+        [
+          37.98315,
+          -122.422
+        ],
+        [
+          37.9866,
+          -122.41907
+        ],
+        [
+          37.99005,
+          -122.41615
+        ],
+        [
+          37.9935,
+          -122.41322
+        ],
+        [
+          37.99689,
+          -122.41033
+        ],
+        [
+          38.0001,
+          -122.40717
+        ],
+        [
+          38.00332,
+          -122.40401
+        ],
+        [
+          38.00646,
+          -122.40094
+        ],
+        [
+          38.00929,
+          -122.39748
+        ],
+        [
+          38.01208,
+          -122.3939
+        ],
+        [
+          38.01487,
+          -122.39032
+        ],
+        [
+          38.01715,
+          -122.38623
+        ],
+        [
+          38.01927,
+          -122.38186
+        ],
+        [
+          38.0214,
+          -122.37749
+        ],
+        [
+          38.02353,
+          -122.37311
+        ],
+        [
+          38.02572,
+          -122.36862
+        ],
+        [
+          38.02793,
+          -122.3641
+        ],
+        [
+          38.03015,
+          -122.35958
+        ],
+        [
+          38.03237,
+          -122.35506
+        ],
+        [
+          38.03459,
+          -122.35055
+        ],
+        [
+          38.03681,
+          -122.34603
+        ],
+        [
+          38.03901,
+          -122.34154
+        ],
+        [
+          38.04112,
+          -122.33726
+        ],
+        [
+          38.04324,
+          -122.33298
+        ],
+        [
+          38.04536,
+          -122.32871
+        ],
+        [
+          38.04728,
+          -122.32434
+        ],
+        [
+          38.04811,
+          -122.3194
+        ],
+        [
+          38.04895,
+          -122.31446
+        ],
+        [
+          38.0498,
+          -122.30952
+        ],
+        [
+          38.05067,
+          -122.30454
+        ],
+        [
+          38.05155,
+          -122.29947
+        ],
+        [
+          38.0524,
+          -122.29471
+        ],
+        [
+          38.05328,
+          -122.28997
+        ],
+        [
+          38.05418,
+          -122.28524
+        ],
+        [
+          38.05506,
+          -122.28028
+        ],
+        [
+          38.05535,
+          -122.27532
+        ],
+        [
+          38.05565,
+          -122.27016
+        ]
+      ],
+      "via_source": "offset",
+      "via_note": "generated: channel line offset 0.3 nm to the right; check against the chart"
+    },
+    {
+      "from": "sanpablo",
+      "to": "davis",
+      "reach": "pinole",
+      "line": "shore",
+      "via": [
+        [
+          37.96717,
+          -122.43954
+        ],
+        [
+          37.96777,
+          -122.4311
+        ],
+        [
+          37.96839,
+          -122.4227
+        ],
+        [
+          37.97062,
+          -122.41736
+        ],
+        [
+          37.97411,
+          -122.4144
+        ],
+        [
+          37.97759,
+          -122.41145
+        ],
+        [
+          37.98097,
+          -122.40859
+        ],
+        [
+          37.98435,
+          -122.40573
+        ],
+        [
+          37.98773,
+          -122.40287
+        ],
+        [
+          37.99094,
+          -122.40014
+        ],
+        [
+          37.99395,
+          -122.39718
+        ],
+        [
+          37.99696,
+          -122.39422
+        ],
+        [
+          37.99977,
+          -122.39152
+        ],
+        [
+          38.00221,
+          -122.38853
+        ],
+        [
+          38.00468,
+          -122.38536
+        ],
+        [
+          38.00718,
+          -122.38221
+        ],
+        [
+          38.00918,
+          -122.37856
+        ],
+        [
+          38.01112,
+          -122.37452
+        ],
+        [
+          38.01309,
+          -122.37043
+        ],
+        [
+          38.01507,
+          -122.36635
+        ],
+        [
+          38.01723,
+          -122.36193
+        ],
+        [
+          38.01944,
+          -122.35741
+        ],
+        [
+          38.02166,
+          -122.35289
+        ],
+        [
+          38.02388,
+          -122.34837
+        ],
+        [
+          38.0261,
+          -122.34384
+        ],
+        [
+          38.02832,
+          -122.33932
+        ],
+        [
+          38.03049,
+          -122.3349
+        ],
+        [
+          38.03239,
+          -122.33108
+        ],
+        [
+          38.03431,
+          -122.32728
+        ],
+        [
+          38.03625,
+          -122.3235
+        ],
+        [
+          38.038,
+          -122.31963
+        ],
+        [
+          38.03868,
+          -122.3152
+        ],
+        [
+          38.03938,
+          -122.31078
+        ],
+        [
+          38.04012,
+          -122.30636
+        ],
+        [
+          38.04091,
+          -122.3018
+        ],
+        [
+          38.04175,
+          -122.29699
+        ],
+        [
+          38.04249,
+          -122.2931
+        ],
+        [
+          38.04329,
+          -122.28926
+        ],
+        [
+          38.04418,
+          -122.28545
+        ],
+        [
+          38.04658,
+          -122.28085
+        ],
+        [
+          38.05033,
+          -122.27595
+        ],
+        [
+          38.05409,
+          -122.27049
+        ]
+      ],
+      "via_source": "offset",
+      "via_note": "generated: channel line offset 0.9 nm to the right; check against the chart"
+    },
+    {
+      "from": "carquinez",
+      "to": "benicia_bridge",
+      "reach": "carquinez",
+      "line": "smallboat",
+      "via": [
+        [
+          38.06054,
+          -122.2216
+        ],
+        [
+          38.06055,
+          -122.21607
+        ],
+        [
+          38.06054,
+          -122.21054
+        ],
+        [
+          38.06002,
+          -122.2051
+        ],
+        [
+          38.05902,
+          -122.19975
+        ],
+        [
+          38.05798,
+          -122.1944
+        ],
+        [
+          38.05694,
+          -122.18905
+        ],
+        [
+          38.05543,
+          -122.18393
+        ],
+        [
+          38.0535,
+          -122.17901
+        ],
+        [
+          38.05156,
+          -122.1741
+        ],
+        [
+          38.04963,
+          -122.16923
+        ],
+        [
+          38.04775,
+          -122.16448
+        ],
+        [
+          38.04588,
+          -122.15977
+        ],
+        [
+          38.04403,
+          -122.15513
+        ],
+        [
+          38.04267,
+          -122.15042
+        ],
+        [
+          38.04201,
+          -122.14541
+        ],
+        [
+          38.04097,
+          -122.14029
+        ],
+        [
+          38.04054,
+          -122.13525
+        ],
+        [
+          38.04103,
+          -122.13016
+        ]
+      ],
+      "via_source": "offset",
+      "via_note": "generated: channel line offset 0.15 nm to the left; check against the chart"
+    },
+    {
+      "from": "carquinez",
+      "to": "benicia_bridge",
+      "reach": "carquinez",
+      "line": "shore",
+      "via": [
+        [
+          38.05962,
+          -122.22185
+        ],
+        [
+          38.05761,
+          -122.21688
+        ],
+        [
+          38.05564,
+          -122.21191
+        ],
+        [
+          38.05434,
+          -122.20681
+        ],
+        [
+          38.05339,
+          -122.2017
+        ],
+        [
+          38.05241,
+          -122.19659
+        ],
+        [
+          38.05143,
+          -122.19148
+        ],
+        [
+          38.04999,
+          -122.18659
+        ],
+        [
+          38.04812,
+          -122.18188
+        ],
+        [
+          38.04625,
+          -122.17716
+        ],
+        [
+          38.04436,
+          -122.1724
+        ],
+        [
+          38.04242,
+          -122.16747
+        ],
+        [
+          38.04046,
+          -122.16249
+        ],
+        [
+          38.03848,
+          -122.15741
+        ],
+        [
+          38.03696,
+          -122.15197
+        ],
+        [
+          38.03621,
+          -122.14621
+        ],
+        [
+          38.03595,
+          -122.14061
+        ],
+        [
+          38.03753,
+          -122.13517
+        ],
+        [
+          38.04009,
+          -122.13005
+        ]
+      ],
+      "via_source": "offset",
+      "via_note": "generated: channel line offset 0.2 nm to the right; check against the chart"
+    },
+    {
+      "from": "benicia_bridge",
+      "to": "roe",
+      "reach": "portchicago",
+      "line": "smallboat",
+      "via": [
+        [
+          38.03948,
+          -122.12194
+        ],
+        [
+          38.04257,
+          -122.11806
+        ],
+        [
+          38.04619,
+          -122.11407
+        ],
+        [
+          38.04889,
+          -122.10975
+        ],
+        [
+          38.05064,
+          -122.10583
+        ],
+        [
+          38.05255,
+          -122.10118
+        ],
+        [
+          38.05406,
+          -122.09631
+        ],
+        [
+          38.05556,
+          -122.09143
+        ],
+        [
+          38.05707,
+          -122.08655
+        ],
+        [
+          38.05902,
+          -122.08196
+        ],
+        [
+          38.06138,
+          -122.07751
+        ],
+        [
+          38.06376,
+          -122.07297
+        ],
+        [
+          38.06619,
+          -122.06832
+        ],
+        [
+          38.0685,
+          -122.06338
+        ],
+        [
+          38.06994,
+          -122.05772
+        ],
+        [
+          38.07083,
+          -122.05192
+        ],
+        [
+          38.07028,
+          -122.04612
+        ],
+        [
+          38.06817,
+          -122.04044
+        ],
+        [
+          38.06561,
+          -122.03516
+        ]
+      ],
+      "via_source": "offset",
+      "via_note": "generated: channel line offset 0.3 nm to the left; check against the chart"
+    },
+    {
+      "from": "benicia_bridge",
+      "to": "roe",
+      "reach": "portchicago",
+      "line": "shore",
+      "via": [
+        [
+          38.04076,
+          -122.12232
+        ],
+        [
+          38.0466,
+          -122.11954
+        ],
+        [
+          38.05295,
+          -122.11668
+        ],
+        [
+          38.05683,
+          -122.11298
+        ],
+        [
+          38.0582,
+          -122.11031
+        ],
+        [
+          38.06006,
+          -122.10576
+        ],
+        [
+          38.06153,
+          -122.101
+        ],
+        [
+          38.06299,
+          -122.09624
+        ],
+        [
+          38.06444,
+          -122.09148
+        ],
+        [
+          38.06636,
+          -122.08698
+        ],
+        [
+          38.06874,
+          -122.08245
+        ],
+        [
+          38.07121,
+          -122.07771
+        ],
+        [
+          38.07378,
+          -122.07267
+        ],
+        [
+          38.07633,
+          -122.067
+        ],
+        [
+          38.07802,
+          -122.06033
+        ],
+        [
+          38.07907,
+          -122.05347
+        ],
+        [
+          38.07732,
+          -122.04686
+        ],
+        [
+          38.07236,
+          -122.04048
+        ],
+        [
+          38.06692,
+          -122.03506
+        ]
+      ],
+      "via_source": "offset",
+      "via_note": "generated: channel line offset 0.8 nm to the left; check against the chart"
     }
-  ]
+  ],
+  "reaches": {
+    "pinole": {
+      "name": "Pinole Shoal",
+      "from": "sanpablo",
+      "to": "davis",
+      "default": "channel",
+      "options": {
+        "smallboat": {
+          "label": "Small-boat line, south of the ship channel",
+          "side": "right",
+          "offset_nm": 0.3
+        },
+        "shore": {
+          "label": "Near the south shore (Pt Pinole, Rodeo)",
+          "side": "right",
+          "offset_nm": 0.9
+        }
+      }
+    },
+    "carquinez": {
+      "name": "Carquinez Strait",
+      "from": "carquinez",
+      "to": "benicia_bridge",
+      "default": "channel",
+      "options": {
+        "smallboat": {
+          "label": "North side (Benicia shore)",
+          "side": "left",
+          "offset_nm": 0.15
+        },
+        "shore": {
+          "label": "South side (Crockett, Martinez shore)",
+          "side": "right",
+          "offset_nm": 0.2
+        }
+      }
+    },
+    "portchicago": {
+      "name": "Port Chicago Reach (Suisun Bay)",
+      "from": "benicia_bridge",
+      "to": "roe",
+      "default": "channel",
+      "options": {
+        "smallboat": {
+          "label": "Small-boat line, north of the ship channel",
+          "side": "left",
+          "offset_nm": 0.3
+        },
+        "shore": {
+          "label": "North shallows (Suisun Bay flats)",
+          "side": "left",
+          "offset_nm": 0.8
+        }
+      }
+    }
+  }
 }

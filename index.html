@@ -4,14 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>current: Bay–Delta trip planner</title>
+<style>
+  :root { --ink: #1d2733; --mute: #5b6775; --line: #d6dbe1; --bg: #f6f7f9; --card: #fff; --accent: #1f4e99; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e6eaf2; --mute: #9aa4b6; --line: #2c3545; --bg: #10141b; --card: #181e28; --accent: #8db8f0; } }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { margin: 0 0 .2rem; font-size: 1.6rem; }
+  h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); margin: 2rem 0 .6rem; }
+  a { color: var(--accent); }
+  .lead { color: var(--mute); margin: 0 0 1rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin: .6rem 0; }
+  .card h3 { margin: 0 0 .2rem; font-size: 1.05rem; }
+  .card p { margin: .2rem 0; }
+  .meta { font-size: .85rem; color: var(--mute); }
+  ul { padding-left: 1.2rem; margin: .4rem 0; }
+  li { margin: .2rem 0; }
+  .new { border-left: 4px solid var(--accent); }
+</style>
 </head>
-<body style="font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; line-height: 1.5">
-<h1>current</h1>
-<p>A planner for boat trips on San Francisco Bay and the Delta, built on NOAA tidal current predictions. It is in planning and design.</p>
-<ul>
-  <li><a href="mockups/planner-v2.html">Planner mockup v2</a>: quick/detailed modes, vessel polars, comparison tray (synthetic currents)</li>
-  <li><a href="mockups/stage1-screening.html">Stage 1 screening mockup v1</a> (superseded)</li>
-  <li><a href="preview/">Branch previews</a> (mockups and features in progress)</li>
-</ul>
+<body>
+<main>
+  <h1>current</h1>
+  <p class="lead">A planner for sailing trips on San Francisco Bay and the Delta, built on NOAA tidal current predictions. It is still being designed: everything here is a mockup or a draft for discussion, and none of it is for navigation.</p>
+
+  <!-- Update this section on every build: what changed, for whom, and where to look. -->
+  <h2>Latest build</h2>
+  <div class="card new">
+    <p class="meta">17 December 2026 · round 4</p>
+    <ul>
+      <li><b>New route map</b> on real charts (NOAA chart, satellite, topo, streets) with layers you can switch on and off: the route network, places, NOAA current stations, USACE channels with their depths, and sea marks.</li>
+      <li><b>Places library:</b> 13 new places (St. Francis YC, Sausalito, Fort Baker, Golden Gate center span, Pt Bonita channel, South Beach, Ayala Cove, SFYC, Benicia, Vallejo YC, Martinez, Rio Vista, Owl Harbor). Stockton Sailing Club now sits mid-channel off the club. Some places are shown by default; the rest can be added to your own list.</li>
+      <li><b>Line choices</b> for Pinole Shoal, Carquinez Strait and Port Chicago Reach: ship channel, small-boat line or near shore. These are first drafts to check against the chart.</li>
+      <li><b>Route files</b> now save your view: route, line choices, extra places, layers and map position.</li>
+      <li><b>Wind by segment</b> reworked: smooth dragging, GRIB-style barbs whose length shows speed, an offset dial and speed slider, labelled buttons including "Align with segment", and arrow keys to move between segments.</li>
+      <li>Jersey Point → Prisoners Point is now drawn along the river, past the Seven Mile Slough turn-off to Owl Harbor.</li>
+    </ul>
+  </div>
+
+  <h2>Pages</h2>
+  <div class="card">
+    <h3><a href="mockups/planner-v2.html">Planner mockup</a></h3>
+    <p>The planner itself: quick and detailed modes, boat polars, comparing departure times. Currents are real NOAA predictions where available.</p>
+  </div>
+  <div class="card">
+    <h3><a href="mockups/map.html">Route map</a></h3>
+    <p>Routes, places and line choices on real charts. Save and open route files. Developers can drag waypoints, draw lines and add places, then download the data files.</p>
+  </div>
+  <div class="card">
+    <h3><a href="mockups/wind-segments.html">Wind by segment (sketch)</a></h3>
+    <p>How setting a different wind for each part of a route could work. For discussion; not yet part of the planner.</p>
+  </div>
+
+  <h2>Design notes</h2>
+  <div class="card">
+    <ul>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/DECISIONS.md">Decisions so far</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/PLACES.md">Adding places and routes</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/ROUTE_FILES.md">Route network and route files</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/STAGE2_MONTE_CARLO.md">Stage 2: uncertainty (Monte Carlo)</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/FUTURE_IDEAS.md">Future ideas</a></li>
+    </ul>
+  </div>
+
+  <h2>Work in progress</h2>
+  <p>Each branch on GitHub gets its own preview of these pages: <a href="https://rlanzafame.github.io/current/preview/">list of previews</a>. The list shows each branch's last change and when it was built.</p>
+</main>
 </body>
 </html>

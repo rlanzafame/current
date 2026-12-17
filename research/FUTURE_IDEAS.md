@@ -73,3 +73,8 @@ These can't be predicted reliably from first principles at planning scale. Two p
 - Real-time and forecast data: USGS velocities via `api.waterdata.usgs.gov/ogcapi/v1` (legacy WaterServices retires around Feb 2027), SFBOFS forecast, CNRFC river forecasts.
 - Weather data for post-trip analysis.
 - Multi-leg trips (chains of single legs), and vessel/captain files.
+
+## 7. Central Bay currents (saved for later, 2026-12-17)
+The hold-out check in [BLEND_VALIDATION.md](BLEND_VALIDATION.md) found that currents around Treasure Island, Emeryville and the Oakland Estuary entrance don't interpolate well between stations. Decision for now: leave it.
+- Later, add more stations to the network where NOAA has them; each Central Bay waypoint keeps its own station rather than a blend.
+- Eddies and other odd local motions may need to be drawn by hand together (see §4), for example as zones on the route map with a note and an optional effect.
