@@ -1,2 +1,0 @@
-2026-12-17
-Pages workflow: a missing build file no longer stops the publish step
