@@ -72,7 +72,9 @@
       "kind": "waypoint",
       "station": "SFB1312/16",
       "confidence": "h",
-      "corridor_nm": 0.6
+      "corridor_nm": 0.6,
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"San Pablo Strait\""
     },
     "pinole": {
       "name": "Pinole Shoal",
@@ -110,8 +112,9 @@
       "station": "SFB1323/8",
       "confidence": "h",
       "corridor_nm": 0.9,
-      "checked": false,
-      "note": "in the channel by Suisun Bay Channel Lighted Buoy 17 (ENC 38.0623 N 122.0204 W)"
+      "checked": true,
+      "note": "in the channel by Suisun Bay Channel Lighted Buoy 17 (ENC 38.0623 N 122.0204 W)",
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): 89 m from Suisun Bay Channel Lighted Buoy 17"
     },
     "middle": {
       "name": "Middle Point",
@@ -197,7 +200,9 @@
       "station": "PCT0936/1",
       "confidence": "n",
       "corridor_nm": 0.08,
-      "note": "club at Buckley Cove 37.9737, -121.3734 (OSM); point is the DWSC centerline off the club, read from the NOAA chart"
+      "note": "club at Buckley Cove 37.9737, -121.3734 (OSM); point is the DWSC centerline off the club, read from the NOAA chart",
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 73 m off the shore, 254 m from its landmark"
     },
     "berkeley_marina": {
       "name": "Berkeley Marina",
@@ -216,7 +221,9 @@
       "kind": "marina",
       "station": "PCT0661/1",
       "confidence": "s",
-      "corridor_nm": 0.3
+      "corridor_nm": 0.3,
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Richmond Marina Bay\""
     },
     "benicia_bridge": {
       "name": "Benicia Bridge",
@@ -275,7 +282,8 @@
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.25,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Golden Gate\""
     },
     "bonita_channel": {
       "name": "Mid-channel, Pt Bonita–Lands End",
@@ -305,7 +313,8 @@
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.15,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Raccoon Strait\""
     },
     "raccoon_e": {
       "name": "Raccoon Strait, east",
@@ -346,7 +355,8 @@
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 115 m off the shore, 409 m from its landmark"
     },
     "fortbaker": {
       "name": "Fort Baker (Horseshoe Bay)",
@@ -356,7 +366,8 @@
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Horseshoe Bay\""
     },
     "ayala": {
       "name": "Ayala Cove (Angel Island)",
@@ -366,7 +377,8 @@
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Ayala Cove\""
     },
     "southbeach": {
       "name": "South Beach Harbor",
@@ -376,7 +388,8 @@
       "station": "SFB1213/12",
       "confidence": "i",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 79 m off the shore, 402 m from its landmark"
     },
     "mare_strait": {
       "name": "Mare Island Strait entrance",
@@ -396,8 +409,9 @@
       "station": "SFB1316/9",
       "confidence": "i",
       "corridor_nm": 0.05,
-      "checked": false,
-      "note": "moved off land onto water in the ENC land check (38.1, -122.2755 was on land)"
+      "checked": true,
+      "note": "moved off land onto water in the ENC land check (38.1, -122.2755 was on land)",
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Mare Island Strait\""
     },
     "benicia_marina": {
       "name": "Benicia Marina",
@@ -407,7 +421,8 @@
       "station": "s06010/16",
       "confidence": "i",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 66 m off the shore, 312 m from its landmark"
     },
     "martinez": {
       "name": "Martinez Marina",
@@ -417,7 +432,8 @@
       "station": "s06010/16",
       "confidence": "i",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 64 m off the shore, 400 m from its landmark"
     },
     "sac_mouth": {
       "name": "Sacramento River mouth (Collinsville)",
@@ -426,7 +442,9 @@
       "kind": "waypoint",
       "station": "SFB1327/13",
       "confidence": "i",
-      "corridor_nm": 0.3
+      "corridor_nm": 0.3,
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Sacramento River\""
     },
     "sac_decker": {
       "name": "Decker Island",
@@ -456,7 +474,8 @@
       "station": null,
       "confidence": "i",
       "corridor_nm": 0.1,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 256 m off the shore, 465 m from its landmark"
     },
     "sevenmile": {
       "name": "Seven Mile Slough mouth",
@@ -470,13 +489,15 @@
     },
     "owl_harbor": {
       "name": "Owl Harbor",
-      "lat": 38.1135,
-      "lon": -121.617,
+      "lat": 38.11336,
+      "lon": -121.61627,
       "kind": "marina",
       "station": null,
       "confidence": "i",
       "corridor_nm": 0.03,
-      "checked": false
+      "checked": true,
+      "note": "moved off the harbor edge into the channel at the entrance (was 14 m from the NOAA shoreline)",
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 56 m off the shore, 379 m from its landmark"
     },
     "chain_s": {
       "kind": "waypoint",
@@ -494,43 +515,48 @@
       "station": "SFB1327/13",
       "confidence": "n",
       "corridor_nm": 0.02,
-      "checked": false,
+      "checked": true,
       "name": "Montezuma Slough, east end",
       "lat": 38.076,
       "lon": -121.8826,
-      "note": "narrow slough (about 50–70 m); salinity control gates with a boat passage near the east end: check operation before going"
+      "note": "narrow slough (about 50–70 m); salinity control gates with a boat passage near the east end: check operation before going",
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Montezuma Slough\""
     },
     "mz_mid": {
       "kind": "waypoint",
       "station": "SFB1327/13",
       "confidence": "n",
       "corridor_nm": 0.02,
-      "checked": false,
+      "checked": true,
       "name": "Montezuma Slough, Beldon's Landing",
       "lat": 38.184,
       "lon": -121.9649,
-      "note": "Grizzly Island Road bridge crosses near here: check its clearance for your mast"
+      "note": "Grizzly Island Road bridge crosses near here: check its clearance for your mast",
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Montezuma Slough\""
     },
     "mz_west": {
       "kind": "waypoint",
       "station": "SFB1323/8",
       "confidence": "n",
       "corridor_nm": 0.02,
-      "checked": false,
+      "checked": true,
       "name": "Montezuma Slough, west reach",
-      "lat": 38.1736,
-      "lon": -122.0185
+      "lat": 38.17302,
+      "lon": -122.01795,
+      "note": "moved off the bank to mid-slough (was 1.5 m from the NOAA shoreline)",
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Montezuma Slough\""
     },
     "grizzly": {
       "kind": "waypoint",
       "station": "SFB1323/8",
       "confidence": "n",
       "corridor_nm": 0.3,
-      "checked": false,
+      "checked": true,
       "name": "Grizzly Bay",
       "lat": 38.112,
       "lon": -122.0199,
-      "note": "very shallow bay (mostly 1–2 m at low water): check the tide"
+      "note": "very shallow bay (mostly 1–2 m at low water): check the tide",
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Grizzly Bay\""
     }
   },
   "edges": [
@@ -1972,6 +1998,10 @@
         [
           38.18261,
           -121.99257
+        ],
+        [
+          38.174963,
+          -122.013947
         ]
       ],
       "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
