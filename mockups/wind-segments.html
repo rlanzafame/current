@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wind by segment — sketch</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2433;--mute:#5d6678;--line:#d7dce5;--water:#e8f1fa;--route:#2f6fb2;--barb:#c2410c;--gen:#8a93a3;--sel:#7c3aed}
+@media (prefers-color-scheme:dark){:root{--bg:#10141b;--card:#181e28;--ink:#e6eaf2;--mute:#9aa4b6;--line:#2c3545;--water:#13233a;--route:#6aa8ec;--barb:#fb923c;--gen:#7d8799;--sel:#c4a5ff}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card)}
+h1{font-size:17px;margin:0 0 2px}
+.sub{color:var(--mute);font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.card+.card{margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+label{color:var(--mute);font-size:12.5px}
+select,input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+input[type=number]{width:64px}
+input[type=range]{padding:0;flex:1}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+.tools{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;font-size:12.5px;color:var(--mute)}
+.tools button{white-space:nowrap}
+svg{display:block;touch-action:none}
+#map{width:100%;height:auto;border-radius:8px;background:var(--water);outline:none}
+#map:focus-visible{box-shadow:0 0 0 2px var(--sel)}
+.land{fill:none;stroke:var(--mute);stroke-width:1.2;opacity:.6}
+.rt{fill:none;stroke:var(--route);stroke-width:2.5;stroke-linecap:round}
+.rt.sel{stroke:var(--sel);stroke-width:5}
+.seghit{stroke:transparent;stroke-width:18;cursor:pointer}
+.barb{stroke:var(--barb);stroke-width:2.2;fill:none;stroke-linecap:round}
+.barb.def{stroke:var(--gen)}
+.barb.sel{stroke:var(--sel)}
+.stn{fill:var(--card);stroke:var(--barb);stroke-width:2}
+.stn.def{stroke:var(--gen)}
+.stn.sel{stroke:var(--sel)}
+.tip{fill:transparent;cursor:grab}
+.tip:hover+.tipdot,.tipdot.sel{r:5}
+.tipdot{fill:var(--barb);pointer-events:none}
+.tipdot.def{fill:var(--gen)}
+.tipdot.sel{fill:var(--sel)}
+.lbl{font-size:10.5px;fill:var(--ink);pointer-events:none}
+.dial .ring{fill:var(--card);stroke:var(--line)}
+.dial .axis{stroke:var(--mute);stroke-dasharray:3 3}
+.dial .knob{fill:var(--barb);cursor:grab}
+.dial .knob.gen{fill:var(--gen)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:3px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+tr.sel td{background:color-mix(in srgb,var(--sel) 14%,transparent)}
+tr{cursor:pointer}
+.tag{font-size:11.5px;color:var(--mute)}
+.set{color:var(--barb);font-weight:600}
+.note{font-size:12.5px;color:var(--mute)}
+.big{font-size:18px;font-weight:600}
+kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:3px;padding:0 3px;background:var(--bg)}
+pre{font-size:11px;max-height:160px;overflow:auto;background:var(--bg);padding:6px;border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wind by segment: interactive sketch</h1>
+  <div class="sub">For discussion, not yet wired into the planner. Set the general wind, then bend it segment by segment where the land funnels or blocks it. <a href="../index.html">All pages</a></div>
+</header>
+<main>
+  <div>
+    <div class="card">
+      <div class="row"><label>Route</label><select id="from"></select><span>→</span><select id="to"></select></div>
+      <svg id="map" viewBox="0 0 800 520" tabindex="0" aria-label="Route map with a wind barb on each segment"></svg>
+      <div class="note" style="margin-top:6px">
+        <b>Reading the barbs:</b> as on a GRIB chart, the shaft points to where the wind comes <i>from</i>, and a longer shaft means more wind. The feathers are only a style; they do not count knots. Grey = follows the general wind; orange = has its own setting; purple = selected.<br>
+        <b>Mouse:</b> click a segment to select it (<kbd>Shift</kbd>-click adds). Drag the end of a barb to set direction and speed; <kbd>Shift</kbd>-drag changes speed only, <kbd>Alt</kbd>-drag direction only.<br>
+        <b>Keys</b> (click the map first): <kbd>←</kbd> <kbd>→</kbd> previous / next segment, with <kbd>Shift</kbd> to extend the selection · <kbd>↑</kbd> <kbd>↓</kbd> speed ±1 kt · <kbd>[</kbd> <kbd>]</kbd> turn 5° · <kbd>A</kbd> align with segment · <kbd>Esc</kbd> clear.
+      </div>
+    </div>
+    <div class="card">
+      <b>Segments</b> <span class="tag">TWA = angle between the wind and the course; point of sail uses simple thresholds</span>
+      <div style="overflow-x:auto"><table id="tbl"></table></div>
+      <details style="margin-top:8px"><summary class="tag">Saved form (what the planner would store per route)</summary><pre id="json"></pre></details>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <b>General wind</b>
+      <div class="row">
+        <svg id="gdial" viewBox="0 0 120 120" width="120" height="120" aria-label="General wind direction dial"></svg>
+        <div>
+          <div class="row"><label>From</label><input type="number" id="gdir" min="0" max="359" step="5">°</div>
+          <div class="row"><label>Speed</label><input type="number" id="gspd" min="0" max="40" step="1"> kt</div>
+        </div>
+      </div>
+      <label><input type="checkbox" id="rel" checked> Segment settings follow the general wind</label>
+      <div class="note">Ticked: a segment stores an <i>offset</i> (turned so many degrees, ×speed), so changing the general wind moves the whole pattern. Unticked: segment settings stay fixed.</div>
+    </div>
+
+    <div class="card" id="adj">
+      <b>Selected segment</b> <span id="nsel" class="tag"></span>
+      <div id="adj-title" class="note"></div>
+      <div class="row" style="align-items:flex-start">
+        <svg id="sdial" viewBox="0 0 140 140" width="140" height="140" aria-label="Offset dial for the selected segment"></svg>
+        <div style="flex:1;min-width:150px">
+          <div class="note">Turned from the general wind</div>
+          <div class="row"><button id="dm" title="Turn 5° anticlockwise">−5°</button><span class="big" id="ddv">0°</span><button id="dp" title="Turn 5° clockwise">+5°</button></div>
+          <div class="note">Speed factor</div>
+          <div class="row"><input type="range" id="kr" min="0.2" max="2" step="0.01"></div>
+          <div class="row"><span class="big" id="kv">×1.00</span><span class="note" id="kkt"></span></div>
+        </div>
+      </div>
+      <div class="note">Drag the orange knob on the dial to turn the wind; the grey knob is the general wind and the dashed line the segment's course. With several segments selected, each turns and scales by the same amount.</div>
+      <div class="tools" style="margin-top:8px">
+        <button id="bAlign">Align with segment</button><span>wind blows along the segment: on the nose or from behind, whichever is nearer</span>
+        <button id="bRev">Reverse</button><span>turn the wind 180°</span>
+        <button id="bPrev">Same as previous</button><span>copy the wind of the segment before</span>
+        <button id="bSmooth">Smooth</button><span>average with the segments on either side</span>
+        <button id="bRamp">Blend across</button><span>even change from the first to the last selected segment (select 3 or more)</span>
+        <button id="bReset">Follow general</button><span>remove the segment's own setting</span>
+      </div>
+      <div class="row" style="margin-top:8px"><button id="bAll">Select all</button><button id="bNone">Clear selection</button></div>
+    </div>
+
+    <div class="card">
+      <b>Copy to another route</b>
+      <div class="note">Fills the other route's segments from this pattern, weighting each by inverse distance from this route's segments (within about 3 nm; farther ones keep the general wind).</div>
+      <div class="row"><select id="cpFrom"></select><span>→</span><select id="cpTo"></select><button id="bCopy">Copy and open</button></div>
+    </div>
+  </div>
+</main>
+<script type="module">
+import {PORTS, routePath, bearing, SHORE, RIVER, SACR} from '../src/model.js';
+import {norm, signed, resolve, encode, alignWith, twa, fromDrag, pointOfSail} from '../src/wind.js';
+
+const $ = id => document.getElementById(id);
+const W = 800, H = 520, NS = 'http://www.w3.org/2000/svg', PXKT = 3;
+const S = {a: 'alameda', b: 'stockton', g: {dir: 270, spd: 15}, rel: true, sel: new Set(), focus: null, store: {}};
+const key = () => S.a + '>' + S.b;
+const segs = () => S.store[key()] || (S.store[key()] = []);
+const nSeg = () => pts.length - 1;
+const windOf = i => resolve(segs()[i], S.g);
+const setWind = (i, dir, spd) => { segs()[i] = encode(dir, spd, S.g, S.rel); };
+const course = i => bearing(pts[i], pts[i + 1]);
+
+// ---------- projection: equal scale in x and y so screen angles are true bearings ----------
+let pts = [], proj;
+function fit() {
+  pts = routePath(S.a, S.b);
+  const lats = pts.map(p => p.lat), lons = pts.map(p => p.lon);
+  const la0 = Math.min(...lats), la1 = Math.max(...lats), lo0 = Math.min(...lons), lo1 = Math.max(...lons);
+  const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180), pad = 70;
+  const sc = Math.min((W - 2 * pad) / ((lo1 - lo0) * kx || 1e-3), (H - 2 * pad) / ((la1 - la0) || 1e-3));
+  const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
+  proj = (lon, lat) => [W / 2 + (lon - cx) * kx * sc, H / 2 - (lat - cy) * sc];
+}
+const mid = i => { const p = proj(pts[i].lon, pts[i].lat), q = proj(pts[i + 1].lon, pts[i + 1].lat); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+
+// ---------- drawing: a static layer (land, route) and a barb layer redrawn on every change ----------
+function el(tag, at, parent) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); parent && parent.appendChild(e); return e; }
+const svg = $('map');
+let gBase, gBarbs;
+function drawBase() {
+  svg.innerHTML = ''; gBase = el('g', {}, svg); gBarbs = el('g', {}, svg);
+  const path = l => l.map((p, i) => (i ? 'L' : 'M') + proj(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('');
+  SHORE.concat([RIVER, SACR]).forEach(l => el('path', {d: path(l), class: 'land'}, gBase));
+  for (let i = 0; i < nSeg(); i++) {
+    const p = proj(pts[i].lon, pts[i].lat), q = proj(pts[i + 1].lon, pts[i + 1].lat);
+    el('line', {x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'rt' + (S.sel.has(i) ? ' sel' : '')}, gBase);
+    const hit = el('line', {x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'seghit'}, gBase);
+    hit.addEventListener('click', e => select(i, e.shiftKey || e.ctrlKey || e.metaKey ? 'toggle' : 'only'));
+  }
+  pts.forEach((p, i) => { if (i === 0 || i === nSeg()) { const c = proj(p.lon, p.lat); el('circle', {cx: c[0], cy: c[1], r: 4, fill: 'var(--route)'}, gBase); const right = c[0] > W - 160; el('text', {x: c[0] + (right ? -6 : 6), y: c[1] + 15, class: 'lbl', 'text-anchor': right ? 'end' : 'start'}, gBase).textContent = p.name; } });
+}
+// generic barb: station circle at the segment midpoint, shaft toward the wind source, two fixed feathers
+function barb(parent, m, dir, spd, cls) {
+  const a = dir * Math.PI / 180, u = [Math.sin(a), -Math.cos(a)], L = Math.max(12, spd * PXKT), t = [m[0] + u[0] * L, m[1] + u[1] * L];
+  const f = [Math.sin(a + 1.2), -Math.cos(a + 1.2)], fl = 11;   // feathers ~70° off the shaft, clockwise side
+  const d = `M${m[0] + u[0] * 4},${m[1] + u[1] * 4}L${t[0]},${t[1]}` +
+    [0, 6].map(o => { const b = [t[0] - u[0] * o, t[1] - u[1] * o]; return `M${b[0]},${b[1]}l${f[0] * fl},${f[1] * fl}`; }).join('');
+  el('path', {d, class: 'barb ' + cls}, parent);
+  el('circle', {cx: m[0], cy: m[1], r: 4, class: 'stn ' + cls}, parent);
+  return t;
+}
+function drawBarbs() {
+  gBarbs.innerHTML = '';
+  for (let i = 0; i < nSeg(); i++) {
+    const w = windOf(i), m = mid(i), cls = S.sel.has(i) ? 'sel' : w.set ? '' : 'def';
+    const t = barb(gBarbs, m, w.dir, w.spd, cls);
+    const hit = el('circle', {cx: t[0], cy: t[1], r: 11, class: 'tip', 'data-i': i}, gBarbs);
+    el('circle', {cx: t[0], cy: t[1], r: 3.5, class: 'tipdot ' + cls}, gBarbs);
+    const a = w.dir * Math.PI / 180;
+    el('text', {x: t[0] + Math.sin(a) * 9 - 6, y: t[1] - Math.cos(a) * 9 + 4, class: 'lbl'}, gBarbs).textContent = Math.round(w.spd);
+    hit.addEventListener('pointerdown', e => startDrag(e, i));
+  }
+}
+let frame = 0;
+function update(full) {   // batch redraws to one per animation frame
+  if (full) drawBase();
+  if (frame) return;
+  frame = requestAnimationFrame(() => { frame = 0; drawBarbs(); table(); gdial(); sdial(); json(); });
+}
+
+// ---------- barb drag: pointer captured by the whole SVG, which is never rebuilt ----------
+function svgPt(e) { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; }
+function startDrag(e, i) {
+  e.preventDefault(); e.stopPropagation();
+  if (!S.sel.has(i)) select(i, e.shiftKey ? 'add' : 'only');
+  S.focus = i;
+  const m = mid(i), w0 = windOf(i), a = w0.dir * Math.PI / 180, L0 = Math.max(12, w0.spd * PXKT);
+  const tip0 = [m[0] + Math.sin(a) * L0, m[1] - Math.cos(a) * L0], p0 = svgPt(e), grab = [tip0[0] - p0[0], tip0[1] - p0[1]];
+  const group = [...S.sel], base = new Map(group.map(j => [j, windOf(j)]));
+  try { svg.setPointerCapture(e.pointerId); } catch {}
+  let last = {dir: w0.dir, spd: w0.spd};
+  const mv = ev => {
+    const p = svgPt(ev), dx = p[0] + grab[0] - m[0], dy = m[1] - (p[1] + grab[1]);
+    let {dir, spd} = fromDrag(dx, dy, PXKT, last.dir);  // near the station: keep the latest direction
+    if (ev.shiftKey) dir = last.dir;                     // speed only
+    if (ev.altKey) spd = last.spd;                       // direction only
+    last = {dir, spd};
+    const turn = signed(dir - w0.dir), k = w0.spd > 0 ? spd / w0.spd : 1;
+    group.forEach(j => { const b = base.get(j); j === i ? setWind(j, dir, spd) : setWind(j, b.dir + turn, w0.spd > 0 ? b.spd * k : spd); });
+    update();
+  };
+  const up = () => { svg.removeEventListener('pointermove', mv); svg.removeEventListener('pointerup', up); svg.removeEventListener('pointercancel', up); };
+  svg.addEventListener('pointermove', mv); svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+}
+
+// ---------- selection ----------
+function select(i, mode) {
+  if (mode === 'only') { const same = S.sel.size === 1 && S.sel.has(i); S.sel.clear(); if (!same) S.sel.add(i); }
+  else if (mode === 'toggle') S.sel.has(i) ? S.sel.delete(i) : S.sel.add(i);
+  else S.sel.add(i);
+  S.focus = S.sel.has(i) ? i : [...S.sel].at(-1) ?? null;
+  update(true);
+}
+// apply the same turn (degrees) and speed factor to every selected segment
+function adjustSel(turn, factor) { S.sel.forEach(i => { const w = windOf(i); setWind(i, w.dir + turn, w.spd * factor); }); update(); }
+
+// ---------- keyboard ----------
+svg.addEventListener('keydown', e => {
+  const n = nSeg(); if (!n) return;
+  const f = S.focus ?? -1;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+    const j = Math.max(0, Math.min(n - 1, f + (e.key === 'ArrowRight' ? 1 : -1)));
+    if (e.shiftKey) { S.sel.add(j); S.focus = j; update(true); } else { S.sel.clear(); S.sel.add(j); S.focus = j; update(true); }
+  } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && S.sel.size) {
+    S.sel.forEach(i => { const w = windOf(i); setWind(i, w.dir, Math.max(0, w.spd + (e.key === 'ArrowUp' ? 1 : -1))); }); update();
+  } else if ((e.key === '[' || e.key === ']') && S.sel.size) adjustSel(e.key === ']' ? 5 : -5, 1);
+  else if ((e.key === 'a' || e.key === 'A') && S.sel.size) $('bAlign').click();
+  else if (e.key === 'Escape') { S.sel.clear(); S.focus = null; update(true); }
+  else return;
+  e.preventDefault();
+});
+
+// ---------- table and saved form ----------
+function table() {
+  let h = '<tr><th>#</th><th>From → to</th><th>Course</th><th>Wind from</th><th>kt</th><th>Offset</th><th>TWA</th><th>Point of sail</th></tr>';
+  for (let i = 0; i < nSeg(); i++) {
+    const w = windOf(i), hd = course(i), a = twa(w.dir, hd), dd = signed(w.dir - S.g.dir);
+    h += `<tr data-i="${i}" class="${S.sel.has(i) ? 'sel' : ''}"><td>${i + 1}</td><td>${pts[i].name} → ${pts[i + 1].name}</td><td>${String(Math.round(hd)).padStart(3, '0')}°</td>` +
+      `<td class="${w.set ? 'set' : ''}">${String(Math.round(w.dir) % 360).padStart(3, '0')}°</td><td class="${w.set ? 'set' : ''}">${w.spd.toFixed(0)}</td>` +
+      `<td>${w.set ? (dd >= 0 ? '+' : '') + Math.round(dd) + '° ×' + (S.g.spd ? (w.spd / S.g.spd).toFixed(2) : '—') : '—'}</td><td>${Math.round(a)}°</td><td>${pointOfSail(a)}</td></tr>`;
+  }
+  $('tbl').innerHTML = h;
+  $('tbl').querySelectorAll('tr[data-i]').forEach(r => r.onclick = e => select(+r.dataset.i, e.shiftKey || e.ctrlKey || e.metaKey ? 'toggle' : 'only'));
+}
+function json() {
+  const out = []; for (let i = 0; i < nSeg(); i++) out.push(segs()[i] ? {...segs()[i]} : null);
+  for (const s of out) if (s) for (const k in s) s[k] = Math.round(s[k] * 100) / 100;
+  $('json').textContent = JSON.stringify({route: key(), general: S.g, follows_general: S.rel, segments: out}, null, 1);
+}
+
+// ---------- dials ----------
+function dialDrag(svgEl, size, onAngle) {
+  return e => {
+    e.preventDefault(); svgEl.setPointerCapture(e.pointerId);
+    const c = size / 2, mv = ev => {
+      const r = svgEl.getBoundingClientRect(), x = (ev.clientX - r.left) * size / r.width - c, y = c - (ev.clientY - r.top) * size / r.height;
+      if (Math.hypot(x, y) > 8) onAngle(norm(Math.atan2(x, y) * 180 / Math.PI));   // ignore the centre: no jumps
+    };
+    const up = () => { svgEl.removeEventListener('pointermove', mv); svgEl.removeEventListener('pointerup', up); };
+    svgEl.addEventListener('pointermove', mv); svgEl.addEventListener('pointerup', up);
+  };
+}
+function ring(g, c, r) {
+  el('circle', {cx: c, cy: c, r, class: 'ring'}, g);
+  ['N', 'E', 'S', 'W'].forEach((t, k) => { const a = k * Math.PI / 2; el('text', {x: c + Math.sin(a) * (r - 9) - 4, y: c - Math.cos(a) * (r - 9) + 4, class: 'lbl'}, g).textContent = t; });
+}
+function gdial() {
+  const d = $('gdial'); d.innerHTML = ''; const g = el('g', {class: 'dial'}, d); ring(g, 60, 54);
+  barb(g, [60, 60], S.g.dir, 12, '');
+  const a = S.g.dir * Math.PI / 180, kn = el('circle', {cx: 60 + Math.sin(a) * 36, cy: 60 - Math.cos(a) * 36, r: 7, class: 'knob'}, g);
+  kn.addEventListener('pointerdown', dialDrag(d, 120, ang => setGeneral(ang, S.g.spd)));
+  if (document.activeElement !== $('gdir')) $('gdir').value = Math.round(S.g.dir);
+  if (document.activeElement !== $('gspd')) $('gspd').value = S.g.spd;
+}
+function sdial() {
+  const d = $('sdial'); d.innerHTML = '';
+  const on = S.focus != null && S.sel.size;
+  ['dm', 'dp', 'kr', 'bAlign', 'bRev', 'bSmooth', 'bReset'].forEach(b => $(b).disabled = !on);
+  $('bPrev').disabled = !on || [...S.sel].every(i => i === 0);
+  $('bRamp').disabled = S.sel.size < 3;
+  $('nsel').textContent = S.sel.size > 1 ? `${S.sel.size} selected` : S.sel.size ? '' : 'none: click a segment, a table row, or the map then ←/→';
+  const g = el('g', {class: 'dial'}, d); ring(g, 70, 62);
+  if (!on) { $('adj-title').textContent = ''; $('ddv').textContent = '–'; $('kv').textContent = '×–'; $('kkt').textContent = ''; return; }
+  const i = S.focus, w = windOf(i), hd = course(i), dd = signed(w.dir - S.g.dir), k = S.g.spd ? w.spd / S.g.spd : 1;
+  $('adj-title').textContent = `#${i + 1} ${pts[i].name} → ${pts[i + 1].name}, course ${String(Math.round(hd)).padStart(3, '0')}°`;
+  const c = Math.cos(hd * Math.PI / 180), s = Math.sin(hd * Math.PI / 180);
+  el('line', {x1: 70 - s * 56, y1: 70 + c * 56, x2: 70 + s * 56, y2: 70 - c * 56, class: 'axis'}, g);
+  const ag = S.g.dir * Math.PI / 180, aw = w.dir * Math.PI / 180;
+  el('line', {x1: 70, y1: 70, x2: 70 + Math.sin(ag) * 46, y2: 70 - Math.cos(ag) * 46, stroke: 'var(--gen)', 'stroke-width': 2}, g);
+  el('circle', {cx: 70 + Math.sin(ag) * 46, cy: 70 - Math.cos(ag) * 46, r: 5, class: 'knob gen'}, g);
+  el('line', {x1: 70, y1: 70, x2: 70 + Math.sin(aw) * 46, y2: 70 - Math.cos(aw) * 46, stroke: 'var(--barb)', 'stroke-width': 3}, g);
+  const kn = el('circle', {cx: 70 + Math.sin(aw) * 46, cy: 70 - Math.cos(aw) * 46, r: 8, class: 'knob'}, g);
+  kn.addEventListener('pointerdown', dialDrag(d, 140, ang => adjustSel(signed(ang - windOf(S.focus).dir), 1)));
+  $('ddv').textContent = (dd >= 0 ? '+' : '') + Math.round(dd) + '°';
+  if (document.activeElement !== $('kr')) $('kr').value = k.toFixed(2);
+  $('kv').textContent = '×' + k.toFixed(2); $('kkt').textContent = `= ${w.spd.toFixed(1)} kt from ${String(Math.round(w.dir) % 360).padStart(3, '0')}°`;
+}
+function setGeneral(dir, spd) {
+  if (!S.rel) segs().forEach((s, i) => { if (s && s.dd != null) { const w = windOf(i); segs()[i] = {dir: w.dir, spd: w.spd}; } });
+  S.g = {dir: norm(dir), spd: Math.max(0, spd)}; update();
+}
+
+// ---------- tools ----------
+$('dm').onclick = () => adjustSel(-5, 1);
+$('dp').onclick = () => adjustSel(5, 1);
+$('kr').oninput = () => { const w = windOf(S.focus), want = +$('kr').value * S.g.spd; adjustSel(0, w.spd > 0 ? want / w.spd : 1); if (w.spd === 0) S.sel.forEach(i => setWind(i, windOf(i).dir, want)); };
+$('bAlign').onclick = () => { S.sel.forEach(i => { const w = windOf(i); setWind(i, alignWith(w.dir, course(i)), w.spd); }); update(); };
+$('bRev').onclick = () => adjustSel(180, 1);
+$('bPrev').onclick = () => { [...S.sel].sort((a, b) => a - b).forEach(i => { if (i > 0) { const w = windOf(i - 1); setWind(i, w.dir, w.spd); } }); update(); };
+$('bReset').onclick = () => { S.sel.forEach(i => segs()[i] = null); update(); };
+$('bSmooth').onclick = () => {
+  const n = nSeg(), cur = [...Array(n)].map((_, i) => windOf(i));
+  S.sel.forEach(i => {
+    let sx = 0, sy = 0, ss = 0, c = 0;
+    [i - 1, i, i + 1].forEach(j => { if (j < 0 || j >= n) return; const w = cur[j], r = w.dir * Math.PI / 180, wt = j === i ? 2 : 1; sx += Math.sin(r) * wt; sy += Math.cos(r) * wt; ss += w.spd * wt; c += wt; });
+    setWind(i, Math.atan2(sx, sy) * 180 / Math.PI, ss / c);
+  });
+  update();
+};
+$('bRamp').onclick = () => {
+  const s = [...S.sel].sort((a, b) => a - b), i0 = s[0], i1 = s.at(-1), w0 = windOf(i0), w1 = windOf(i1), dd = signed(w1.dir - w0.dir);
+  for (let i = i0 + 1; i < i1; i++) { const f = (i - i0) / (i1 - i0); setWind(i, w0.dir + dd * f, w0.spd + (w1.spd - w0.spd) * f); S.sel.add(i); }
+  update(true);
+};
+$('bAll').onclick = () => { for (let i = 0; i < nSeg(); i++) S.sel.add(i); S.focus = S.focus ?? 0; update(true); };
+$('bNone').onclick = () => { S.sel.clear(); S.focus = null; update(true); };
+
+// ---------- copy one route's pattern to another (inverse-distance weighting of segment midpoints) ----------
+function mids(a, b) { const p = routePath(a, b); return p.slice(1).map((q, i) => ({lat: (p[i].lat + q.lat) / 2, lon: (p[i].lon + q.lon) / 2})); }
+function nm(p, q) { const k = Math.cos(p.lat * Math.PI / 180); return 60 * Math.hypot(p.lat - q.lat, (p.lon - q.lon) * k); }
+$('bCopy').onclick = () => {
+  const [fa, fb] = $('cpFrom').value.split('>'), [ta, tb] = $('cpTo').value.split('>');
+  if (!S.store[fa + '>' + fb]?.some(Boolean)) { alert('That route has no wind settings yet.'); return; }
+  const src = mids(fa, fb), sw = src.map((_, i) => resolve(S.store[fa + '>' + fb][i], S.g)), dst = mids(ta, tb);
+  S.a = ta; S.b = tb; fit(); S.store[key()] = [];
+  dst.forEach((m, i) => {
+    let sx = 0, sy = 0, ss = 0, ws = 0;
+    src.forEach((n, j) => { if (!sw[j].set) return; const d = nm(m, n); if (d > 3) return; const wt = 1 / Math.max(0.2, d) ** 2, r = sw[j].dir * Math.PI / 180; sx += Math.sin(r) * wt; sy += Math.cos(r) * wt; ss += sw[j].spd * wt; ws += wt; });
+    if (ws) setWind(i, Math.atan2(sx, sy) * 180 / Math.PI, ss / ws);
+  });
+  $('from').value = ta; $('to').value = tb; S.sel.clear(); S.focus = null; update(true);
+};
+
+// ---------- controls ----------
+const ids = Object.keys(PORTS);
+const opts = sel => ids.map(k => `<option value="${k}"${k === sel ? ' selected' : ''}>${PORTS[k].short}</option>`).join('');
+$('from').innerHTML = opts(S.a); $('to').innerHTML = opts(S.b);
+const pairs = []; ids.forEach(a => ids.forEach(b => { if (a !== b) pairs.push(`<option value="${a}>${b}">${PORTS[a].short} → ${PORTS[b].short}</option>`); }));
+$('cpFrom').innerHTML = pairs.join(''); $('cpTo').innerHTML = pairs.join('');
+$('cpFrom').value = 'alameda>stockton'; $('cpTo').value = 'richmond>benicia';
+const route = () => { if ($('from').value === $('to').value) return; S.a = $('from').value; S.b = $('to').value; S.sel.clear(); S.focus = null; fit(); update(true); };
+$('from').onchange = route; $('to').onchange = route;
+$('gdir').onchange = () => setGeneral(+$('gdir').value, S.g.spd);
+$('gspd').onchange = () => setGeneral(S.g.dir, +$('gspd').value);
+$('rel').onchange = () => { S.rel = $('rel').checked; segs().forEach((s, i) => { if (!s) return; const w = windOf(i); setWind(i, w.dir, w.spd); }); update(); };
+
+// Demo pattern: sea breeze bends from W through the Golden Gate slot to WSW up the Carquinez/Delta and builds inland.
+fit();
+[[2, -20, 0.8], [3, -10, 1.1], [4, 0, 1.2], [5, 10, 1.0], [8, -10, 1.1], [9, -15, 1.2], [12, -10, 1.3], [15, -5, 1.2]].forEach(([i, dd, k]) => { if (i < nSeg()) segs()[i] = {dd, k}; });
+S.sel.add(4); S.focus = 4;
+update(true);
+window.__wind = S;
+</script>
+</body>
+</html>
