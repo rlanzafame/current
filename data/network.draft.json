@@ -9,21 +9,23 @@
   "nodes": {
     "fortman": {
       "name": "Fortman Marina",
-      "lat": 37.779,
-      "lon": -122.247,
+      "lat": 37.7787,
+      "lon": -122.2474,
       "kind": "marina",
       "station": "SFB1215/8",
       "confidence": "h",
-      "corridor_nm": 0.08
+      "corridor_nm": 0.08,
+      "note": "moved off land onto water in the ENC land check (37.779, -122.247 was on land)"
     },
     "brooklyn": {
       "name": "Brooklyn Basin",
-      "lat": 37.788,
-      "lon": -122.26,
+      "lat": 37.7866,
+      "lon": -122.2622,
       "kind": "waypoint",
       "station": "SFB1215/8",
       "confidence": "h",
-      "corridor_nm": 0.1
+      "corridor_nm": 0.1,
+      "note": "moved off land onto water in the ENC land check (37.788, -122.26 was on land); moved to the estuary channel off Brooklyn Basin (the basin edge has submerged pilings)"
     },
     "estuary": {
       "name": "Estuary entrance",
@@ -44,13 +46,15 @@
       "corridor_nm": 0.8
     },
     "berkeley": {
-      "name": "Berkeley flats",
-      "lat": 37.862,
-      "lon": -122.345,
+      "name": "Berkeley Marina channel, outer end",
+      "lat": 37.8465,
+      "lon": -122.3625,
       "kind": "waypoint",
       "station": "SFB1218/1",
       "confidence": "h",
-      "corridor_nm": 1.2
+      "corridor_nm": 1.2,
+      "checked": false,
+      "note": "outer end of the Berkeley Marina channel, just past the end of the Berkeley Pier ruins and Light 2 (Fl R 4s; ENC 37.8477 N 122.3606 W)"
     },
     "southampton": {
       "name": "Southampton Shoal",
@@ -99,13 +103,15 @@
       "corridor_nm": 0.4
     },
     "roe": {
-      "name": "Roe Island",
-      "lat": 38.064,
-      "lon": -122.03,
+      "name": "Roe Island reach, buoy G \"17\"",
+      "lat": 38.0615,
+      "lon": -122.0205,
       "kind": "waypoint",
       "station": "SFB1323/8",
       "confidence": "h",
-      "corridor_nm": 0.9
+      "corridor_nm": 0.9,
+      "checked": false,
+      "note": "in the channel by Suisun Bay Channel Lighted Buoy 17 (ENC 38.0623 N 122.0204 W)"
     },
     "middle": {
       "name": "Middle Point",
@@ -136,21 +142,23 @@
     },
     "antioch": {
       "name": "Antioch Point",
-      "lat": 38.028,
-      "lon": -121.82,
+      "lat": 38.0256,
+      "lon": -121.823,
       "kind": "marina",
       "station": "SFB1327/13",
       "confidence": "h",
-      "corridor_nm": 0.4
+      "corridor_nm": 0.4,
+      "note": "moved off land onto water in the ENC land check (38.028, -121.82 was on land)"
     },
     "sherman": {
       "name": "Sherman Is. east",
-      "lat": 38.042,
-      "lon": -121.75,
+      "lat": 38.0312,
+      "lon": -121.7372,
       "kind": "waypoint",
       "station": "SFB1329/8",
       "confidence": "h",
-      "corridor_nm": 0.4
+      "corridor_nm": 0.4,
+      "note": "moved off land onto water in the ENC land check (38.042, -121.75 was on land)"
     },
     "jersey": {
       "name": "Jersey Point",
@@ -163,22 +171,23 @@
     },
     "prisoners": {
       "name": "Prisoners Point",
-      "lat": 38.06,
-      "lon": -121.56,
+      "lat": 38.0605,
+      "lon": -121.5575,
       "kind": "waypoint",
       "station": null,
       "confidence": "i",
-      "corridor_nm": 0.15
+      "corridor_nm": 0.15,
+      "note": "moved to mid-river: 38.06, -121.56 sat on the west shoreline (NOAA ENC coastline)"
     },
     "vulcan": {
       "name": "Vulcan Island",
-      "lat": 37.99,
-      "lon": -121.4,
+      "lat": 37.9896,
+      "lon": -121.4006,
       "kind": "waypoint",
       "station": "PCT0936/1",
       "confidence": "s",
       "corridor_nm": 0.15,
-      "note": "check: SSC moved 2 nm west; vulcan→ssc now runs back downstream"
+      "note": "check: SSC moved 2 nm west; vulcan→ssc now runs back downstream; moved off land onto water in the ENC land check (37.99, -121.4 was on land)"
     },
     "ssc": {
       "name": "Stockton Sailing Club (mid-channel off the club)",
@@ -192,12 +201,13 @@
     },
     "berkeley_marina": {
       "name": "Berkeley Marina",
-      "lat": 37.866,
-      "lon": -122.318,
+      "lat": 37.8658,
+      "lon": -122.3183,
       "kind": "marina",
       "station": "SFB1218/1",
       "confidence": "h",
-      "corridor_nm": 0.3
+      "corridor_nm": 0.3,
+      "note": "moved off land onto water in the ENC land check (37.866, -122.318 was on land)"
     },
     "richmond_marina": {
       "name": "Richmond (Marina Bay)",
@@ -299,13 +309,14 @@
     },
     "raccoon_e": {
       "name": "Raccoon Strait, east",
-      "lat": 37.862,
-      "lon": -122.43,
+      "lat": 37.8685,
+      "lon": -122.4209,
       "kind": "waypoint",
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.2,
-      "checked": false
+      "checked": false,
+      "note": "moved off land onto water in the ENC land check (37.862, -122.43 was on land)"
     },
     "stfyc": {
       "name": "St. Francis Yacht Club",
@@ -349,8 +360,8 @@
     },
     "ayala": {
       "name": "Ayala Cove (Angel Island)",
-      "lat": 37.8675,
-      "lon": -122.4345,
+      "lat": 37.8681,
+      "lon": -122.436,
       "kind": "anchorage",
       "station": null,
       "confidence": "n",
@@ -379,13 +390,14 @@
     },
     "vallejo_yc": {
       "name": "Vallejo Yacht Club (mid-strait)",
-      "lat": 38.1,
-      "lon": -122.2755,
+      "lat": 38.1036,
+      "lon": -122.2707,
       "kind": "club",
       "station": "SFB1316/9",
       "confidence": "i",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": false,
+      "note": "moved off land onto water in the ENC land check (38.1, -122.2755 was on land)"
     },
     "benicia_marina": {
       "name": "Benicia Marina",
@@ -465,6 +477,60 @@
       "confidence": "i",
       "corridor_nm": 0.03,
       "checked": false
+    },
+    "chain_s": {
+      "kind": "waypoint",
+      "station": "SFB1326/9",
+      "confidence": "i",
+      "corridor_nm": 0.1,
+      "checked": false,
+      "name": "South of Chain Island",
+      "lat": 38.0656,
+      "lon": -121.8541,
+      "note": "channel between Chain Island and the Pittsburg shore"
+    },
+    "mz_east": {
+      "kind": "waypoint",
+      "station": "SFB1327/13",
+      "confidence": "n",
+      "corridor_nm": 0.02,
+      "checked": false,
+      "name": "Montezuma Slough, east end",
+      "lat": 38.076,
+      "lon": -121.8826,
+      "note": "narrow slough (about 50–70 m); salinity control gates with a boat passage near the east end: check operation before going"
+    },
+    "mz_mid": {
+      "kind": "waypoint",
+      "station": "SFB1327/13",
+      "confidence": "n",
+      "corridor_nm": 0.02,
+      "checked": false,
+      "name": "Montezuma Slough, Beldon's Landing",
+      "lat": 38.184,
+      "lon": -121.9649,
+      "note": "Grizzly Island Road bridge crosses near here: check its clearance for your mast"
+    },
+    "mz_west": {
+      "kind": "waypoint",
+      "station": "SFB1323/8",
+      "confidence": "n",
+      "corridor_nm": 0.02,
+      "checked": false,
+      "name": "Montezuma Slough, west reach",
+      "lat": 38.1736,
+      "lon": -122.0185
+    },
+    "grizzly": {
+      "kind": "waypoint",
+      "station": "SFB1323/8",
+      "confidence": "n",
+      "corridor_nm": 0.3,
+      "checked": false,
+      "name": "Grizzly Bay",
+      "lat": 38.112,
+      "lon": -122.0199,
+      "note": "very shallow bay (mostly 1–2 m at low water): check the tide"
     }
   },
   "edges": [
@@ -473,46 +539,32 @@
       "to": "brooklyn",
       "via": [
         [
-          37.77776,
-          -122.24758
-        ],
-        [
-          37.78476,
-          -122.25875
+          37.778738,
+          -122.248218
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "USACE NCF centerline",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); 3 segment(s) still touch land at the ends: check; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "brooklyn",
       "to": "estuary",
       "via": [
         [
-          37.78476,
-          -122.25875
+          37.793001,
+          -122.280557
         ],
         [
-          37.7888,
-          -122.27041
+          37.79303,
+          -122.30624
         ],
         [
-          37.79211,
-          -122.27592
-        ],
-        [
-          37.79338,
-          -122.28095
-        ],
-        [
-          37.79215,
-          -122.30243
-        ],
-        [
-          37.79767,
-          -122.3264
+          37.79633,
+          -122.32528
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "USACE NCF centerline",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); extra point south of a small point of shore at Brooklyn Basin; kept off land with scripts/check-land.mjs (NOAA ENC land areas); 5 segment(s) still touch land at the ends: check; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "estuary",
@@ -540,13 +592,6 @@
     {
       "from": "treasure",
       "to": "berkeley",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
-    },
-    {
-      "from": "berkeley",
-      "to": "southampton",
       "via": [],
       "via_source": "straight",
       "via_note": "centerlines do not connect"
@@ -622,28 +667,32 @@
       "to": "benicia_bridge",
       "via": [
         [
-          38.0574,
-          -122.2047
+          38.06066,
+          -122.22713
         ],
         [
-          38.0541,
-          -122.1876
+          38.059893,
+          -122.225715
         ],
         [
-          38.0473,
-          -122.1704
+          38.0525,
+          -122.18355
         ],
         [
-          38.0405,
-          -122.1532
+          38.04379,
+          -122.16471
         ],
         [
-          38.0385,
-          -122.138
+          38.041763,
+          -122.157302
+        ],
+        [
+          38.0392,
+          -122.1354
         ]
       ],
       "via_source": "drawn",
-      "via_note": "mid-strait line drawn from the NOAA chart (no federal channel in the strait)",
+      "via_note": "mid-strait line drawn from the NOAA chart (no federal channel in the strait); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)",
       "reach": "carquinez",
       "line": "channel"
     },
@@ -652,42 +701,23 @@
       "to": "roe",
       "via": [
         [
-          38.03837,
-          -122.12136
+          38.043113,
+          -122.121963
         ],
         [
-          38.04785,
-          -122.09906
-        ],
-        [
-          38.05332,
-          -122.08141
-        ],
-        [
-          38.06361,
-          -122.06197
-        ],
-        [
-          38.0658,
-          -122.05341
-        ],
-        [
-          38.06613,
-          -122.04344
+          38.062528,
+          -122.03011
         ]
       ],
       "via_source": "USACE NCF centerline",
       "reach": "portchicago",
-      "line": "channel"
+      "line": "channel",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "roe",
       "to": "middle",
       "via": [
-        [
-          38.06195,
-          -122.02192
-        ],
         [
           38.05988,
           -122.00106
@@ -851,64 +881,48 @@
       "to": "sevenmile",
       "via": [
         [
-          38.0557,
+          38.06772,
           -121.6813
         ],
         [
-          38.0784,
-          -121.6813
+          38.09262,
+          -121.67666
         ],
         [
-          38.0918,
-          -121.6786
+          38.0949,
+          -121.6605
         ],
         [
-          38.0971,
-          -121.666
+          38.08946,
+          -121.63547
         ],
         [
-          38.0899,
-          -121.648
-        ],
-        [
-          38.0926,
-          -121.6354
-        ],
-        [
-          38.1007,
-          -121.6264
+          38.10163,
+          -121.62142
         ]
       ],
       "via_source": "drawn",
-      "via_note": "drawn from the NOAA chart along the San Joaquin DWSC around Bradford Island"
+      "via_note": "drawn from the NOAA chart along the San Joaquin DWSC around Bradford Island; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "sevenmile",
       "to": "prisoners",
       "via": [
         [
-          38.1025,
-          -121.594
+          38.09478,
+          -121.57735
         ],
         [
-          38.0989,
-          -121.5796
+          38.07304,
+          -121.56593
         ],
         [
-          38.089,
-          -121.5742
-        ],
-        [
-          38.0746,
-          -121.5724
-        ],
-        [
-          38.0638,
-          -121.5652
+          38.06606,
+          -121.55823
         ]
       ],
       "via_source": "drawn",
-      "via_note": "drawn from the NOAA chart: east past Webb Tract, south along Andrus Island"
+      "via_note": "drawn from the NOAA chart: east past Webb Tract, south along Andrus Island; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "prisoners",
@@ -993,48 +1007,38 @@
       "to": "berkeley",
       "via": [
         [
-          37.86526,
-          -122.31847
-        ],
-        [
           37.86272,
           -122.31977
         ],
         [
-          37.85769,
-          -122.33427
+          37.848038,
+          -122.361078
         ]
       ],
       "note": "spur: draft joins the chain at Berkeley flats",
-      "via_source": "USACE NCF centerline"
+      "via_source": "USACE NCF centerline",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "richmond_marina",
       "to": "southampton",
       "via": [
         [
-          37.91132,
-          -122.3629
+          37.909238,
+          -122.353667
         ],
         [
-          37.90572,
-          -122.36138
+          37.903128,
+          -122.367029
         ],
         [
-          37.90338,
-          -122.36214
-        ],
-        [
-          37.9031,
-          -122.36647
-        ],
-        [
-          37.90699,
-          -122.39872
+          37.90475,
+          -122.39889
         ]
       ],
       "note": "spur: draft joins the chain at Southampton Shoal; check the Richmond channel",
-      "via_source": "USACE NCF centerline"
+      "via_source": "USACE NCF centerline",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "estuary",
@@ -1066,9 +1070,14 @@
     {
       "from": "southbeach",
       "to": "bbw",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "both ends attach to the same centerline point"
+      "via": [
+        [
+          37.79584,
+          -122.38103
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "both ends attach to the same centerline point; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "bbw",
@@ -1080,9 +1089,18 @@
     {
       "from": "treasure",
       "to": "ti_north",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "no centerline within 1.2 nm of Treasure Island, north"
+      "via": [
+        [
+          37.819204,
+          -122.353312
+        ],
+        [
+          37.831163,
+          -122.365923
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "no centerline within 1.2 nm of Treasure Island, north; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "ti_north",
@@ -1164,16 +1182,30 @@
     {
       "from": "raccoon_w",
       "to": "raccoon_e",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
+      "via": [
+        [
+          37.87346,
+          -122.42805
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "raccoon_e",
       "to": "ayala",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "channel path 2.6 nm is a long detour"
+      "via": [
+        [
+          37.87324,
+          -122.42805
+        ],
+        [
+          37.87166,
+          -122.43432
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "channel path 2.6 nm is a long detour; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "raccoon_e",
@@ -1185,9 +1217,18 @@
     {
       "from": "alcatraz_s",
       "to": "raccoon_e",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "no centerline within 1.2 nm of Alcatraz, south"
+      "via": [
+        [
+          37.82666,
+          -122.4195
+        ],
+        [
+          37.86244,
+          -122.41722
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "no centerline within 1.2 nm of Alcatraz, south; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "davis",
@@ -1246,53 +1287,65 @@
     {
       "from": "carquinez",
       "to": "benicia_marina",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
+      "via": [
+        [
+          38.06066,
+          -122.22713
+        ],
+        [
+          38.05211,
+          -122.18837
+        ],
+        [
+          38.04131,
+          -122.15759
+        ],
+        [
+          38.04176,
+          -122.15673
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "benicia_marina",
       "to": "benicia_bridge",
       "via": [
         [
-          38.03175,
-          -122.13658
-        ],
-        [
-          38.03837,
-          -122.12136
+          38.03196,
+          -122.13609
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "USACE NCF centerline",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "carquinez",
       "to": "martinez",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
+      "via": [
+        [
+          38.06066,
+          -122.22713
+        ],
+        [
+          38.05076,
+          -122.1821
+        ],
+        [
+          38.03196,
+          -122.14532
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "martinez",
       "to": "benicia_bridge",
-      "via": [
-        [
-          38.03175,
-          -122.13658
-        ],
-        [
-          38.03837,
-          -122.12136
-        ]
-      ],
-      "via_source": "USACE NCF centerline"
-    },
-    {
-      "from": "simmons",
-      "to": "sac_mouth",
       "via": [],
-      "via_source": "straight",
-      "via_note": "straight: check against the chart (Suisun Bay to Collinsville)"
+      "via_source": "USACE NCF centerline",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "sac_mouth",
@@ -1366,9 +1419,22 @@
     {
       "from": "sevenmile",
       "to": "owl_harbor",
-      "via": [],
+      "via": [
+        [
+          38.10724,
+          -121.61409
+        ],
+        [
+          38.11241,
+          -121.61523
+        ],
+        [
+          38.11354,
+          -121.61694
+        ]
+      ],
       "via_source": "drawn",
-      "via_note": "up Seven Mile Slough; check"
+      "via_note": "up Seven Mile Slough; check; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "sanpablo",
@@ -1555,176 +1621,12 @@
       "line": "shore",
       "via": [
         [
-          37.96717,
-          -122.43954
-        ],
-        [
-          37.96777,
-          -122.4311
-        ],
-        [
-          37.96839,
-          -122.4227
-        ],
-        [
-          37.97062,
-          -122.41736
-        ],
-        [
-          37.97411,
-          -122.4144
-        ],
-        [
-          37.97759,
-          -122.41145
-        ],
-        [
-          37.98097,
-          -122.40859
-        ],
-        [
-          37.98435,
-          -122.40573
-        ],
-        [
-          37.98773,
-          -122.40287
-        ],
-        [
-          37.99094,
-          -122.40014
-        ],
-        [
-          37.99395,
-          -122.39718
-        ],
-        [
-          37.99696,
-          -122.39422
-        ],
-        [
-          37.99977,
-          -122.39152
-        ],
-        [
-          38.00221,
-          -122.38853
-        ],
-        [
-          38.00468,
-          -122.38536
-        ],
-        [
-          38.00718,
-          -122.38221
-        ],
-        [
-          38.00918,
-          -122.37856
-        ],
-        [
-          38.01112,
-          -122.37452
-        ],
-        [
-          38.01309,
-          -122.37043
-        ],
-        [
-          38.01507,
-          -122.36635
-        ],
-        [
-          38.01723,
-          -122.36193
-        ],
-        [
-          38.01944,
-          -122.35741
-        ],
-        [
-          38.02166,
-          -122.35289
-        ],
-        [
-          38.02388,
-          -122.34837
-        ],
-        [
-          38.0261,
-          -122.34384
-        ],
-        [
-          38.02832,
-          -122.33932
-        ],
-        [
-          38.03049,
-          -122.3349
-        ],
-        [
-          38.03239,
-          -122.33108
-        ],
-        [
-          38.03431,
-          -122.32728
-        ],
-        [
-          38.03625,
-          -122.3235
-        ],
-        [
-          38.038,
-          -122.31963
-        ],
-        [
-          38.03868,
-          -122.3152
-        ],
-        [
-          38.03938,
-          -122.31078
-        ],
-        [
-          38.04012,
-          -122.30636
-        ],
-        [
-          38.04091,
-          -122.3018
-        ],
-        [
-          38.04175,
-          -122.29699
-        ],
-        [
-          38.04249,
-          -122.2931
-        ],
-        [
-          38.04329,
-          -122.28926
-        ],
-        [
-          38.04418,
-          -122.28545
-        ],
-        [
-          38.04658,
-          -122.28085
-        ],
-        [
-          38.05033,
-          -122.27595
-        ],
-        [
-          38.05409,
-          -122.27049
+          38.015888,
+          -122.366207
         ]
       ],
       "via_source": "offset",
-      "via_note": "generated: channel line offset 0.9 nm to the right; check against the chart"
+      "via_note": "generated: channel line offset 0.9 nm to the right; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "carquinez",
@@ -1733,84 +1635,32 @@
       "line": "smallboat",
       "via": [
         [
-          38.06054,
-          -122.2216
+          38.060541,
+          -122.226584
         ],
         [
-          38.06055,
-          -122.21607
+          38.04671,
+          -122.16329
         ],
         [
-          38.06054,
-          -122.21054
+          38.04446,
+          -122.16557
         ],
         [
-          38.06002,
-          -122.2051
+          38.044013,
+          -122.165568
         ],
         [
-          38.05902,
-          -122.19975
+          38.041763,
+          -122.157302
         ],
         [
-          38.05798,
-          -122.1944
-        ],
-        [
-          38.05694,
-          -122.18905
-        ],
-        [
-          38.05543,
-          -122.18393
-        ],
-        [
-          38.0535,
-          -122.17901
-        ],
-        [
-          38.05156,
-          -122.1741
-        ],
-        [
-          38.04963,
-          -122.16923
-        ],
-        [
-          38.04775,
-          -122.16448
-        ],
-        [
-          38.04588,
-          -122.15977
-        ],
-        [
-          38.04403,
-          -122.15513
-        ],
-        [
-          38.04267,
-          -122.15042
-        ],
-        [
-          38.04201,
-          -122.14541
-        ],
-        [
-          38.04097,
-          -122.14029
-        ],
-        [
-          38.04054,
-          -122.13525
-        ],
-        [
-          38.04103,
-          -122.13016
+          38.03951,
+          -122.13735
         ]
       ],
       "via_source": "offset",
-      "via_note": "generated: channel line offset 0.15 nm to the left; check against the chart"
+      "via_note": "generated: channel line offset 0.15 nm to the left; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "carquinez",
@@ -1819,84 +1669,24 @@
       "line": "shore",
       "via": [
         [
-          38.05962,
-          -122.22185
+          38.06054,
+          -122.226582
         ],
         [
-          38.05761,
-          -122.21688
+          38.051248,
+          -122.184438
         ],
         [
-          38.05564,
-          -122.21191
+          38.044013,
+          -122.165282
         ],
         [
-          38.05434,
-          -122.20681
-        ],
-        [
-          38.05339,
-          -122.2017
-        ],
-        [
-          38.05241,
-          -122.19659
-        ],
-        [
-          38.05143,
-          -122.19148
-        ],
-        [
-          38.04999,
-          -122.18659
-        ],
-        [
-          38.04812,
-          -122.18188
-        ],
-        [
-          38.04625,
-          -122.17716
-        ],
-        [
-          38.04436,
-          -122.1724
-        ],
-        [
-          38.04242,
-          -122.16747
-        ],
-        [
-          38.04046,
-          -122.16249
-        ],
-        [
-          38.03848,
-          -122.15741
-        ],
-        [
-          38.03696,
-          -122.15197
-        ],
-        [
-          38.03621,
-          -122.14621
-        ],
-        [
-          38.03595,
-          -122.14061
-        ],
-        [
-          38.03753,
-          -122.13517
-        ],
-        [
-          38.04009,
-          -122.13005
+          38.037092,
+          -122.140808
         ]
       ],
       "via_source": "offset",
-      "via_note": "generated: channel line offset 0.2 nm to the right; check against the chart"
+      "via_note": "generated: channel line offset 0.2 nm to the right; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "benicia_bridge",
@@ -1905,170 +1695,339 @@
       "line": "smallboat",
       "via": [
         [
-          38.03948,
-          -122.12194
+          38.038613,
+          -122.122247
         ],
         [
-          38.04257,
-          -122.11806
+          38.03837,
+          -122.12136
         ],
         [
-          38.04619,
-          -122.11407
+          38.04785,
+          -122.09906
         ],
         [
-          38.04889,
-          -122.10975
+          38.0536,
+          -122.0817
         ],
         [
-          38.05064,
-          -122.10583
-        ],
-        [
-          38.05255,
-          -122.10118
-        ],
-        [
-          38.05406,
-          -122.09631
-        ],
-        [
-          38.05556,
-          -122.09143
-        ],
-        [
-          38.05707,
-          -122.08655
-        ],
-        [
-          38.05902,
-          -122.08196
-        ],
-        [
-          38.06138,
-          -122.07751
-        ],
-        [
-          38.06376,
-          -122.07297
-        ],
-        [
-          38.06619,
-          -122.06832
-        ],
-        [
-          38.0685,
-          -122.06338
-        ],
-        [
-          38.06994,
-          -122.05772
-        ],
-        [
-          38.07083,
-          -122.05192
-        ],
-        [
-          38.07028,
-          -122.04612
-        ],
-        [
-          38.06817,
-          -122.04044
-        ],
-        [
-          38.06561,
-          -122.03516
+          38.06,
+          -122.052
         ]
       ],
-      "via_source": "offset",
-      "via_note": "generated: channel line offset 0.3 nm to the left; check against the chart"
+      "via_source": "drawn",
+      "via_note": "channel to buoy G \"9\", then straight to G \"17\" with one bend at 38.0600 N 122.0520 W to stay north of the Seal Islands shallows (ENC depth areas: 3–5 m on this line); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
-      "from": "benicia_bridge",
-      "to": "roe",
-      "reach": "portchicago",
-      "line": "shore",
+      "from": "pittsburg",
+      "to": "chain_s",
+      "via_source": "straight"
+    },
+    {
+      "from": "chain_s",
+      "to": "sac_mouth",
+      "via_source": "straight"
+    },
+    {
+      "from": "sac_mouth",
+      "to": "mz_east",
+      "via_source": "routed",
       "via": [
         [
-          38.04076,
-          -122.12232
+          38.071452,
+          -121.85349
         ],
         [
-          38.0466,
-          -122.11954
+          38.07124,
+          -121.86945
         ],
         [
-          38.05295,
-          -122.11668
+          38.072391,
+          -121.875515
         ],
         [
-          38.05683,
-          -122.11298
+          38.073485,
+          -121.879
         ],
         [
-          38.0582,
-          -122.11031
-        ],
-        [
-          38.06006,
-          -122.10576
-        ],
-        [
-          38.06153,
-          -122.101
-        ],
-        [
-          38.06299,
-          -122.09624
-        ],
-        [
-          38.06444,
-          -122.09148
-        ],
-        [
-          38.06636,
-          -122.08698
-        ],
-        [
-          38.06874,
-          -122.08245
-        ],
-        [
-          38.07121,
-          -122.07771
-        ],
-        [
-          38.07378,
-          -122.07267
-        ],
-        [
-          38.07633,
-          -122.067
-        ],
-        [
-          38.07802,
-          -122.06033
-        ],
-        [
-          38.07907,
-          -122.05347
-        ],
-        [
-          38.07732,
-          -122.04686
-        ],
-        [
-          38.07236,
-          -122.04048
-        ],
-        [
-          38.06692,
-          -122.03506
+          38.075693,
+          -121.882213
         ]
       ],
-      "via_source": "offset",
-      "via_note": "generated: channel line offset 0.8 nm to the left; check against the chart"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "mz_east",
+      "to": "mz_mid",
+      "via_source": "routed",
+      "via": [
+        [
+          38.07889,
+          -121.88513
+        ],
+        [
+          38.08159,
+          -121.88513
+        ],
+        [
+          38.083838,
+          -121.883417
+        ],
+        [
+          38.08586,
+          -121.88256
+        ],
+        [
+          38.08811,
+          -121.88285
+        ],
+        [
+          38.093963,
+          -121.887122
+        ],
+        [
+          38.095974,
+          -121.892394
+        ],
+        [
+          38.096888,
+          -121.895672
+        ],
+        [
+          38.09734,
+          -121.89596
+        ],
+        [
+          38.09891,
+          -121.89567
+        ],
+        [
+          38.104088,
+          -121.889688
+        ],
+        [
+          38.10566,
+          -121.88912
+        ],
+        [
+          38.1075,
+          -121.8894
+        ],
+        [
+          38.109038,
+          -121.8904
+        ],
+        [
+          38.11615,
+          -121.8904
+        ],
+        [
+          38.12006,
+          -121.88826
+        ],
+        [
+          38.12434,
+          -121.88883
+        ],
+        [
+          38.12608,
+          -121.89097
+        ],
+        [
+          38.12659,
+          -121.89225
+        ],
+        [
+          38.12659,
+          -121.89567
+        ],
+        [
+          38.123311,
+          -121.899858
+        ],
+        [
+          38.12005,
+          -121.90278
+        ],
+        [
+          38.119529,
+          -121.904364
+        ],
+        [
+          38.119276,
+          -121.905646
+        ],
+        [
+          38.119244,
+          -121.909258
+        ],
+        [
+          38.1197,
+          -121.91083
+        ],
+        [
+          38.120513,
+          -121.912487
+        ],
+        [
+          38.12297,
+          -121.91405
+        ],
+        [
+          38.125013,
+          -121.914768
+        ],
+        [
+          38.127242,
+          -121.91534
+        ],
+        [
+          38.13199,
+          -121.91534
+        ],
+        [
+          38.13761,
+          -121.91135
+        ],
+        [
+          38.14023,
+          -121.90897
+        ],
+        [
+          38.14425,
+          -121.90921
+        ],
+        [
+          38.14639,
+          -121.90992
+        ],
+        [
+          38.151409,
+          -121.918194
+        ],
+        [
+          38.161972,
+          -121.93006
+        ],
+        [
+          38.16748,
+          -121.934643
+        ],
+        [
+          38.16776,
+          -121.93842
+        ],
+        [
+          38.16776,
+          -121.94298
+        ],
+        [
+          38.169684,
+          -121.945649
+        ],
+        [
+          38.17429,
+          -121.9484
+        ],
+        [
+          38.17537,
+          -121.95022
+        ],
+        [
+          38.174874,
+          -121.952697
+        ],
+        [
+          38.174559,
+          -121.953577
+        ],
+        [
+          38.17181,
+          -121.95991
+        ],
+        [
+          38.172245,
+          -121.961081
+        ]
+      ],
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "mz_mid",
+      "to": "mz_west",
+      "via_source": "routed",
+      "via": [
+        [
+          38.18734,
+          -121.9769
+        ],
+        [
+          38.18599,
+          -121.98288
+        ],
+        [
+          38.18396,
+          -121.98687
+        ],
+        [
+          38.18261,
+          -121.99257
+        ]
+      ],
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "mz_west",
+      "to": "grizzly",
+      "via_source": "routed",
+      "via": [
+        [
+          38.17001,
+          -122.02307
+        ],
+        [
+          38.17136,
+          -122.03618
+        ],
+        [
+          38.16596,
+          -122.04302
+        ],
+        [
+          38.14166,
+          -122.06097
+        ],
+        [
+          38.13469,
+          -122.05926
+        ]
+      ],
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "grizzly",
+      "to": "roe",
+      "via_source": "routed",
+      "via": [
+        [
+          38.09374,
+          -122.04131
+        ],
+        [
+          38.08406,
+          -122.0376
+        ],
+        [
+          38.07088,
+          -122.02039
+        ]
+      ],
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "berkeley",
+      "to": "southampton",
+      "via_source": "straight"
     }
   ],
   "reaches": {
@@ -2115,14 +2074,7 @@
       "default": "channel",
       "options": {
         "smallboat": {
-          "label": "Small-boat line, north of the ship channel",
-          "side": "left",
-          "offset_nm": 0.3
-        },
-        "shore": {
-          "label": "North shallows (Suisun Bay flats)",
-          "side": "left",
-          "offset_nm": 0.8
+          "label": "Shallow cut-off: straight from G \"9\" to G \"17\" across the bend, north of the Seal Islands shallows"
         }
       }
     }

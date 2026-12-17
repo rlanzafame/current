@@ -93,6 +93,14 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
   - The max-candidates warning can be dismissed by clicking it. The in-plot full-moon symbol is removed; the per-day phase icons remain.
 - Feedback noted: the current mockup shows little variation between days. That is partly the synthetic tide. Revisit once real NOAA predictions are in.
 
+- **Round 5 (2026-12-17):**
+  - **Every app file carries metadata** that the user edits in the app when saving: name, description and notes for now, tags later. One envelope for all kinds (route, wind, later trip and vessel), with a save-status badge on each page. See [FILES.md](FILES.md).
+  - **Library files ship with the app** in `data/` (`routes.json`, `winds.json`) and are read-only. Saving one makes your own copy. Your own files are kept in the browser, and can be downloaded and opened again.
+  - **Mobile pages default to the simple version** of a big table, with a toggle for the full one. The first case is the wind page's segment table: on a phone it shows only the segment data.
+  - **Wind in the planner:** when the wind page is wired in, it becomes another tab, **"Detailed wind"**.
+  - **Planner map:** it stays as it is for now. `planner-v2.html?map=noaa` is a trial that draws the NOAA shoreline outline instead, for comparison.
+  - **Next round:** one more round of revisions for the route map and wind pages, then a quick review, then wiring both into the planner.
+
 ## Trip library (community)
 - The main developer occasionally commits trip files into a **library** in the repo. Users on desktop *and* mobile can search and use it, read-only on mobile.
 - It can become community-contributed: users submit their own files by **pull request**. That needs a documented file schema plus automatic validation (CI) of submissions.

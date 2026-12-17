@@ -84,10 +84,23 @@ export function shortestPath(net, from, to, prefs) {
   return {nodes, edges, length: dist[to]};
 }
 
+// Shortest path through a list of nodes in order (start, via…, end), joined into one path. Lets a route be a
+// round trip (start = end) or follow a chosen way, e.g. through Montezuma Slough. Returns null if a leg fails.
+export function pathVia(net, nodes, prefs) {
+  const out = {nodes: [nodes[0]], edges: [], length: 0};
+  for (let i = 1; i < nodes.length; i++) {
+    if (nodes[i] === nodes[i - 1]) continue;
+    const sp = shortestPath(net, nodes[i - 1], nodes[i], prefs); if (!sp) return null;
+    out.nodes.push(...sp.nodes.slice(1)); out.edges.push(...sp.edges); out.length += sp.length;
+  }
+  return out;
+}
+const legNodes = (net, placeA, placeB, via = []) => [net.places[placeA].node, ...via, net.places[placeB].node];
+
 // Route points in the shape the model's routePath() gives: {name, d, lat, lon, sta, conf, w}, d measured
-// along the lines. (Synthetic-tide fields are left out: they belong to the mockup only.)
-export function routeFromNetwork(net, placeA, placeB, prefs) {
-  const a = net.places[placeA].node, b = net.places[placeB].node, sp = shortestPath(net, a, b, prefs);
+// along the lines. (Synthetic-tide fields are left out: they belong to the mockup only.) via: node ids to pass.
+export function routeFromNetwork(net, placeA, placeB, prefs, via) {
+  const sp = pathVia(net, legNodes(net, placeA, placeB, via), prefs);
   if (!sp) return null;
   const out = []; let d = 0;
   sp.nodes.forEach((id, i) => {
@@ -98,8 +111,8 @@ export function routeFromNetwork(net, placeA, placeB, prefs) {
 }
 
 // Full polyline of a route ([lat, lon] points, oriented from A to B) and the reaches it passes through.
-export function routeLine(net, placeA, placeB, prefs) {
-  const a = net.places[placeA].node, b = net.places[placeB].node, sp = shortestPath(net, a, b, prefs);
+export function routeLine(net, placeA, placeB, prefs, via) {
+  const sp = pathVia(net, legNodes(net, placeA, placeB, via), prefs);
   if (!sp) return null;
   let line = [];
   sp.edges.forEach((e, i) => { let seg = edgeLine(net, e); if (e.from !== sp.nodes[i]) seg = seg.slice().reverse(); line = line.concat(i ? seg.slice(1) : seg); });

@@ -8,6 +8,31 @@ const raw = JSON.parse(readFileSync(new URL('../data/network.draft.json', import
 const lib = JSON.parse(readFileSync(new URL('../data/places.json', import.meta.url), 'utf8'));
 const {net, warn} = n.attachPlaces(raw, lib);
 
+test('no route line crosses the NOAA shoreline, a pier or a breakwater (data/shoreline.json)', () => {
+  const shore = JSON.parse(readFileSync(new URL('../data/shoreline.json', import.meta.url), 'utf8'));
+  // index shoreline segments ([lon, lat]) in 0.01° bins
+  const bins = new Map(), key = (i, j) => i + ',' + j;
+  for (const f of shore.features) for (const l of f.geometry.coordinates) for (let k = 1; k < l.length; k++) {
+    const a = l[k - 1], b = l[k];
+    for (let i = Math.floor(Math.min(a[0], b[0]) * 100); i <= Math.floor(Math.max(a[0], b[0]) * 100); i++)
+      for (let j = Math.floor(Math.min(a[1], b[1]) * 100); j <= Math.floor(Math.max(a[1], b[1]) * 100); j++) {
+        if (!bins.has(key(i, j))) bins.set(key(i, j), []); bins.get(key(i, j)).push([a, b]);
+      }
+  }
+  const cross = (p, q, r, s) => { const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); return o(p, q, r) * o(p, q, s) < 0 && o(r, s, p) * o(r, s, q) < 0; };
+  const bad = [];
+  for (const e of raw.edges) {
+    const L = n.edgeLine(raw, e).map(([la, lo]) => [lo, la]);
+    for (let k = 1; k < L.length; k++) {
+      const a = L[k - 1], b = L[k], seen = new Set();
+      for (let i = Math.floor(Math.min(a[0], b[0]) * 100); i <= Math.floor(Math.max(a[0], b[0]) * 100); i++)
+        for (let j = Math.floor(Math.min(a[1], b[1]) * 100); j <= Math.floor(Math.max(a[1], b[1]) * 100); j++)
+          for (const sg of bins.get(key(i, j)) || []) if (!seen.has(sg) && (seen.add(sg), cross(a, b, sg[0], sg[1]))) bad.push(`${e.from}>${e.to}${e.line ? '/' + e.line : ''} near ${a[1].toFixed(4)}, ${a[0].toFixed(4)}`);
+    }
+  }
+  assert.deepEqual([...new Set(bad)], []);
+});
+
 test('haversine: one minute of latitude is one nautical mile', () => {
   assert.ok(Math.abs(n.haversineNm([37.5, -122], [37.5 + 1 / 60, -122]) - 1) < 0.002);
 });
@@ -51,6 +76,46 @@ test('reach options change the line but not the end points', () => {
   assert.deepEqual(ch.line[0], sb.line[0]); assert.deepEqual(ch.line.at(-1), sb.line.at(-1));
   assert.notEqual(ch.length.toFixed(3), sb.length.toFixed(3));
   assert.equal(n.reachChoice(net, {pinole: 'nonsense'}).pinole, 'channel');
+});
+
+test('library routes: every via node exists and the round trip through Montezuma Slough closes', () => {
+  const routes = JSON.parse(readFileSync(new URL('../data/routes.json', import.meta.url), 'utf8'));
+  assert.equal(routes.format, 'bay-delta-routes');
+  for (const [id, r] of Object.entries(routes.routes)) {
+    for (const v of r.via) assert.ok(raw.nodes[v], `${id}: unknown via node ${v}`);
+    const L = n.routeLine(net, r.from, r.to, r.reaches, r.via);
+    assert.ok(L && L.length > 0, id);
+    assert.ok(Math.abs(n.lineLength(L.line) - L.length) < 1e-6);
+  }
+  const m = n.routeLine(net, 'pittsburg', 'pittsburg', {}, routes.routes.pittsburg_montezuma.via);
+  assert.deepEqual(m.line[0], m.line.at(-1));
+  assert.ok(m.length > 25 && m.length < 45, `loop length ${m.length.toFixed(1)} nm`);
+  const pts = n.routeFromNetwork(net, 'pittsburg', 'pittsburg', {}, routes.routes.pittsburg_montezuma.via);
+  assert.ok(pts.every((p, i) => !i || p.d > pts[i - 1].d));
+});
+
+test('the Port Chicago cut-off passes north of the Seal Islands shallows', () => {
+  const e = raw.edges.find(x => x.reach === 'portchicago' && x.line === 'smallboat');
+  const L = n.edgeLine(raw, e);
+  // at 122.05 W the cut-off line must be north of 38.059 N (the 0–1 m shallows reach about 38.058 N there)
+  for (let i = 1; i < L.length; i++) {
+    const [a, b] = [L[i - 1], L[i]];
+    if ((a[1] - -122.05) * (b[1] - -122.05) <= 0) { const lat = a[0] + (b[0] - a[0]) * (-122.05 - a[1]) / (b[1] - a[1]); assert.ok(lat > 38.059, `crosses 122.05 W at ${lat}`); }
+  }
+});
+
+test('routes into the Berkeley Marina from the south go round the end of the Berkeley Pier', () => {
+  // ENC: the pier (outer part in ruins) runs south-west from shore to about 37.8484 N 122.3587 W, by
+  // Berkeley Marina Channel Light 2 (Fl R 4s). Coming from Alameda, the route must cross 37.8484 N west of that.
+  for (const from of ['alameda', 'southbeach']) {
+    const r = n.routeLine(net, from, 'berkeley');
+    let crossed = false;
+    for (let i = 1; i < r.line.length; i++) {
+      const [a, b] = [r.line[i - 1], r.line[i]];
+      if ((a[0] - 37.8484) * (b[0] - 37.8484) <= 0 && a[0] !== b[0]) { const lon = a[1] + (b[1] - a[1]) * (37.8484 - a[0]) / (b[0] - a[0]); assert.ok(lon < -122.3587, `${from}: crosses 37.8484 N at ${lon}`); crossed = true; }
+    }
+    assert.ok(crossed, from);
+  }
 });
 
 test('route line length equals the sum of its segments', () => {

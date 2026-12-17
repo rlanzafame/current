@@ -74,18 +74,33 @@ Claude can do steps 1–6 from a list of names, as it did for the 13 places in r
 | Script | Does |
 |---|---|
 | `scripts/snap-network.mjs` | Fills `via` from USACE channel centerlines for edges that are not drawn or offset. Prints a length table. |
-| `scripts/route-options.mjs` | Regenerates the `offset` option lines for every reach. |
+| `scripts/route-options.mjs` | Regenerates the `offset` option lines for every reach that has an `offset_nm`. |
+| `scripts/fetch-enc.mjs <cache>` | Downloads the NOAA ENC layers (land, coastline, shoreline constructions, aids, lights) into a cache folder outside the repo. |
+| `scripts/build-shoreline.mjs <cache>` | Writes `data/shoreline.json` and `data/shoreline-coarse.json`. |
+| `scripts/check-land.mjs <cache> [--fix [--only a>b,…]]` | Lists nodes on land and lines that touch land, on a ~25 m grid where piers, breakwaters and submerged ruins count as land. `--fix` routes each dry stretch round through the water, and keeps drawn bends. |
+
+**Order after changing lines:** `route-options` → `check-land --fix` → `npm test`.
+
+The test `no route line crosses the NOAA shoreline…` checks every line against `data/shoreline.json` exactly. It catches small features below the grid size, such as slough banks and pilings. Fix those by hand in the map editor.
+
+## Route library (`data/routes.json`)
+
+Named routes that are not just the shortest way between two places. Each one lists `from`, `via` (network node ids, passed in order) and `to`, with a description and notes the map shows as warnings. The first one is the Pittsburg round trip through Montezuma Slough. Pick one from "Library route" on the map, or link to `map.html?libroute=<id>`.
 
 ## Route files (user views)
 
+All app files share one envelope with name, description and notes: see [FILES.md](FILES.md). A route file:
+
 ```jsonc
-{"format": "bay-delta-route", "version": 1, "saved": "2026-12-17T…",
- "from": "alameda", "to": "benicia",
+{"format": "bay-delta-route", "version": 1,
+ "meta": {"name": "Alameda to Benicia, small-boat line", "description": "", "notes": "", "created": "…", "modified": "…"},
+ "from": "alameda", "to": "benicia", "via": [], "library_route": null,
  "reaches": {"pinole": "smallboat", "carquinez": "channel", "portchicago": "channel"},
  "places_shown": ["ayala", "fortbaker"],
  "view": {"center": [37.98, -122.05], "zoom": 10, "base": "NOAA chart", "overlays": ["Route network", "Places"]}}
 ```
 
-- Saved and opened from the map page; the last view is also kept in the browser.
+- **Saving and opening:** use Save, Save as… and Details… on the map page. Files are kept in this browser; Download and Open… move them in and out. The last view is also kept in the browser.
+- **Older files:** round 4 files have no `meta`. They open with a generated name.
 - If a file names a place that the library no longer has, the page says so and drops it.
-- Wind-by-segment settings will be stored in the same file once that tool joins the planner.
+- Wind-by-segment settings are their own file kind (`bay-delta-wind`, see [FILES.md](FILES.md)). How a trip combines a route file and a wind file is decided when both join the planner.
