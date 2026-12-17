@@ -80,6 +80,16 @@ export function buildLand(dir) {
   return {land, cover: H};
 }
 
+// cells whose charted depth area has a least depth (DRVAL1) of at least minM metres below chart datum:
+// harbour-scale depth areas (layer 227) inside harbour cover, approach (232) elsewhere
+export function buildDeep(dir, minM, cover) {
+  const DH = new Uint8Array(NX * NY), DA = new Uint8Array(NX * NY), out = new Uint8Array(NX * NY);
+  for (const f of load(dir, 'harbour_227')) if (f.properties.DRVAL1 >= minM) for (const p of polys(f.geometry)) fill(DH, p);
+  for (const f of load(dir, 'approach_232')) if (f.properties.DRVAL1 >= minM) for (const p of polys(f.geometry)) fill(DA, p);
+  for (let i = 0; i < out.length; i++) out[i] = cover[i] ? DH[i] : DA[i];
+  return out;
+}
+
 // cells covered by any chart (harbour or approach scale); outside them the land grid has no data, not water
 export function buildCharted(dir) {
   const C = new Uint8Array(NX * NY);

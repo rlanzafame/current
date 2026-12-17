@@ -267,7 +267,13 @@ function drawRoute() {
   gRoute.clearLayers(); $('reaches').innerHTML = '';
   const R = routeLib.routes[state.libRoute];
   $('libroute').value = R ? state.libRoute : '';
-  $('route-notes').innerHTML = R ? `${escH(R.description)}${R.notes ? `<div class="warn" style="margin-top:4px">⚠ ${escH(R.notes)}</div>` : ''}${R.checked === false ? '<div><i>Route not yet checked on the water.</i></div>' : ''}` : '';
+  const lim = R?.limits ? [R.limits.air_draft_ft != null && `mast height (air draft) under ${R.limits.air_draft_ft} ft`, R.limits.shallowest_band_ft && `water as shallow as ${R.limits.shallowest_band_ft[0]}–${R.limits.shallowest_band_ft[1]} ft at MLLW`].filter(Boolean) : [];
+  const link = s => escH(s).replace(/(https?:\/\/[^\s]+)/g, u => `<a href="${u}" target="_blank" rel="noopener">source</a>`);
+  $('route-notes').innerHTML = R ? `${escH(R.description)}` +
+    (lim.length ? `<div class="warn" style="margin-top:4px"><b>Limits:</b> ${lim.join('; ')}.</div>` : '') +
+    (R.notes ? `<div class="warn" style="margin-top:4px">⚠ ${escH(R.notes)}</div>` : '') +
+    (R.sources?.length ? `<details style="margin-top:4px"><summary>Sources</summary><ul style="margin:4px 0;padding-left:18px">${R.sources.map(s => `<li>${link(s)}</li>`).join('')}</ul></details>` : '') +
+    (R.checked === false ? '<div><i>Route not yet checked on the water.</i></div>' : '') : '';
   if (!net.places[state.from] || !net.places[state.to] || (state.from === state.to && !state.via.length)) { $('len').textContent = '–'; $('len-note').textContent = 'pick two different places'; return; }
   const r = routeLine(net, state.from, state.to, state.prefs, state.via);
   if (!r) { $('len').textContent = '–'; $('len-note').textContent = 'no connection'; return; }

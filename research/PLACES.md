@@ -79,7 +79,13 @@ Claude can do steps 1–6 from a list of names, as it did for the 13 places in r
 | `scripts/build-shoreline.mjs <cache>` | Writes `data/shoreline.json` and `data/shoreline-coarse.json`. |
 | `scripts/check-land.mjs <cache> [--fix [--only a>b,…]]` | Lists nodes on land and lines that touch land, on a ~25 m grid where piers, breakwaters and submerged ruins count as land. `--fix` routes each dry stretch round through the water, and keeps drawn bends. |
 
-**Order after changing lines:** `route-options` → `check-land --fix` → `npm test`.
+| `scripts/deepen.mjs <cache> --min-ft 6 --only a>b,…` | Redraws chosen lines through water charted at least that deep (ENC depth areas), where such water connects their ends. Use `--min-ft 0` to keep out of drying areas only. Needs `harbour/227` and `approach/232` fetched. |
+| `scripts/route-facts.mjs <cache> [route-id]` | For each library route: bridges crossed with their charted vertical clearance, and the route length in each charted depth band. Needs the bridge layers `harbour/87 harbour/141 approach/91 approach/146` and the depth layers. |
+| `scripts/audit-nodes.mjs <cache> [--apply]` | Checks every node against the chart (in water, distance to shore, nearest named aid, charted area, landmark) and writes [NODE_AUDIT.md](NODE_AUDIT.md). `--apply` marks clear cases checked. |
+
+**Order after changing lines:** `route-options` → `check-land --fix` → (`deepen` for shallow routes) → `check-land --fix` → `npm test`. Then step through the changed lines in `mockups/review-lines.html`.
+
+**Library route fields beyond from/via/to:** `limits` ({`air_draft_ft`, `shallowest_band_ft`}) and `sources` (strings, URLs allowed). The map shows both.
 
 The test `no route line crosses the NOAA shoreline…` checks every line against `data/shoreline.json` exactly. It catches small features below the grid size, such as slough banks and pilings. Fix those by hand in the map editor.
 
