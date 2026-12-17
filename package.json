@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test",
     "build": "node scripts/build-mockup.mjs",
-    "check": "node scripts/build-mockup.mjs --check"
+    "check": "node scripts/build-mockup.mjs --check",
+    "smoke": "node scripts/smoke.mjs"
   }
 }
