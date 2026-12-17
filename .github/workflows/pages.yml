@@ -9,6 +9,7 @@ on:
   push:
     branches-ignore: [gh-pages]
   delete:
+  workflow_dispatch:   # "Run workflow" button in the Actions tab: republish the chosen branch
 
 permissions:
   contents: write
@@ -22,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        if: github.event_name == 'push'
+        if: github.event_name != 'delete'
         uses: actions/checkout@v4
         with:
           path: src
@@ -36,7 +37,7 @@ jobs:
           fi
 
       - name: Update site
-        if: github.event_name == 'push' || github.event.ref_type == 'branch'
+        if: github.event_name != 'delete' || github.event.ref_type == 'branch'
         env:
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
