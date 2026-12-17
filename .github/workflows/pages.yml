@@ -55,7 +55,8 @@ jobs:
           mkdir -p site/preview
           esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
           row() {  # $1 link, $2 name, $3 build file
-            d=$(sed -n 1p "$3" 2>/dev/null); s=$(sed -n 2p "$3" 2>/dev/null | esc)
+            # a missing build file (main before its next build, older previews) must not stop the step
+            d=$(sed -n 1p "$3" 2>/dev/null || true); s=$( (sed -n 2p "$3" 2>/dev/null || true) | esc)
             echo "<tr><td><a href=\"$1\">$2</a></td><td>${d:-?}</td><td>${s:-}</td></tr>"
           }
           {
