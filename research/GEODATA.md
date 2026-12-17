@@ -373,7 +373,7 @@ Notes:
 - **harbour/85 (shoreline construction lines) returns empty GeoJSON pages.** The fetch falls back to `returnIdsOnly`, then `f=json` in batches of 200 object ids.
 - **Submerged ruins count as barriers.** That includes the outer Berkeley Pier, which is drawn as an area with WATLEV 3.
 - **Closed rings (pier areas, small islands) collapsed to points** before a simplifier fix on 2026-12-17. Rebuild if an older file is around.
-- **The coarse outline shows straight edges where chart coverage ends.** Examples are the east Delta and the north edge of San Pablo Bay. Clip or hand-edit these if the outline is adopted for the planner.
+- **Straight lines in the coarse outline are mostly real.** Delta canals, levees and tract edges are straight; for example, Grant Line Canal runs between Union Island and El Pescadero. Edges facing uncharted cells, and edges lying exactly on the harbour/approach chart border, are left out.
 
 ## Open questions
 

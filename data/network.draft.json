@@ -544,7 +544,7 @@
         ]
       ],
       "via_source": "USACE NCF centerline",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); 3 segment(s) still touch land at the ends: check; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "brooklyn",
@@ -564,7 +564,7 @@
         ]
       ],
       "via_source": "USACE NCF centerline",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); extra point south of a small point of shore at Brooklyn Basin; kept off land with scripts/check-land.mjs (NOAA ENC land areas); 5 segment(s) still touch land at the ends: check; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); extra point south of a small point of shore at Brooklyn Basin"
     },
     {
       "from": "estuary",
@@ -692,7 +692,7 @@
         ]
       ],
       "via_source": "drawn",
-      "via_note": "mid-strait line drawn from the NOAA chart (no federal channel in the strait); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)",
+      "via_note": "mid-strait line drawn from the NOAA chart (no federal channel in the strait); kept off land with scripts/check-land.mjs (NOAA ENC land areas)",
       "reach": "carquinez",
       "line": "channel"
     },
@@ -712,7 +712,7 @@
       "via_source": "USACE NCF centerline",
       "reach": "portchicago",
       "line": "channel",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "roe",
@@ -1038,7 +1038,7 @@
       ],
       "note": "spur: draft joins the chain at Southampton Shoal; check the Richmond channel",
       "via_source": "USACE NCF centerline",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "estuary",
@@ -1100,7 +1100,7 @@
         ]
       ],
       "via_source": "routed",
-      "via_note": "no centerline within 1.2 nm of Treasure Island, north; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "no centerline within 1.2 nm of Treasure Island, north; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "ti_north",
@@ -1205,7 +1205,7 @@
         ]
       ],
       "via_source": "routed",
-      "via_note": "channel path 2.6 nm is a long detour; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "channel path 2.6 nm is a long detour; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "raccoon_e",
@@ -1626,7 +1626,7 @@
         ]
       ],
       "via_source": "offset",
-      "via_note": "generated: channel line offset 0.9 nm to the right; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "generated: channel line offset 0.9 nm to the right; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "carquinez",
@@ -1660,7 +1660,7 @@
         ]
       ],
       "via_source": "offset",
-      "via_note": "generated: channel line offset 0.15 nm to the left; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "generated: channel line offset 0.15 nm to the left; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "carquinez",
@@ -1686,7 +1686,7 @@
         ]
       ],
       "via_source": "offset",
-      "via_note": "generated: channel line offset 0.2 nm to the right; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "generated: channel line offset 0.2 nm to the right; check against the chart; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "benicia_bridge",
@@ -1754,7 +1754,7 @@
           -121.882213
         ]
       ],
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "mz_east",
@@ -1950,7 +1950,7 @@
           -121.961081
         ]
       ],
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "mz_mid",

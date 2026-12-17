@@ -14,6 +14,13 @@ const NET = new URL('../data/network.draft.json', import.meta.url), net = JSON.p
 const {land} = buildLand(dir), clr = clearance(land);
 const at = p => { const x = cx(p[1]), y = cy(p[0]); return clr[y * NX + x]; };
 const r5 = x => Math.round(x * 1e6) / 1e6;   // 0.1 m: coarser rounding can nudge a point onto land in narrow water
+// add this script's note once; drop its old warnings (the latest run decides whether one still applies)
+function noteWith(old, add, warn) {
+  const parts = (old || '').split('; ').map(s => s.trim()).filter(s => s && !/still touch land at the ends/.test(s));
+  if (!parts.includes(add)) parts.push(add);
+  if (warn) parts.push(warn);
+  return [...new Set(parts)].join('; ');
+}
 
 for (const [id, n] of Object.entries(net.nodes)) if (!at([n.lat, n.lon])) console.log(`node ${id} (${n.name}) is on land or a structure in the raster (may be a marina basin edge)`);
 
@@ -49,7 +56,7 @@ for (const e of net.edges) {
   const left = simp.slice(1).map((p, k) => segClear(clr, simp[k], p)).filter(c => c === 0).length;
   e.via = via;
   if (e.via_source === 'straight') e.via_source = 'routed';
-  e.via_note = `${e.via_note ? e.via_note + '; ' : ''}kept off land with scripts/check-land.mjs (NOAA ENC land areas)${left ? `; ${left} segment(s) still touch land at the ends: check` : ''}`;
+  e.via_note = noteWith(e.via_note, 'kept off land with scripts/check-land.mjs (NOAA ENC land areas)', left ? `${left} segment(s) still touch land at the ends: check` : '');
   fixed++;
   console.log(`   fixed: ${via.length} line points${left ? `, ${left} segment(s) still touching land (end points in a basin?)` : ''}`);
 }

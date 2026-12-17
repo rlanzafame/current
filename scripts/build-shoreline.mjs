@@ -7,7 +7,7 @@
 // overwrites them, so record hand edits in research/GEODATA.md.
 //   node scripts/build-shoreline.mjs <enc-cache-dir>
 import {readFileSync, writeFileSync} from 'node:fs';
-import {buildLand, submerged, NX, NY, cx, cy, lonOf, latOf} from './lib/land.mjs';
+import {buildLand, buildCharted, submerged, NX, NY, cx, cy, lonOf, latOf} from './lib/land.mjs';
 
 const dir = process.argv[2];
 if (!dir) { console.error('usage: node scripts/build-shoreline.mjs <enc-cache-dir>'); process.exit(1); }
@@ -89,15 +89,19 @@ const full = make(5, 0, 0, 'Shoreline and piers/breakwaters for the route map an
 
 // Coarse drawing: the outline of the ~25 m land grid (land areas, coastline, seawalls, docks and piers together),
 // so every shore is one closed line even where the chart splits it into coastline and constructions.
-function outline(land, tol, minM) {
+// An edge facing a cell that no chart covers is the edge of the data, not a shore, and is left out. So is an
+// edge exactly on the border between harbour- and approach-scale charts: there the two disagree about land.
+function outline(land, charted, cover, tol, minM) {
   const DLO = lonOf(1) - lonOf(0), DLA = latOf(0) - latOf(1), lon0 = lonOf(0) - DLO / 2, lat0 = latOf(0) + DLA / 2;
-  const L = (x, y) => x < 0 || y < 0 || x >= NX || y >= NY ? null : land[y * NX + x] ? 1 : 0;
+  const L = (x, y) => x < 0 || y < 0 || x >= NX || y >= NY || !charted[y * NX + x] ? null : land[y * NX + x] ? 1 : 0;
   const adj = new Map(), id = (i, j) => j * (NX + 1) + i;
   const link = (a, b) => { for (const [p, q] of [[a, b], [b, a]]) { if (!adj.has(p)) adj.set(p, []); adj.get(p).push(q); } };
   for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
     const a = L(x, y), r = L(x + 1, y), d = L(x, y + 1);
-    if (r != null && a !== r) link(id(x + 1, y), id(x + 1, y + 1));
-    if (d != null && a !== d) link(id(x, y + 1), id(x + 1, y + 1));
+    if (a == null) continue;
+    const i = y * NX + x;
+    if (r != null && a !== r && cover[i] === cover[i + 1]) link(id(x + 1, y), id(x + 1, y + 1));
+    if (d != null && a !== d && cover[i] === cover[i + NX]) link(id(x, y + 1), id(x + 1, y + 1));
   }
   const used = new Set(), ek = (a, b) => a < b ? a + ':' + b : b + ':' + a, out = [];
   const pt = k => [lon0 + (k % (NX + 1)) * DLO, lat0 - Math.floor(k / (NX + 1)) * DLA];
@@ -115,7 +119,7 @@ function outline(land, tol, minM) {
   return out;
 }
 const {land} = buildLand(dir);
-const coarseLines = outline(land, 40, 600);
+const coarseLines = outline(land, buildCharted(dir), cover, 40, 600);
 const coarse = {type: 'FeatureCollection', name: 'shoreline',
   meta: {about: 'Simplified shoreline for line drawings and route thumbnails: the outline of the land grid used by the land check (about 25 m cells), simplified to about 40 m. Not for navigation.',
     source: full.meta.source, built: full.meta.built, detail_m: 40},

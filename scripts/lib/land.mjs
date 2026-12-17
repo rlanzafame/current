@@ -80,6 +80,13 @@ export function buildLand(dir) {
   return {land, cover: H};
 }
 
+// cells covered by any chart (harbour or approach scale); outside them the land grid has no data, not water
+export function buildCharted(dir) {
+  const C = new Uint8Array(NX * NY);
+  for (const name of ['coverage_4', 'coverage_3']) for (const f of load(dir, name)) for (const p of polys(f.geometry)) fill(C, p);
+  return C;
+}
+
 // distance to land in cells (two-pass chamfer 3-4, divided by 3)
 export function clearance(land) {
   const d = new Float32Array(NX * NY);
