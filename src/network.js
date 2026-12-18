@@ -18,6 +18,14 @@ export function edgeLine(net, e) {
 }
 export const lineLength = pts => pts.reduce((s, p, i) => i ? s + haversineNm(pts[i - 1], p) : 0, 0);
 
+// Stops are nodes a trip starts or ends at (marinas, clubs, anchorages, towns, places added on the map): a route
+// never passes through one. Every other node (waypoints, gates) lies on the shared lines.
+export const STOP_KINDS = ['marina', 'club', 'anchorage', 'town', 'place'];
+export const isStop = n => !!n && STOP_KINDS.includes(n.kind);
+// An access line leads from a stop to the shared network (marina entrance to the channel); drawn apart from
+// the shared lines on the maps.
+export const isAccess = (net, e) => isStop(net.nodes[e.from]) || isStop(net.nodes[e.to]);
+
 // Copy the place library into the network (net.places = {id: {...place, node}}). Places without a node of their
 // own are skipped with a warning in the returned list.
 export function attachPlaces(net, lib) {
@@ -78,16 +86,30 @@ export function shortestPath(net, from, to, prefs) {
     if (u === null) return null;
     if (u === to) break;
     done.add(u);
+    if (u !== from && isStop(net.nodes[u])) continue;   // no passing through a marina, club or anchorage
     for (const [v, L, e] of adj[u] || []) if (!(v in dist) || dist[u] + L < dist[v]) { dist[v] = dist[u] + L; prev[v] = [u, e]; }
   }
   const nodes = [to], edges = []; while (nodes[0] !== from) { const [u, e] = prev[nodes[0]]; edges.unshift(e); nodes.unshift(u); }
   return {nodes, edges, length: dist[to]};
 }
 
+// Shortest path through a list of nodes in order (start, via…, end), joined into one path. Lets a route be a
+// round trip (start = end) or follow a chosen way, e.g. through Montezuma Slough. Returns null if a leg fails.
+export function pathVia(net, nodes, prefs) {
+  const out = {nodes: [nodes[0]], edges: [], length: 0};
+  for (let i = 1; i < nodes.length; i++) {
+    if (nodes[i] === nodes[i - 1]) continue;
+    const sp = shortestPath(net, nodes[i - 1], nodes[i], prefs); if (!sp) return null;
+    out.nodes.push(...sp.nodes.slice(1)); out.edges.push(...sp.edges); out.length += sp.length;
+  }
+  return out;
+}
+const legNodes = (net, placeA, placeB, via = []) => [net.places[placeA].node, ...via, net.places[placeB].node];
+
 // Route points in the shape the model's routePath() gives: {name, d, lat, lon, sta, conf, w}, d measured
-// along the lines. (Synthetic-tide fields are left out: they belong to the mockup only.)
-export function routeFromNetwork(net, placeA, placeB, prefs) {
-  const a = net.places[placeA].node, b = net.places[placeB].node, sp = shortestPath(net, a, b, prefs);
+// along the lines. (Synthetic-tide fields are left out: they belong to the mockup only.) via: node ids to pass.
+export function routeFromNetwork(net, placeA, placeB, prefs, via) {
+  const sp = pathVia(net, legNodes(net, placeA, placeB, via), prefs);
   if (!sp) return null;
   const out = []; let d = 0;
   sp.nodes.forEach((id, i) => {
@@ -98,8 +120,8 @@ export function routeFromNetwork(net, placeA, placeB, prefs) {
 }
 
 // Full polyline of a route ([lat, lon] points, oriented from A to B) and the reaches it passes through.
-export function routeLine(net, placeA, placeB, prefs) {
-  const a = net.places[placeA].node, b = net.places[placeB].node, sp = shortestPath(net, a, b, prefs);
+export function routeLine(net, placeA, placeB, prefs, via) {
+  const sp = pathVia(net, legNodes(net, placeA, placeB, via), prefs);
   if (!sp) return null;
   let line = [];
   sp.edges.forEach((e, i) => { let seg = edgeLine(net, e); if (e.from !== sp.nodes[i]) seg = seg.slice().reverse(); line = line.concat(i ? seg.slice(1) : seg); });

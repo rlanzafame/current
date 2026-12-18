@@ -24,7 +24,8 @@
         -122.3879
       ],
       "source": "OSM (club building)",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 79 m off the shore, 402 m from its landmark"
     },
     "stfyc": {
       "name": "St. Francis Yacht Club",
@@ -47,7 +48,8 @@
       "region": "Golden Gate",
       "node": "gg_center",
       "default": true,
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Golden Gate\""
     },
     "bonita": {
       "name": "Mid-channel between Pt Bonita and Lands End",
@@ -70,7 +72,8 @@
         -122.4764
       ],
       "source": "OSM (Horseshoe Bay)",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Horseshoe Bay\""
     },
     "sausalito": {
       "name": "Sausalito",
@@ -84,7 +87,8 @@
         -122.4811
       ],
       "source": "OSM (Sausalito Yacht Harbor)",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 115 m off the shore, 409 m from its landmark"
     },
     "sfyc": {
       "name": "San Francisco Yacht Club, Belvedere",
@@ -112,7 +116,8 @@
         -122.4366
       ],
       "source": "OSM",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Ayala Cove\""
     },
     "berkeley": {
       "name": "Berkeley Marina",
@@ -124,13 +129,14 @@
       "checked": true
     },
     "richmond": {
-      "name": "Richmond (Marina Bay)",
-      "short": "Richmond",
+      "name": "Richmond Yacht Club, Point Richmond",
+      "short": "Richmond YC",
       "kind": "marina",
       "region": "East Bay",
       "node": "richmond_marina",
       "default": true,
-      "checked": true
+      "checked": false,
+      "check_note": "review 2026-12-17: changed from Marina Bay to the Richmond Yacht Club (Brickyard Cove); position from the chart, not yet checked"
     },
     "vallejo": {
       "name": "Vallejo Yacht Club",
@@ -144,7 +150,8 @@
         -122.2695
       ],
       "source": "OSM (Vallejo Municipal Marina; club is next to it)",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Mare Island Strait\""
     },
     "benicia": {
       "name": "Benicia Marina",
@@ -158,7 +165,8 @@
         -122.1563
       ],
       "source": "OSM",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 66 m off the shore, 312 m from its landmark"
     },
     "martinez": {
       "name": "Martinez Marina",
@@ -172,7 +180,8 @@
         -122.137
       ],
       "source": "OSM",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 64 m off the shore, 400 m from its landmark"
     },
     "pittsburg": {
       "name": "Pittsburg",
@@ -204,7 +213,8 @@
         -121.6913
       ],
       "source": "OSM (town); point is mid-river off the waterfront",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 256 m off the shore, 465 m from its landmark"
     },
     "owlharbor": {
       "name": "Owl Harbor",
@@ -218,7 +228,8 @@
         -121.6193
       ],
       "source": "OSM (marina)",
-      "checked": false
+      "checked": true,
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 56 m off the shore, 379 m from its landmark"
     },
     "stockton": {
       "name": "Stockton Sailing Club",

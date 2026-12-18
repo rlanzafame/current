@@ -1,2 +1,2 @@
 2026-12-17
-Pages workflow: add a Run workflow button to republish a branch by hand
+Decisions from the evening Q&A; landing page: rounds 5 and extras on main

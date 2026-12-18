@@ -93,6 +93,37 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
   - The max-candidates warning can be dismissed by clicking it. The in-plot full-moon symbol is removed; the per-day phase icons remain.
 - Feedback noted: the current mockup shows little variation between days. That is partly the synthetic tide. Revisit once real NOAA predictions are in.
 
+- **Round 5 (2026-12-17):**
+  - **Every app file carries metadata** that the user edits in the app when saving: name, description and notes for now, tags later. One envelope for all kinds (route, wind, later trip and vessel), with a save-status badge on each page. See [FILES.md](FILES.md).
+  - **Library files ship with the app** in `data/` (`routes.json`, `winds.json`) and are read-only. Saving one makes your own copy. Your own files are kept in the browser, and can be downloaded and opened again.
+  - **Mobile pages default to the simple version** of a big table, with a toggle for the full one. The first case is the wind page's segment table: on a phone it shows only the segment data.
+  - **Wind in the planner:** when the wind page is wired in, it becomes another tab, **"Detailed wind"**.
+  - **Planner map:** it stays as it is for now. `planner-v2.html?map=noaa` is a trial that draws the NOAA shoreline outline instead, for comparison.
+  - **Next round:** one more round of revisions for the route map and wind pages, then a quick review, then wiring both into the planner.
+- **Line review (2026-12-17):**
+  - **Stops and shared lines.** Marinas, clubs, anchorages and towns are *stops*: a trip starts or ends there, and no route passes through one. Every other node lies on the shared lines. The line from a stop to the shared lines is an **access line**, drawn as purple dots on the maps (`isStop` and `isAccess` in `src/network.js`).
+  - **Current stations are references, not waypoints.** A node keeps its station for the current, but it sits on the line the boat sails. Waypoints that sat off the line (Middle Point, Simmons, Sherman, Davis, Mare Island Strait and others), with routes running out to them and back, were moved onto the line (`scripts/fix-spurs.mjs`; a test keeps it so). Pittsburg, Antioch and Fort Baker got a junction on the line and an access line.
+  - **Channel lines follow the middle** of the channel: between the shores, or with `--deep-ft 12` the middle of the water charted 12 ft or deeper, roughly the white part of the chart (`scripts/center.mjs`).
+  - **Montezuma Slough** branches southwest of Chain Island and uses the channel west of it. Rio Vista lines keep to the Collinsville shore. The loop leaves the slough heading south along the edge of Grizzly Bay to Suisun Slough Light 9, instead of crossing the bay.
+  - **Richmond** starts off the Richmond Yacht Club (Brickyard Cove) instead of Marina Bay.
+  - **Still to do from the review:** alternate lines Southampton → Pt San Pablo (inside: near the piers and inside East Brother; outside: outside Red Rock in the deepest channel); a deep-water option through Carquinez Strait and staying outside the rocks off Benicia (needs the ENC rock layer); the Benicia Marina access line from inside the basin.
+  - **Montezuma loop:** the bridge limit stays a note: the route's limits and notes on the map say sailboats with masts over 21 ft cannot go this way. No special handling in the app.
+  - **Depth as the guide for line options (design rule for later):** a reach's lines are bounded by depth. One bound is the deepest water (the middle of the deepest charted water). The other is a shallow line about 5–10 ft deep at MLLW, the low-water datum. Other options sit between them. Tools: `center.mjs --deep-ft` for the deep bound, `deepen.mjs --min-ft` for the shallow one. Every line should carry its depth profile (see the next point).
+  - **Depth along every line is feasible** from the ENC depth areas, which give a band per area (e.g. 6–12 ft at MLLW), not soundings. `route-facts.mjs` already samples library routes every ~50 m. The next step is a profile per network line in a data file, so the map, the review page and the planner can show the shallowest stretch and a depth profile for any route. Later, adding predicted tide height gives the depth at the time of passage.
+  - **Answers of 2026-12-17 (evening):**
+    - Merge round 5 and its extras to main.
+    - Build the per-line depth profiles now, on their own.
+    - Do all three leftover line jobs: the Southampton–San Pablo inside/outside pair, the Carquinez deep-water option staying outside the Benicia rocks, and the Benicia Marina access line.
+    - Claude checks the 38 "look" waypoints against the chart and lists only the doubtful ones.
+    - The default line where a stretch has options stays the ship channel (deepest water).
+    - Add a direct line between Benicia and Martinez.
+    - No new places for now.
+    - "Copy to another route" stays on hold.
+    - A trip is stored as one JSON with a section per part.
+    - Monte Carlo uses a fixed seed (common random numbers).
+    - **Deferred:** the next round's focus (to be answered shortly); the planner map (current vs NOAA outline); the Richmond Yacht Club position; the Monte Carlo questions on spread meaning, departure slip, default outputs, heatmap, speed variation and arrive-by probability.
+  - **Line editing tool, when it becomes one:** review a whole area at once, with each line switched on or off and every option of a reach visible together. Show summary facts (length, depth profile along the line from the ENC depth areas). Drag points to move them, and add or remove points on a line. Comments and edits still apply to one line at a time. Not now: other parts of the app come first.
+
 ## Trip library (community)
 - The main developer occasionally commits trip files into a **library** in the repo. Users on desktop *and* mobile can search and use it, read-only on mobile.
 - It can become community-contributed: users submit their own files by **pull request**. That needs a documented file schema plus automatic validation (CI) of submissions.

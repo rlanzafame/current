@@ -49,7 +49,7 @@ for (const [id, r] of Object.entries(net.reaches || {})) {
     line = line.concat(i > 1 ? seg.slice(1) : seg);
   });
   for (const [opt, o] of Object.entries(r.options || {})) {
-    if (keepDrawn.has(id + '/' + opt)) continue;
+    if (keepDrawn.has(id + '/' + opt) || !(o.offset_nm > 0)) continue;   // drawn lines and options without an offset are kept as they are
     const off = smoothOffset(line, o.offset_nm, o.side);
     net.edges.push({from: r.from, to: r.to, reach: id, line: opt, via: off, via_source: 'offset', via_note: `generated: channel line offset ${o.offset_nm} nm to the ${o.side}; check against the chart`});
     console.log(`reach ${id}: ${opt} (${off.length} points)`);

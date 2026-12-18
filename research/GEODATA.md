@@ -349,6 +349,32 @@ Still open: the BlueTopo tile-scheme GPKG (a build-time download, not run), the 
 
 ---
 
+## In use: ENC shoreline and land check (round 5, 2026-12-17)
+
+`scripts/fetch-enc.mjs` downloads these ENC Direct layers into a cache outside the repo:
+
+| Content | Harbour (`enc_harbour`) | Approach (`enc_approach`) |
+|---|---|---|
+| Land_Area | 233 | 238 |
+| Coastline | 84 | 88 |
+| Shoreline_Construction, line | 85 | 89 |
+| Shoreline_Construction, area | 138 | 143 |
+| Coverage | `enc_coverage` 4 | `enc_coverage` 3 |
+
+It also fetches aids and lights (harbour 1, 6, 11) and land regions (234), used to place nodes. Harbour scale is used where harbour coverage exists, approach scale elsewhere.
+
+`scripts/build-shoreline.mjs` writes two files:
+- `data/shoreline.json`: coast, structures, and submerged structures (WATLEV 3), at 5 m detail;
+- `data/shoreline-coarse.json`: the outline of the ~25 m land grid, at 40 m detail.
+
+`scripts/check-land.mjs` uses the same grid.
+
+Notes:
+- **harbour/85 (shoreline construction lines) returns empty GeoJSON pages.** The fetch falls back to `returnIdsOnly`, then `f=json` in batches of 200 object ids.
+- **Submerged ruins count as barriers.** That includes the outer Berkeley Pier, which is drawn as an area with WATLEV 3.
+- **Closed rings (pier areas, small islands) collapsed to points** before a simplifier fix on 2026-12-17. Rebuild if an older file is around.
+- **Straight lines in the coarse outline are mostly real.** Delta canals, levees and tract edges are straight; for example, Grant Line Canal runs between Union Island and El Pescadero. Edges facing uncharted cells, and edges lying exactly on the harbour/approach chart border, are left out.
+
 ## Open questions
 
 1. CORS headers for `encdirect.noaa.gov`, `services7.arcgis.com`, `hydro.nationalmap.gov`, `gis.water.ca.gov`, `gis.ngdc.noaa.gov`, `gis.charttools.noaa.gov` (all unverified).

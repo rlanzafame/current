@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review route lines</title>
+<link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
+<style>
+  :root { --ink: #1d2733; --mute: #5b6775; --line: #d6dbe1; --bg: #f6f7f9; --accent: #c2185b; --ok: #1b7f4b; --bad: #b42318; --warn: #b45f06; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  body { display: grid; grid-template-columns: 380px 1fr; height: 100vh; }
+  #panel { display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--line); min-height: 0; }
+  #top { padding: 12px 14px 8px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 17px; margin: 0 0 2px; }
+  .note { font-size: 12.5px; color: var(--mute); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+  button, select, textarea { font: inherit; padding: 4px 9px; border: 1px solid var(--line); background: #fff; border-radius: 5px; color: var(--ink); }
+  button { cursor: pointer; }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.ok.on { background: var(--ok); border-color: var(--ok); }
+  button.bad.on { background: var(--bad); border-color: var(--bad); }
+  kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; background: #fff; }
+  #cur { padding: 10px 14px; border-bottom: 1px solid var(--line); background: #fff; }
+  #cur h2 { font-size: 15px; margin: 0 0 4px; }
+  #cur textarea { width: 100%; margin-top: 6px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 12.5px; }
+  .facts b { font-weight: 500; color: var(--mute); }
+  #list { overflow-y: auto; flex: 1; min-height: 0; }
+  .it { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; padding: 5px 14px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+  .it:hover { background: #eef1f5; }
+  .it.cur { background: #fde7f0; }
+  .it .st { font-weight: 700; }
+  .it .st.ok { color: var(--ok); } .it .st.bad { color: var(--bad); }
+  .near { font-variant-numeric: tabular-nums; color: var(--mute); }
+  .near.close { color: var(--warn); font-weight: 600; }
+  #map { height: 100vh; }
+  .save-status { font-size: 12px; color: var(--mute); }
+  .save-status.saved { color: var(--ok); } .save-status.dirty, .save-status.new-dirty { color: var(--warn); }
+  dialog.meta-dialog { border: 1px solid var(--line); border-radius: 10px; width: min(440px, 92vw); }
+  dialog.meta-dialog label { display: block; margin: 6px 0; color: var(--mute); font-size: 12.5px; }
+  dialog.meta-dialog input, dialog.meta-dialog textarea { width: 100%; }
+  dialog.meta-dialog button.pri { background: var(--ink); color: #fff; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 50vh 1fr; } #map { height: 50vh; order: -1; } }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div id="top">
+    <h1>Review route lines</h1>
+    <div class="note">Every line in the route network, one at a time on the chart. Mark each one OK or Needs work, with a note. <a href="../index.html">All pages</a> · <a href="map.html">Route map</a></div>
+    <div class="row"><label class="note">Order <select id="order"><option value="net">Network order</option><option value="near">Closest to shore first</option><option value="len">Longest first</option></select></label>
+      <label class="note"><input type="checkbox" id="todo"> Only not yet reviewed</label></div>
+    <div class="row"><span id="count" class="note"></span><span id="save-status" class="save-status"></span></div>
+    <div class="row"><button id="dl">Download review</button><button id="details">Details…</button><button id="clear">Start over</button></div>
+    <div class="note"><kbd>←</kbd> <kbd>→</kbd> or <kbd>J</kbd> <kbd>K</kbd> previous / next · <kbd>1</kbd> OK · <kbd>2</kbd> Needs work · <kbd>N</kbd> note · <kbd>B</kbd> switch chart / shoreline</div>
+  </div>
+  <div id="cur"></div>
+  <div id="list"></div>
+</div>
+<div id="map"></div>
+<script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
+<script type="module">
+import {attachPlaces, edgeLine, lineLength, LINES, routeLine, isAccess} from '../src/network.js';
+import {shoreIndex, closestShore} from '../src/shorecheck.js';
+import {newMeta, touch, download, metaDialog, SaveStatus, slug} from '../src/appfile.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const [raw, lib, routes, shore] = await Promise.all(['network.draft.json', 'places.json', 'routes.json', 'shoreline.json'].map(f => fetch('../data/' + f).then(r => r.json())));
+const net = attachPlaces(raw, lib).net, idx = shoreIndex(shore);
+const name = id => net.nodes[id]?.name || id;
+
+// ---------- items: every edge, then every library route ----------
+const items = raw.edges.map((e, i) => {
+  const line = edgeLine(net, e), near = closestShore(idx, line);
+  const R = e.reach && raw.reaches[e.reach];
+  return {id: `${e.from}>${e.to}${e.line ? '/' + e.line : ''}`, i, kind: 'edge', e, line, len: lineLength(line), near,
+    title: `${name(e.from)} → ${name(e.to)}`,
+    sub: R ? `${R.name}: ${e.line === 'channel' || !e.line ? LINES.channel : R.options?.[e.line]?.label || LINES[e.line]}` : isAccess(net, e) ? 'access line: one stop to the shared lines' : 'shared line'};
+});
+for (const [id, R] of Object.entries(routes.routes)) {
+  const r = routeLine(net, R.from, R.to, R.reaches || {}, R.via);
+  if (r) items.push({id: 'route:' + id, i: items.length, kind: 'route', R, line: r.line, len: r.length, near: closestShore(idx, r.line), title: R.name, sub: 'library route'});
+}
+
+// ---------- review state: a file like every other app file (src/appfile.js), kept in this browser ----------
+const KEY = 'bay-delta-review-lines-v1';
+const saveStatus = new SaveStatus($('save-status'));
+let review = JSON.parse(localStorage.getItem(KEY) || 'null') ||
+  {format: 'bay-delta-review', version: 1, meta: newMeta('Line review ' + new Date().toISOString().slice(0, 10)), network_version: raw.version, items: {}};
+if (Object.keys(review.items).length) saveStatus.saved(review.meta.name);
+function store() { review.meta = touch(review.meta); localStorage.setItem(KEY, JSON.stringify(review)); saveStatus.saved(review.meta.name); }
+const st = it => review.items[it.id]?.status || '';
+
+// ---------- map ----------
+const map = L.map('map', {zoomSnap: 0.25});
+const bases = {
+  'NOAA chart': L.tileLayer.wms('https://gis.charttools.noaa.gov/arcgis/rest/services/MCS/NOAAChartDisplay/MapServer/exts/MaritimeChartService/WMSServer', {
+    layers: '0,1,2,3,4,5,6,7,8,9,10,11,12', format: 'image/png', transparent: true, version: '1.3.0', maxZoom: 18, attribution: 'NOAA Office of Coast Survey'}),
+  'Shoreline only': L.layerGroup()
+};
+const shoreLayer = L.geoJSON(shore, {renderer: L.canvas({padding: 0.3}), interactive: false, style: f => ({
+  coast: {color: '#3b3f46', weight: 1}, structure: {color: '#3b3f46', weight: 2}, submerged: {color: '#3b3f46', weight: 1, dashArray: '3 3'}}[f.properties.kind])});
+const overlays = {'NOAA shoreline lines': shoreLayer};
+bases['NOAA chart'].addTo(map); shoreLayer.addTo(map);
+L.control.layers(bases, overlays).addTo(map);
+L.control.scale({imperial: true, metric: true}).addTo(map);
+const gAll = L.layerGroup().addTo(map), gCur = L.layerGroup().addTo(map);
+// every line, styled as on the route map: shared lines blue, reach options green / orange, access lines dotted purple
+const STYLE = {channel: {color: '#1f4e99'}, smallboat: {color: '#1b7f4b', dashArray: '8 6'}, shore: {color: '#b45f06', dashArray: '2 6'}, access: {color: '#6a4fa3', dashArray: '1 6', lineCap: 'round'}};
+const styleOf = e => isAccess(net, e) ? STYLE.access : STYLE[e.line] || STYLE.channel;
+for (const it of items.filter(x => x.kind === 'edge')) L.polyline(it.line, {...styleOf(it.e), weight: 2.5, opacity: 0.55, interactive: false}).addTo(gAll);
+map.on('baselayerchange', e => map.getContainer().style.background = e.name === 'Shoreline only' ? '#f4f7fa' : '');
+
+// ---------- list and current item ----------
+let order = [], cur = 0;
+function build() {
+  order = items.slice();
+  if ($('order').value === 'near') order.sort((a, b) => a.near.m - b.near.m);
+  if ($('order').value === 'len') order.sort((a, b) => b.len - a.len);
+  if ($('todo').checked) order = order.filter(it => !st(it));
+  cur = Math.min(cur, Math.max(0, order.length - 1));
+  const done = items.filter(st).length, bad = items.filter(it => st(it) === 'bad').length;
+  $('count').textContent = `${done} of ${items.length} reviewed · ${bad} need work`;
+  $('list').innerHTML = order.map((it, k) => `<div class="it${k === cur ? ' cur' : ''}" data-k="${k}"><span class="st ${st(it)}">${st(it) === 'ok' ? '✓' : st(it) === 'bad' ? '✗' : ''}</span>` +
+    `<span>${esc(it.title)}<br><span class="note">${esc(it.sub)}</span></span><span class="near${it.near.m < 60 ? ' close' : ''}">${fmtM(it.near.m)}</span></div>`).join('');
+  $('list').querySelectorAll('.it').forEach(d => d.onclick = () => go(+d.dataset.k));
+  show();
+}
+const fmtM = m => m === Infinity ? '>2 km' : m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
+function show() {
+  const it = order[cur]; gCur.clearLayers();
+  if (!it) { $('cur').innerHTML = '<p class="note">Nothing to show: all lines reviewed. Untick "Only not yet reviewed".</p>'; return; }
+  // the other lines of the same reach, drawn strongly so the options can be compared
+  const others = it.e?.reach ? items.filter(x => x.e?.reach === it.e.reach && x !== it) : [];
+  for (const o of others) L.polyline(o.line, {...styleOf(o.e), weight: 4, opacity: 0.95, interactive: false}).bindTooltip(o.sub).addTo(gCur);
+  L.polyline(it.line, {color: '#c2185b', weight: 8, opacity: 0.35, interactive: false}).addTo(gCur);
+  L.polyline(it.line, {color: '#c2185b', weight: 2.5, interactive: false}).addTo(gCur);
+  it.line.forEach((p, k) => { if (k && k < it.line.length - 1) L.circleMarker(p, {radius: 3, color: '#c2185b', weight: 1, fillColor: '#fff', fillOpacity: 1}).addTo(gCur); });
+  for (const p of [it.line[0], it.line.at(-1)]) L.circleMarker(p, {radius: 6, color: '#1d2733', weight: 2, fillColor: '#fff', fillOpacity: 1}).addTo(gCur);
+  if (it.near.at) L.circleMarker(it.near.at, {radius: 9, color: '#b45f06', weight: 2, fill: false, dashArray: '3 3'}).bindTooltip(`closest to shore: ${fmtM(it.near.m)} (${it.near.kind})`).addTo(gCur);
+  map.fitBounds(L.latLngBounds(it.line).pad(0.15), {maxZoom: 15});
+  const r = review.items[it.id] || {}, e = it.e, nodes = e ? [e.from, e.to] : [it.R.from, ...it.R.via, it.R.to];
+  const unchecked = nodes.filter(n => net.nodes[n]?.checked === false).map(name);
+  $('cur').innerHTML = `<h2>${esc(it.title)}</h2><div class="note">${esc(it.sub)} · <code>${esc(it.id)}</code></div>
+    <div class="facts" style="margin-top:6px">
+      <b>Length</b><span>${it.len.toFixed(2)} nm, ${it.line.length - 2} bend${it.line.length === 3 ? '' : 's'}</span>
+      <b>Closest to shore</b><span>${fmtM(it.near.m)}${it.near.kind ? ' (' + it.near.kind + ')' : ''}</span>
+      ${e ? `<b>Drawn from</b><span>${esc(e.via_source || 'straight')}${e.via_note ? ' · ' + esc(e.via_note) : ''}</span>` : `<b>Notes</b><span>${esc(it.R.notes)}</span>`}
+      ${others.length ? `<b>Also shown</b><span>${others.map(o => `${esc(o.e.line === 'channel' ? 'ship channel (blue)' : o.e.line === 'smallboat' ? 'small-boat line (green dashes)' : 'near-shore line (orange dots)')}: ${o.len.toFixed(2)} nm`).join('; ')}</span>` : ''}
+      ${unchecked.length ? `<b>Not yet checked</b><span>${esc(unchecked.join(', '))}</span>` : ''}
+    </div>
+    <div class="row"><button class="ok${r.status === 'ok' ? ' on' : ''}" id="bOk">OK (1)</button><button class="bad${r.status === 'bad' ? ' on' : ''}" id="bBad">Needs work (2)</button>
+      <button id="bPrev">‹ Prev</button><button id="bNext">Next ›</button><a class="note" href="map.html?at=${it.line[0][0].toFixed(4)},${it.line[0][1].toFixed(4)},13">open in route map</a></div>
+    <textarea id="note" rows="2" placeholder="Note: what is wrong, where (N)">${esc(r.note || '')}</textarea>`;
+  $('bOk').onclick = () => mark('ok'); $('bBad').onclick = () => mark('bad');
+  $('bPrev').onclick = () => go(cur - 1); $('bNext').onclick = () => go(cur + 1);
+  $('note').oninput = () => { review.items[it.id] = {...(review.items[it.id] || {}), note: $('note').value}; store(); };
+  $('list').querySelector('.it.cur')?.scrollIntoView({block: 'nearest'});
+}
+function go(k) { if (!order.length) return; cur = Math.max(0, Math.min(order.length - 1, k)); $('list').querySelectorAll('.it').forEach((d, j) => d.classList.toggle('cur', j === cur)); show(); }
+function mark(s) {
+  const it = order[cur]; if (!it) return;
+  const was = review.items[it.id]?.status;
+  review.items[it.id] = {...(review.items[it.id] || {}), status: was === s ? '' : s, title: it.title}; store();
+  const keep = cur; build(); go($('todo').checked ? keep : keep + 1);
+}
+document.addEventListener('keydown', ev => {
+  if (ev.target.closest('textarea, input, select')) { if (ev.key === 'Escape') ev.target.blur(); return; }
+  const k = ev.key.toLowerCase();
+  if (k === 'arrowright' || k === 'j') go(cur + 1); else if (k === 'arrowleft' || k === 'k') go(cur - 1);
+  else if (k === '1') mark('ok'); else if (k === '2') mark('bad');
+  else if (k === 'n') { ev.preventDefault(); $('note')?.focus(); }
+  else if (k === 'b') { const chart = map.hasLayer(bases['NOAA chart']); map.removeLayer(chart ? bases['NOAA chart'] : bases['Shoreline only']); (chart ? bases['Shoreline only'] : bases['NOAA chart']).addTo(map); map.fire('baselayerchange', {name: chart ? 'Shoreline only' : 'NOAA chart'}); }
+  else return;
+  ev.preventDefault();
+});
+$('order').onchange = () => { cur = 0; build(); };
+$('todo').onchange = () => { cur = 0; build(); };
+$('dl').onclick = () => download(`review-${slug(review.meta.name)}.json`, {...review, items: Object.fromEntries(Object.entries(review.items).filter(([, v]) => v.status || v.note))});
+$('details').onclick = async () => { const m = await metaDialog(review.meta, {title: 'Review details', action: 'Save'}); if (m) { review.meta = m; store(); } };
+$('clear').onclick = () => { if (confirm('Clear every mark and note in this review?')) { review.items = {}; store(); build(); } };
+build();
+window.__review = {items, order: () => order};
+</script>
+</body>
+</html>
