@@ -128,6 +128,7 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
     - Carquinez: the ship channel line runs down the middle of water charted 30 ft or deeper; every Carquinez line keeps clear of charted rocks and obstructions (the ENC rock layers), including the rocks off the Benicia waterfront.
     - Benicia Marina: the stop sits inside the basin, and its lines leave through the entrance channel between the entrance lights. A direct Benicia–Martinez line was added.
     - Waypoint audit: all 38 "look" nodes are in charted water at least 6 ft deep, except Berkeley Marina (inside the marina) and the point southwest of Chain Island (6–12 ft, in the slough). One clear error was fixed: St. Francis Yacht Club was 1 km out in the bay and now sits just outside the yacht harbor entrance.
+  - **Review of the round 6 lines (Benicia, Red Rock, Carquinez, St. Francis YC):** fine for now. They will need changes, but that waits until the app is further along and it is clear the effort is worth it.
   - **Line editing tool, when it becomes one:** review a whole area at once, with each line switched on or off and every option of a reach visible together. Show summary facts (length, depth profile along the line from the ENC depth areas). Drag points to move them, and add or remove points on a line. Comments and edits still apply to one line at a time. Not now: other parts of the app come first.
 
 ## Trip library (community)
