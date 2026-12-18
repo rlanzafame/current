@@ -1,2 +1,2 @@
 2026-12-18
-Route explorer: sort by distance, still water or with current, arrows follow the order; Fastest with current tag and button; landing page
+Publishing: every run republishes the site root from main, so a cancelled main run is repaired by the next one
