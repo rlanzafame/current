@@ -248,6 +248,17 @@ export function buildModel(cfg) {
     M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
   }
   if (cfg.noaa) attachNoaa(M, cfg.noaa);
+  // Route access (round 9): the segments from the start stop to the route and from the route to the finish stop
+  // (points marked access) are motored at access.spd, with or without current, or skipped ("ignore the default");
+  // user-defined minutes are added at the start and the end. access: {spd, start: {cur, user, extra, ignore}, finish}
+  var A = cfg.access;
+  M.accA = A || null; M.a0 = 0; M.a1 = 0; M.dw0 = 0; M.dw1 = 0;
+  if (A) {
+    if (pts.length > 2 && pts[0].access) M.a0 = pts[1].d;
+    if (pts.length > 2 && pts[pts.length - 2].access) M.a1 = L - pts[pts.length - 2].d;
+    var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
+    M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
+  }
   M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
   return M;
 }
@@ -324,9 +335,13 @@ export function uAt(M, k, tu, shift) {
 export function transit(M, tu0, vm, shift, rec) {
   var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
   shift = shift || 0; vm = vm || 1;
+  t += M.dw0 || 0;   // user-defined minutes before reaching the start of the route access
   while (true) {
     var k = Math.min(M.n - 1, Math.round(s / M.ds));
-    var u = uAt(M, k, t, shift), sog = M.vk[k] * vm + u;
+    var acc = !M.accA ? null : s < M.a0 ? M.accA.start : M.a1 && s > M.L - M.a1 ? M.accA.finish : null;
+    if (acc && acc.ignore) { if (s < M.a0) { s = M.a0; continue; } break; }   // no time for this access segment
+    var u = uAt(M, k, t, shift); if (acc && !acc.cur) u = 0;
+    var sog = (acc ? M.accA.spd || 5 : M.vk[k] * vm) + u;
     if (sog < 0.2) { sog = 0.2; stall += h; }
     if (rec) tr.push([t - tu0, s, u]);
     var step = sog * h;
@@ -336,6 +351,7 @@ export function transit(M, tu0, vm, shift, rec) {
     s += step; t += h; sumU += u * h;
     if (t - tu0 > 48) break;
   }
+  t += M.dw1 || 0;   // user-defined minutes after the finish access
   var T = t - tu0;
   if (rec) tr.push([T, M.L, tr.length ? tr[tr.length - 1][2] : 0]);
   return {T: T, ben: sumU / T, minU: minU, maxU: maxU, minS: minS, minT: minT, maxS: maxS, maxT: maxT, stall: stall, tr: tr};

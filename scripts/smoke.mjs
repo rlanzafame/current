@@ -193,6 +193,15 @@ await check('planner: Depth information saves draft and preferences, and the rou
   const r = await ev(`JSON.stringify({d: __planner.S.depth, note: document.getElementById('depthNote').textContent, flag: (document.querySelector('#routeBtn .flagl') || {}).textContent || '', best: !!document.querySelector('#xq [data-x="best match"]')})`), o = JSON.parse(r);
   await ev(`__planner.S.depth = {draft: null, plan: null, unit: 'ft', pref: {}}; __planner.recompute({}); document.querySelector('#rmode button[data-v=qtd]').click()`); await sleep(300);
   return o.d.draft === 30 && o.d.pref.b0 === 'avoid' && /draft 30 ft/.test(o.note) && /draft/.test(o.flag) && o.best || r; });
+await check('planner: route access effects change the access time and reach the model', async () => {
+  await ev(`document.getElementById('accBox').open = true`);
+  const before = await ev(`JSON.stringify({a0: __planner.M.a0, note: document.getElementById('accNote').textContent})`);
+  await ev(`(() => { const c = document.querySelector('[data-end=start] input[data-f=ignore]'); c.checked = true; c.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(500);
+  await ev(`(() => { const c = document.querySelector('[data-end=finish] input[data-f=user]'); c.checked = true; c.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(300);
+  await ev(`(() => { const n = document.querySelector('[data-end=finish] input[data-f=extra]'); n.value = 25; n.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(500);
+  const r = await ev(`JSON.stringify({ign: __planner.M.accA.start.ignore, dw1: __planner.M.dw1, note: document.getElementById('accNote').textContent})`), o = JSON.parse(r), b = JSON.parse(before);
+  await ev(`__planner.S.access = undefined; __planner.S.access = JSON.parse(JSON.stringify({spd: 5, start: {cur: true, user: false, extra: 0, ignore: false}, finish: {cur: true, user: false, extra: 0, ignore: false}})); __planner.recompute({})`); await sleep(300);
+  return b.a0 > 0 && o.ign === true && Math.abs(o.dw1 - 25 / 60) < 1e-9 && o.note !== b.note && noErrors() === true || before + ' ' + r; });
 await check('planner: detailed mode with a polar sails every bend and gives finite speeds', async () => {
   await ev(`(() => { const S = __planner.S; S.rmode = 'drd'; S.src = 'polar'; S.prefs = {}; __planner.recompute({resetScale: true}); })()`); await sleep(800);
   const r = await ev(`JSON.stringify({ok: __planner.M.vk.every(v => isFinite(v) && v > 0), n: __planner.M.segInfo.length, err: ${JSON.stringify('')}})`), o = JSON.parse(r);
