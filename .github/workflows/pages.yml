@@ -1,7 +1,9 @@
 # Publishes the static site to the gh-pages branch:
 #   main            -> site root            https://<user>.github.io/current/
 #   any other branch -> /preview/<branch>/   https://<user>.github.io/current/preview/<branch>/
-# Deleting a branch removes its preview (every run also removes previews of branches that no longer exist). One-time repo setting:
+# Every run also republishes the root from main and removes previews of branches that no longer exist.
+# GitHub keeps only one queued run per concurrency group, so a run it cancels (e.g. main's, when branches
+# are deleted right after a merge) is repaired by whichever run comes next. One-time repo setting:
 #   Settings -> Pages -> Build and deployment -> Deploy from a branch -> gh-pages / (root)
 name: Publish site (main + branch previews)
 
@@ -22,8 +24,16 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        if: github.event_name != 'delete'
+      - name: Checkout main
+        id: main
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-src
+
+      - name: Checkout pushed branch
+        if: github.event_name != 'delete' && github.ref_name != 'main'
         uses: actions/checkout@v4
         with:
           path: src
@@ -37,24 +47,27 @@ jobs:
           fi
 
       - name: Update site
-        if: github.event_name != 'delete' || github.event.ref_type == 'branch'
         env:
           EVENT: ${{ github.event_name }}
+          # on a delete event github.ref is the default branch; the deleted one is in event.ref
           REF_NAME: ${{ github.event_name == 'delete' && github.event.ref || github.ref_name }}
+          MAIN_OK: ${{ steps.main.outcome == 'success' }}
           REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
-          slug=$(printf '%s' "$REF_NAME" | sed 's#[^A-Za-z0-9._-]#-#g')
-          if [ "$EVENT" = "delete" ]; then
-            rm -rf "site/preview/$slug"
-          else
-            if [ "$REF_NAME" = "main" ]; then target=site; else target="site/preview/$slug"; fi
-            mkdir -p "$target"
-            rsync -a --delete --exclude '.git' --exclude '.github' --exclude 'preview/' src/ "$target/"
+          slug() { printf '%s' "$1" | sed 's#[^A-Za-z0-9._-]#-#g'; }
+          publish() {  # $1 checkout folder, $2 target folder in the site
+            mkdir -p "$2"
+            rsync -a --delete --exclude '.git' --exclude '.github' --exclude 'preview/' "$1/" "$2/"
             # what this build is, for the preview list: date, then the last commit's subject
-            git -C src log -1 --format='%cs%n%s' > "$target/.build.txt"
+            git -C "$1" log -1 --format='%cs%n%s' > "$2/.build.txt"
+          }
+          # the root always follows main (also repairs a cancelled main run)
+          if [ "$MAIN_OK" = "true" ]; then publish main-src site; fi
+          if [ "$EVENT" != "delete" ] && [ "$REF_NAME" != "main" ]; then
+            publish src "site/preview/$(slug "$REF_NAME")"
           fi
-          # Remove every preview whose branch no longer exists. When several branches are deleted at once,
-          # GitHub cancels all but one queued run, so the per-branch delete above is not enough on its own.
+          # Remove every preview whose branch no longer exists (this is also how deleted branches go:
+          # when several are deleted at once, GitHub cancels all but one queued run).
           git ls-remote --heads "$REPO_URL" | sed 's#.*refs/heads/##; s#[^A-Za-z0-9._-]#-#g' > "$RUNNER_TEMP/branches"
           for d in site/preview/*/; do
             [ -d "$d" ] || continue
