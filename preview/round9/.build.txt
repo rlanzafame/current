@@ -1,2 +1,2 @@
 2026-12-18
-Round 9 (part 3): route access effects (motored default, current, user minutes, ignore) in the planner and model
+Round 9 (part 4): point types (classify), TERMS.md, landing page and decisions

@@ -165,3 +165,10 @@ test('via points lengthen an edge and are followed in order', () => {
   const direct = n.haversineNm([38, -122], [38, -121.9]), r = n.routeFromNetwork(tiny, 'a', 'b');
   assert.ok(r[1].d > direct);
 });
+
+test('classify: every stop has a route end on the shared lines; route ends are never stops', () => {
+  const {role, endOf} = n.classify(net);
+  for (const [id, r] of Object.entries(role)) if (r === 'stop') assert.ok(endOf[id] && endOf[id].length, `stop ${id} has no route end`);
+  for (const ends of Object.values(endOf)) for (const e of ends) assert.equal(role[e], 'route end');
+  assert.ok(Object.values(role).includes('route waypoint'));
+});
