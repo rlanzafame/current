@@ -1,2 +1,2 @@
 2026-12-18
-Round 10: time with current in the route explorer and Compare alternatives; draft check with the predicted tide (NOAA high/low at three stations)
+Smoke: explorer check finds the notes column by position from the end and checks the With current column

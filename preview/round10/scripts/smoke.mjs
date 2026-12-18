@@ -171,12 +171,12 @@ await check('planner: a line choice in the route picker changes the route', asyn
 await check('planner: the route explorer lists every combination, steps with the arrows, and Use applies it', async () => {
   await ev(`__planner.S.prefs = {}; __planner.recompute({resetScale: true})`); await sleep(500);
   await ev(`document.querySelector('#xq [data-x=longest]').click()`); await sleep(500);
-  const r = await ev(`JSON.stringify({rows: document.querySelectorAll('table.cmpt tr[data-j]').length, on: document.querySelector('table.cmpt tr.on td:nth-child(8)').textContent, info: document.querySelector('.xinfo b').textContent})`), o = JSON.parse(r);
+  const r = await ev(`JSON.stringify({rows: document.querySelectorAll('table.cmpt tr[data-j]').length, on: document.querySelector('table.cmpt tr.on td:last-child').textContent, cur: [...document.querySelectorAll('table.cmpt th')].some(t => t.textContent === 'With current'), info: document.querySelector('.xinfo b').textContent})`), o = JSON.parse(r);
   await ev(`document.querySelector('.xinfo [data-step="1"]').click()`); await sleep(400);
   const info2 = await ev(`document.querySelector('.xinfo b').textContent`);
   await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Use this route').click()`); await sleep(800);
   const applied = await ev(`JSON.stringify(__planner.S.prefs)`);
-  return o.rows >= 2 && /Longest/.test(o.on) && info2 !== o.info && applied !== '{}' && noErrors() === true || `${r} | ${info2} | ${applied} | ${noErrors()}`; });
+  return o.rows >= 2 && /Longest/.test(o.on) && o.cur && info2 !== o.info && applied !== '{}' && noErrors() === true || `${r} | ${info2} | ${applied} | ${noErrors()}`; });
 await check('planner: Compare alternatives shows one reach, with depth for that reach', async () => {
   await ev(`document.getElementById('routeBtn').click()`); await sleep(400);
   await ev(`document.querySelector('[data-cmp]').click()`); await sleep(400);
