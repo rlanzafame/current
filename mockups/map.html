@@ -151,10 +151,7 @@ const bases = {
   'Satellite (USGS)': L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16, attribution: 'USGS The National Map'}),
   'Topo (USGS)': L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {maxZoom: 16, attribution: 'USGS The National Map'}),
   'Streets (OSM)': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap contributors'}),
-  // OpenSeaMap: OSM streets with the OpenSeaMap sea marks on top, as on openseamap.org
-  'OpenSeaMap': L.layerGroup([
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap contributors'}),
-    L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png', {maxZoom: 18, attribution: 'OpenSeaMap'})]),
+  // (OpenSeaMap is Streets with the "Sea marks" overlay switched on, so it is not a base map of its own)
   // plain line drawing: our own shoreline file (data/shoreline.json, from NOAA ENC) on a blank background
   'Shoreline (NOAA ENC)': L.layerGroup()
 };
@@ -177,6 +174,13 @@ const shoreBase = bases['Shoreline (NOAA ENC)'];
 map.on('layeradd', e => { if (e.layer === shoreBase) { fillShore(shoreBase); map.getContainer().classList.add('shoreline-base'); } if (e.layer === gShore) fillShore(gShore); });
 map.on('layerremove', e => { if (e.layer === shoreBase) map.getContainer().classList.remove('shoreline-base'); });
 if (new URLSearchParams(location.search).get('base')) state.base = new URLSearchParams(location.search).get('base');
+// views saved before round 7 may name the old OpenSeaMap base map: that is Streets with sea marks on
+function legacyBase(view) {
+  if (view.base !== 'OpenSeaMap') return;
+  view.base = 'Streets (OSM)';
+  view.overlays = [...new Set([...(view.overlays || []), 'Sea marks (OpenSeaMap)'])];
+}
+legacyBase(state);
 (bases[state.base] || bases['NOAA chart']).addTo(map);
 gRoute.addTo(map);
 for (const name of state.overlays) if (overlays[name]) overlays[name].addTo(map);
@@ -374,6 +378,7 @@ function applyFile(r) {
   Object.assign(state, {from: r.from, to: r.to, via: (r.via || []).filter(v => net.nodes[v]), libRoute: routeLib.routes[r.library_route] ? r.library_route : '',
     prefs: r.reaches || {}, shown: (r.places_shown || []).filter(id => net.places[id])});
   if (r.view) {
+    legacyBase(r.view);
     if (r.view.base && bases[r.view.base]) { for (const b of Object.values(bases)) map.removeLayer(b); bases[r.view.base].addTo(map); state.base = r.view.base; }
     if (r.view.overlays) for (const [k, l] of Object.entries(overlays)) { if (r.view.overlays.includes(k)) l.addTo(map); else map.removeLayer(l); }
     if (r.view.center) map.setView(r.view.center, r.view.zoom);

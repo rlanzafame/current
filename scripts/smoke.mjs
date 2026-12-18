@@ -107,12 +107,41 @@ await check('wind: saving a wind file stores it with metadata and clears the uns
   const f = await ev(`JSON.stringify(Object.values(JSON.parse(localStorage.getItem('bay-delta-files-wind') || '{}')))`);
   const after = await ev(`document.getElementById('save-status').className`);
   return /dirty/.test(before) && /Smoke wind/.test(f) && /bay-delta-wind/.test(f) && /saved/.test(after) || `${before} → ${after}: ${f.slice(0, 120)}`; });
+await check('wind: a change shows the small Unsaved tag; saving hides it', async () => {
+  await ev(`document.getElementById('bRev').click()`); await sleep(100);
+  const shown = await ev(`!document.getElementById('unsaved-pin').hidden`);
+  await ev(`document.getElementById('wsave').click()`); await sleep(150);
+  const hidden = await ev(`document.getElementById('unsaved-pin').hidden`);
+  return shown && hidden || `shown ${shown}, hidden after save ${hidden}`; });
+await check('wind: zoom to a segment, step with the side arrows, zoom out', async () => {
+  await ev(`document.querySelector('tr[data-i="3"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))`); await sleep(100);
+  await ev(`document.getElementById('bZoom').click()`); await sleep(100);
+  const z1 = await ev(`window.__wind.zoom + (document.getElementById('cardMap').classList.contains('zoomed') ? 'z' : '')`);
+  await ev(`document.getElementById('zNext').click()`); await sleep(100);
+  const z2 = await ev(`window.__wind.zoom + ',' + [...window.__wind.sel].join()`);
+  await ev(`document.getElementById('zSp').click()`); await sleep(100);
+  const info = await ev(`document.getElementById('zinfo').textContent`);
+  await ev(`document.getElementById('bZoom').click(); document.getElementById('wsave').click()`); await sleep(100);   // saved, so leaving the page does not ask
+  const z3 = await ev(`String(window.__wind.zoom)`);
+  return z1 === '3z' && z2 === '4,4' && /#5 of/.test(info) && z3 === 'null' || `${z1} | ${z2} | ${info} | ${z3}`; });
+await check('wind: boxes fold to their title and the map insets into the side panel', async () => {
+  await ev(`document.querySelector('[data-fold=boat] .fold').click()`); await sleep(50);
+  const folded = await ev(`getComputedStyle(document.getElementById('boat').closest('.row')).display === 'none'`);
+  await ev(`document.getElementById('bInset').click()`); await sleep(50);
+  const inR = await ev(`document.getElementById('colR').firstElementChild.id`);
+  await ev(`document.getElementById('bInset').click(); document.querySelector('[data-fold=boat] .fold').click()`);
+  return folded && inR === 'cardMap' || `folded ${folded}, first in side panel ${inR}`; });
 await open('mockups/wind-segments.html', {width: 390, height: 844, wait: `window.__wind && document.querySelector('#summary b')`});
 await check('wind (phone): simple table by default, full table on toggle', async () => {
   const simple = await ev(`!document.getElementById('tbl').classList.contains('full') && getComputedStyle(document.querySelector('#tbl th.x')).display === 'none'`);
   await ev(`document.getElementById('full').click()`); await sleep(100);
   const full = await ev(`document.getElementById('tbl').classList.contains('full')`);
   return simple && full || `simple ${simple}, full ${full}`; });
+await check('wind (phone): narrower map, and boxes fold', async () => {
+  const w = await ev(`Math.round(document.querySelector('.mapwrap').getBoundingClientRect().width / document.getElementById('cardMap').clientWidth * 100)`);
+  const n = await ev(`document.querySelectorAll('.card[data-fold] .fold').length`);
+  const sw = await ev(`document.documentElement.scrollWidth - innerWidth`);
+  return w < 95 && n >= 7 && sw <= 1 || `map ${w}% of the box, ${n} fold buttons, page ${sw}px wider than the screen`; });
 
 // line review page
 await open('mockups/review-lines.html', {wait: `window.__review && document.querySelector('.it')`});
