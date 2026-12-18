@@ -1,2 +1,2 @@
 2026-12-18
-Smoke: explorer check finds the notes column by position from the end and checks the With current column
+Round 10: reach strip in the route explorer, depth chart in dark mode, Depth information fits a phone; landing page and decisions
