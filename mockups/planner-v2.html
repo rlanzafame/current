@@ -776,6 +776,7 @@ function pathFor(a, b, prefs, alt) {
   // depth of the route itself; the access segments into the stops are summarized apart (round 9)
   const onRoute = rl.parts.filter(p => !N.isAccess(NET.net, p.e));
   out.profile = NET.dp.routeProfile(onRoute.length ? onRoute : rl.parts, NET.depths);
+  out.profileStart = onRoute.length && rp[0].access ? rp[1].d : 0;   // where the profile starts along the trip (after the start access)
   out.accessInfo = rl.parts.map((p, i) => ({p, i})).filter(x => N.isAccess(NET.net, x.p.e)).map(({p, i}) => {
     const stop = [p.e.from, p.e.to].find(id => N.isStop(NET.net.nodes[id])), runs = NET.dp.routeProfile([p], NET.depths);
     return {end: i === 0 ? 'start' : 'finish', name: NET.net.nodes[stop].name, runs, nm: runs && runs.length ? runs.at(-1)[1] : 0};
@@ -796,7 +797,7 @@ const routeKey = () => NET ? 'net:' + S.a + '>' + S.b + '|' + Object.entries(rou
 const altFor = () => !NET && S.rmode === 'drd' && S.file !== 'centre' ? ALT.find(x => x.id === S.file) : null;
 const altOK = (alt, a, b) => { const da = portRow(a)[1], db = portRow(b)[1]; return Math.min(da, db) <= alt.d0 && Math.max(da, db) >= alt.d1; };
 
-let M, R = null, axis = null, scale = null, colors = {}, evals = {};
+let M, R = null, axis = null, scale = null, colors = {}, evals = {}, lastCur = {noaa: null, still: false};
 
 // ---------- NOAA predictions: fetch by station and calendar month, cache in localStorage ----------
 const NOAA = (() => {
@@ -1048,9 +1049,75 @@ const fmtFt = ft => S.depth && S.depth.unit === 'm' ? (ft / 3.2808).toFixed(1) +
 function routeStats(pts, reach) {
   const D = NET.dp, L = pts[pts.length - 1].d, acc = (pts.accessInfo || []).reduce((s, a) => s + a.nm, 0);
   const runs = reach ? D.routeProfile(pts.parts.filter(p => p.e.reach === reach), NET.depths) : pts.profile, st = D.depthStats(runs);
-  let T = NaN;
-  try { const m = buildModel(Object.assign(cfg(), {pts, segWind: null, noaa: null})); T = m.L * m.vk.reduce((a, v) => a + 1 / v, 0) / m.n; } catch (e) {}
-  return {L, acc, runs, st, T, flags: depthFlags(runs, st), score: prefScore(runs, st, L)};
+  let T = NaN, Tc = NaN, mc = null;
+  try {
+    const m = buildModel(Object.assign(cfg(), {pts, segWind: null, noaa: null})); T = m.L * m.vk.reduce((a, v) => a + 1 / v, 0) / m.n;
+    // with current: the same route sailed from the reference departure (the planner's reference or fastest candidate)
+    const dep = refDep();
+    if (dep != null) { mc = buildModel(Object.assign(cfg(), {pts, segWind: null}, lastCur)); Tc = transit(mc, dep.tu, 1, 0).T; }
+  } catch (e) {}
+  // stations this route uses that the planner has not loaded (another alternative's): interpolated from neighbours
+  const interp = !!(lastCur.noaa && pts.some(p => p.sta && !lastCur.noaa.st[p.sta]));
+  const flags = depthFlags(runs, st).concat(!reach && mc ? tideFlags(tideDraft(pts, runs, mc, refDep())) : []);
+  return {L, acc, runs, st, T, Tc, interp, flags, score: prefScore(runs, st, L)};
+}
+// ---------- tide height (round 10): NOAA high/low predictions at three water-level stations, MLLW, ft ----------
+// Used only for the draft check: the charted depth (MLLW) plus the predicted tide when the boat passes. The nearest
+// station by longitude is used; east of Martinez (Suisun Bay and the Delta) it is approximate.
+const TIDE = (() => {
+  const ST = [['9414290', 'San Francisco', -122.4659], ['9414750', 'Alameda', -122.2997], ['9415102', 'Martinez-Amorco', -122.1253]];
+  const ev = {}; let busy = null, sig = '';
+  const ymd = tu => new Date(EPOCH + tu * 3.6e6).toISOString().slice(0, 10).replace(/-/g, '');
+  async function get(id, a, b) {
+    const k = 'tide1:' + id + ':' + a + '-' + b; try { const c = JSON.parse(localStorage.getItem(k)); if (c) return c; } catch (e) {}
+    for (let n = 0; n < 3; n++) {
+      try {
+        const r = await fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&format=json&application=bay_delta_trip_planner&station=' + id + '&begin_date=' + a + '&end_date=' + b);
+        const j = await r.json(); if (!j.predictions) throw new Error('no predictions');
+        const out = j.predictions.map(p => [(Date.parse(p.t.replace(' ', 'T') + 'Z') - EPOCH) / 3.6e6, +p.v]);
+        try { localStorage.setItem(k, JSON.stringify(out)); } catch (e) {}
+        return out;
+      } catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+    }
+    return null;
+  }
+  // load the days shown (once per range); calls done() when something new arrived
+  function load(tuA, tuB, done) {
+    const a = ymd(tuA - 24), b = ymd(tuB + 24), s = a + b; if (s === sig || busy) return; sig = s;
+    busy = Promise.all(ST.map(async ([id]) => { const e = await get(id, a, b); if (e) ev[id] = e; })).then(() => { busy = null; done && done(); });
+  }
+  // height (ft above MLLW) at lon, time tu: cosine between high and low waters; null if not loaded
+  function h(lon, tu) {
+    const st = ST.reduce((m, x) => Math.abs(x[2] - lon) < Math.abs(m[2] - lon) ? x : m), e = ev[st[0]]; if (!e || !e.length) return null;
+    let i = e.findIndex(x => x[0] > tu); if (i <= 0) return null;
+    const [t0, v0] = e[i - 1], [t1, v1] = e[i], f = (tu - t0) / (t1 - t0);
+    return v0 + (v1 - v0) * (1 - Math.cos(Math.PI * f)) / 2;
+  }
+  return {load, h, ready: () => ST.some(([id]) => ev[id]), stations: ST};
+})();
+// The draft check with the tide: sail the route from the reference departure, find when each stretch charted
+// shallower than the draft is passed, and add the predicted tide there. {under_nm, tight_nm, margin_ft} or null.
+function tideDraft(pts, runs, mc, dep) {
+  const dr = draftFt(); if (!dr || !dep || !TIDE.ready() || !runs) return null;
+  const tr = transit(mc, dep.tu, 1, 0, true).tr, D = NET.dp, off = pts.profileStart || 0;
+  const tAt = s => { let i = tr.findIndex(x => x[1] >= s); if (i < 0) i = tr.length - 1; return tr[Math.max(0, i)][0]; };
+  const lonAt = s => { let j = 0; while (j < pts.length - 2 && pts[j + 1].d < s) j++; const p = pts[j], q = pts[j + 1], f = Math.max(0, Math.min(1, (s - p.d) / ((q.d - p.d) || 1))); return p.lon + f * (q.lon - p.lon); };
+  let under = 0, tight = 0, margin = Infinity;
+  for (const [a, b, mn] of runs) {
+    if (mn == null || mn * D.FT >= dr) continue;
+    const s = off + (a + b) / 2, ht = TIDE.h(lonAt(s), dep.tu + tAt(s)); if (ht == null) return null;
+    const m = mn * D.FT + ht - dr; margin = Math.min(margin, m);
+    if (m < 0) under += b - a; else tight += b - a;
+  }
+  return {under_nm: under, tight_nm: tight, margin_ft: margin};
+}
+const tideFlags = td => !td ? [] : td.under_nm > 0.005 ? [{cls: 'bad', text: td.under_nm.toFixed(1) + ' nm under your draft even with the predicted tide, leaving ' + refDep().label}]
+  : td.tight_nm > 0.005 ? [{cls: 'warn', text: 'Clears your draft only with the tide (least margin ' + td.margin_ft.toFixed(1) + ' ft), leaving ' + refDep().label}] : [];
+// the departure the comparisons use for "with current": the reference candidate (or the fastest one shown);
+// {tu, label} or null before there are candidates
+function refDep() {
+  const c = typeof refCand === 'function' && R ? refCand() : null, ev = c && evals[c.id]; if (!ev) return null;
+  return {tu: ev.day.t0 + ev.c.dep, label: ev.day.long + ' ' + fmtT(ev.c.dep)};
 }
 // Every combination of alternatives between a and b (or, with reach, that reach's alternatives with the others as
 // in prefs), each tagged shortest / longest / shallowest / deepest / best match.
@@ -1141,7 +1208,7 @@ function netRoutePopup(o) {
   };
   // the comparison: a fixed-size box for the selected route with arrows, a map of every option, and a table
   const compare = body => {
-    const reach = view === 'all' ? null : view, list = combos(sel[0], sel[1], prefs, reach);
+    const reach = view === 'all' ? null : view, list = combos(sel[0], sel[1], prefs, reach), dep = refDep();
     if (!list.length) { view = null; return pick(body); }
     const curK = JSON.stringify(routeChoices(pathFor(sel[0], sel[1], prefs), prefs));
     let i = Math.max(0, list.findIndex(c => JSON.stringify(c.ch) === curK)); const cur = list[i], cs = cur.stats;
@@ -1154,15 +1221,16 @@ function netRoutePopup(o) {
     const rows = shown.map(([c, j]) => { const s = c.stats;
       return '<tr data-j="' + j + '"' + (j === i ? ' class="on"' : '') + '><td><input type="radio" name="xsel"' + (j === i ? ' checked' : '') + ' aria-label="Choose this route"></td><td>' + esc(comboName(c.ch, reach)) + '</td>' +
         '<td>' + s.L.toFixed(1) + ' nm' + dd(s.L - cs.L, x => x.toFixed(1) + ' nm', 0.05) + '</td><td>' + fmtDur(s.T) + dd(s.T - cs.T, x => Math.round(x * 60) + ' min', 0.75 / 60) + '</td>' +
+        (dep ? '<td>' + (isFinite(s.Tc) ? (s.interp ? '≈' : '') + fmtDur(s.Tc) + dd(s.Tc - cs.Tc, x => Math.round(x * 60) + ' min', 0.75 / 60) : '—') + '</td>' : '') +
         '<td>' + D.binBarSVG(s.st, {width: 150, height: 12}) + '</td><td>' + D.pct(s.st.channel_nm, s.st.nm) + '</td><td>' + leastText(s.st) + '</td><td>' + tagsHTML(c) + flagsHTML(s.flags, true) + '</td></tr>'; }).join('');
-    const table = '<div style="overflow-x:auto"><table class="cmpt"><tr><th></th><th>' + (reach ? 'Alternative' : 'Route') + '</th><th>Distance</th><th title="Whole trip, in still water">Time</th><th>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</th><th title="Share in dredged ship channel">Channel</th><th>Least depth</th><th>Notes</th></tr>' + rows + '</table></div>' +
+    const table = '<div style="overflow-x:auto"><table class="cmpt"><tr><th></th><th>' + (reach ? 'Alternative' : 'Route') + '</th><th>Distance</th><th title="Whole trip, in still water">Still water</th>' + (dep ? '<th title="Whole trip with the predicted current, leaving ' + esc(dep.label) + '">With current</th>' : '') + '<th>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</th><th title="Share in dredged ship channel">Channel</th><th>Least depth</th><th>Notes</th></tr>' + rows + '</table></div>' +
       (list.length > 8 ? '<p><button type="button" class="btn sm" id="xAll">' + (xall ? 'Show the key routes only' : 'Show all ' + list.length + ' routes') + '</button> <span class="note">' + (xall ? '' : shown.length + ' key routes shown: the selected one, the shortest, longest, shallowest and deepest, and the ship channel.') + '</span></p>' : '');
     // beside the map on wider screens: the selected route's depth summary
     const side = '<div><p style="margin:0 0 4px"><b>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</b></p>' + D.binBarSVG(cs.st, {width: 300, height: 14}) + binLegend(cs.st) +
       '<p class="note" style="margin:4px 0">' + D.pct(cs.st.channel_nm, cs.st.nm) + ' in dredged ship channel · least charted ' + (cs.st.shallowest ? esc(D.shallowText({shallowest: cs.st.shallowest})) : '—') + '</p>' + flagsHTML(cs.flags) +
       D.profileSVG(cs.runs, {width: 300, height: 100}) + (reach ? '' : accessHTML(cur.pts)) + '</div>';
     const info = '<div class="xinfo"><button type="button" class="btn xarr" data-step="-1" aria-label="Previous">◀</button><div class="xbody"><b>' + esc(comboName(cur.ch, reach)) + '</b> <small style="display:inline">' + (i + 1) + ' of ' + list.length + '</small><div>' + tagsHTML(cur) + '</div>' +
-      '<small>' + cs.L.toFixed(1) + ' nm · about ' + fmtDur(cs.T) + ' in still water · least ' + leastText(cs.st) + ' · ' + D.pct(cs.st.channel_nm, cs.st.nm) + ' in channel' + (cs.flags.length ? ' · <span class="flagl ' + cs.flags[0].cls + '" style="display:inline">⚠ ' + cs.flags.length + ' depth note' + (cs.flags.length > 1 ? 's' : '') + '</span>' : '') + '</small></div>' +
+      '<small>' + cs.L.toFixed(1) + ' nm · ' + (dep && isFinite(cs.Tc) ? fmtDur(cs.Tc) + ' with current' : 'about ' + fmtDur(cs.T) + ' in still water') + ' · least ' + leastText(cs.st) + ' · ' + D.pct(cs.st.channel_nm, cs.st.nm) + ' in channel' + (cs.flags.length ? ' · <span class="flagl ' + cs.flags[0].cls + '" style="display:inline">⚠ ' + cs.flags.length + ' depth note' + (cs.flags.length > 1 ? 's' : '') + '</span>' : '') + '</small></div>' +
       '<button type="button" class="btn xarr" data-step="1" aria-label="Next">▶</button></div>';
     const mock = '<details class="mock"><summary><b>＋ New alternative…</b> <span class="tagc">mock-up, not built</span></summary><ol class="note">' +
       '<li>Start from an alternative' + (reach ? ' in this reach' : '') + ' (<i>' + esc(comboName(cur.ch, reach)) + '</i>).</li><li>On a desktop, drag its points on the map, or add and remove points; the depth along it updates as you go.</li>' +
@@ -1171,7 +1239,7 @@ function netRoutePopup(o) {
     const head = '<div class="xhead"><button type="button" class="btn sm" id="xBack">‹ Back</button> <b>' + (reach ? 'Compare alternatives · ' + esc(NET.net.reaches[reach].name) : 'Route explorer · ' + esc(placeLabel(sel[0], true)) + ' → ' + esc(placeLabel(sel[1], true))) + '</b>' +
       (narrow() ? ' <span class="seg" id="xv"><button type="button" data-v="table" aria-pressed="' + (xv === 'table') + '">Table</button><button type="button" data-v="map" aria-pressed="' + (xv === 'map') + '">Map</button></span>' : '') + '</div>' +
       '<p class="note" style="margin:4px 0">' + (reach ? 'Each alternative in this reach, with the rest of the route as chosen. Distance and time are for the whole trip; depth is for this reach.' : 'Every combination of alternatives between these ends. The highlighted one is selected; the others are grey on the map.') +
-      ' Times are in still water with your boat and the trip\'s general wind; the planner adds the current. Differences are against the selected one.' + (hasDepthPrefs() ? ' Your depth preferences are applied (Depth information).' : '') + '</p>';
+      ' Times use your boat and the trip\'s general wind: in still water, and ' + (dep ? 'with the predicted current leaving ' + esc(dep.label) + ' (your reference candidate; ≈ where a station is interpolated)' : 'with current once you have a candidate departure') + '. Differences are against the selected one.' + (hasDepthPrefs() ? ' Your depth preferences are applied (Depth information).' : '') + '</p>';
     body.innerHTML = head + info + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table) + mock;
     const xa = body.querySelector('#xAll'); if (xa) xa.addEventListener('click', () => { xall = !xall; Popup.rerender(); });
     const go = j => { setPrefs(list[(j + list.length) % list.length].prefs); Popup.rerender(); };
@@ -1214,7 +1282,7 @@ function depthPopup() {
     body.querySelector('#dU').addEventListener('change', e => { read(); d.unit = e.target.value; Popup.rerender(); });
   };
   Popup.open({title: 'Depth information', size: 'lg', render, actions: [{label: 'Cancel', onClick: c => c()},
-    {label: 'Save', primary: true, onClick: c => { document.querySelectorAll('.pop-b input').forEach(x => x.dispatchEvent(new Event('change'))); S.depth = d; if (SAVED[S.boat]) { SAVED[S.boat].depth = JSON.parse(JSON.stringify(d)); saveVessels(); } c(); syncUI(); save(); }}]});
+    {label: 'Save', primary: true, onClick: c => { document.querySelectorAll('.pop-b input').forEach(x => x.dispatchEvent(new Event('change'))); S.depth = d; if (SAVED[S.boat]) { SAVED[S.boat].depth = JSON.parse(JSON.stringify(d)); saveVessels(); } c(); syncUI(); recompute(); }}]});
 }
 const depthNoteText = () => { if (!hasDepthPrefs()) return 'Not set'; const p = depthPref(), av = NET ? NET.dp.BINS.filter(b => p[b.k] === 'avoid').map(b => b.short) : [];
   return [draftFt() ? 'draft ' + fmtFt(draftFt()) : '', planFt() ? 'planning ' + fmtFt(planFt()) : '', av.length ? 'avoid ' + av.join(', ') + ' ft' : ''].filter(Boolean).join(' · '); };
@@ -1838,7 +1906,7 @@ function syncUI() {
   document.querySelectorAll('#pmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.pmode));
   const pts = routePts(), L = pts[pts.length - 1].d, alt = altFor();
   // the whole route at a glance: alternatives, depth bands (route only), dredged channel share, least depth, flags
-  const rst = NET && pts.profile ? NET.dp.depthStats(pts.profile) : null, fl = rst ? depthFlags(pts.profile, rst) : [];
+  const rst = NET && pts.profile ? NET.dp.depthStats(pts.profile) : null, fl = rst ? depthFlags(pts.profile, rst).concat(M ? tideFlags(tideDraft(pts, pts.profile, M, refDep())) : []) : [];
   const sub = NET ? linesText(pts) + (rst ? ' · ' + NET.dp.pct(rst.channel_nm, rst.nm) + ' in dredged channel · least charted ' + leastText(rst) : '')
     : quick ? 'Minimum-distance channel route' : (alt ? alt.name + ' ' + alt.ver : 'Channel centreline v1') + ' · corridor shown';
   $('routeBtn').innerHTML = '<span><b>' + esc(placeLabel(S.a, true)) + ' → ' + esc(placeLabel(S.b, true)) + ' · ' + L.toFixed(1) + ' nm</b><small>' + esc(sub) + '</small>' +
@@ -1924,6 +1992,7 @@ function recompute(opts) {
         (miss.length ? ' <b>Could not load ' + esc(mnames.join(', ')) + '</b> (' + errs + '): interpolated from neighbouring stations there.' + retryBtn : '');
     }
   } else setLoading(false, 'Test mode (?src=synth): synthetic currents, a made-up tide shaped like NOAA predictions.');
+  lastCur = {noaa, still};   // the comparisons sail other routes with the same currents
   M = buildModel(Object.assign(cfg(), {noaa, still}));
   R = computeAll(); updateScale(opts.resetScale);
   if (!S.cands) { S.cands = []; S.ref = null; R.days.filter(d => d.best >= 0).sort((a, b) => b.cells[b.best].ben - a.cells[a.best].ben).slice(0, 3).forEach(d => addCand(d)); sortCands(); }
@@ -1933,6 +2002,8 @@ function recompute(opts) {
     (S.rmode === 'qtd' || S.motor ? S.avg + ' kt' : 'about ' + vbar.toFixed(1) + ' kt made good through the water') + ' · coloured by ' + METRIC[S.metric][0];
   $('metricNote').textContent = METRIC[S.metric][1];
   renderCompare(opts.resetAxis); save();
+  // tide heights for the draft check (only when a draft is set); the route button updates when they arrive
+  if (NET && draftFt() && S.data === 'noaa') { const ds = daysList(); TIDE.load(ds[0].t0, ds[ds.length - 1].t0 + 24, () => syncUI()); }
 }
 const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
 $('dataNote').addEventListener('click', e => { if (!e.target.closest('[data-retry]')) return; NOAA.retry(); recompute({resetScale: true, resetAxis: true}); });
