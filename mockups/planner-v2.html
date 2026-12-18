@@ -135,6 +135,14 @@ ul.acc{margin:2px 0;padding-left:1.2rem;font-size:14px}
 .accbox{margin-top:8px;font-size:14px}.accbox summary{cursor:pointer;font-weight:600}.accrow{margin:8px 0 0}
 .acceff{display:flex;flex-direction:column;gap:0;padding-left:8px}.acceff label{margin-top:2px}.acceff input[type=number]{width:4.5em;min-height:32px}
 .routebtn .binbar{display:block;margin-top:4px}
+/* Depth information on phones: the "Usually" text moves under the band name, so the preference fits */
+table.cmpt.dtab td{white-space:normal}.dtab .ph{display:none}
+@media(max-width:700px){.dtab th:nth-child(2),.dtab td:nth-child(2){display:none}.dtab .ph{display:block;margin:2px 0 0}.dtab select{font-size:14px;min-height:36px;max-width:9.5em}}
+/* depth chart colours in dark mode (src/depths.js reads these) */
+:root{--dp-bg:light-dark(#f4f7fa,#0f1d29);--dp-nc:light-dark(#e2e5e9,#2a3640);--dp-ink:light-dark(#5b6775,#93a4b0)}
+/* the explorer's reach strip: the route split into its reaches, each with its alternative */
+.rstrip{display:flex;gap:2px;margin:4px 0 2px;font-size:11px;line-height:1.2}.rstrip>div{border-radius:3px;padding:2px 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:6px}
+.rstrip .sh{background:rgba(127,127,127,.22)}.rstrip .rc{background:rgba(81,156,237,.35)}.rstrip .ro{background:rgba(255,92,184,.38)}
 .ti{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-left:4px}
 .ti.sun{color:var(--gold)}.ti.moon{color:var(--mut)}
 .tbline{font-size:14px;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
@@ -1113,6 +1121,19 @@ function tideDraft(pts, runs, mc, dep) {
 }
 const tideFlags = td => !td ? [] : td.under_nm > 0.005 ? [{cls: 'bad', text: td.under_nm.toFixed(1) + ' nm under your draft even with the predicted tide, leaving ' + refDep().label}]
   : td.tight_nm > 0.005 ? [{cls: 'warn', text: 'Clears your draft only with the tide (least margin ' + td.margin_ft.toFixed(1) + ' ft), leaving ' + refDep().label}] : [];
+// The route as a strip split into its reaches, to scale: grey shared lines, blue a reach on its ship channel, pink a
+// reach on another alternative. Access segments are left out. (Round 10 answer to "how to show reaches in a route".)
+function reachStrip(pts) {
+  const segs = [];
+  for (const p of pts.parts || []) {
+    if (NET.nw.isAccess(NET.net, p.e)) continue;
+    const nm = (NET.depths.lines[NET.dp.edgeKey(p.e)] || {}).nm || 0, r = p.e.reach || null, last = segs.at(-1);
+    if (last && last.r === r) last.nm += nm; else segs.push({r, line: p.e.line, nm});
+  }
+  const L = segs.reduce((s, x) => s + x.nm, 0) || 1, name = x => x.r ? reachShort(x.r) + ': ' + lineLabel(x.r, x.line).split(/[:(]/)[0].trim() : 'Shared route';
+  return '<div class="rstrip" role="img" aria-label="Route by reach: ' + esc(segs.filter(x => x.r).map(name).join(', ')) + '">' + segs.map(x =>
+    '<div class="' + (!x.r ? 'sh' : x.line === 'channel' ? 'rc' : 'ro') + '" style="flex:' + (x.nm / L).toFixed(4) + ' 1 0" title="' + esc(name(x)) + ', ' + x.nm.toFixed(1) + ' nm">' + (x.r ? esc(name(x)) : '&nbsp;') + '</div>').join('') + '</div>';
+}
 // the departure the comparisons use for "with current": the reference candidate (or the fastest one shown);
 // {tu, label} or null before there are candidates
 function refDep() {
@@ -1240,7 +1261,8 @@ function netRoutePopup(o) {
       (narrow() ? ' <span class="seg" id="xv"><button type="button" data-v="table" aria-pressed="' + (xv === 'table') + '">Table</button><button type="button" data-v="map" aria-pressed="' + (xv === 'map') + '">Map</button></span>' : '') + '</div>' +
       '<p class="note" style="margin:4px 0">' + (reach ? 'Each alternative in this reach, with the rest of the route as chosen. Distance and time are for the whole trip; depth is for this reach.' : 'Every combination of alternatives between these ends. The highlighted one is selected; the others are grey on the map.') +
       ' Times use your boat and the trip\'s general wind: in still water, and ' + (dep ? 'with the predicted current leaving ' + esc(dep.label) + ' (your reference candidate; ≈ where a station is interpolated)' : 'with current once you have a candidate departure') + '. Differences are against the selected one.' + (hasDepthPrefs() ? ' Your depth preferences are applied (Depth information).' : '') + '</p>';
-    body.innerHTML = head + info + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table) + mock;
+    const strip = reach ? '' : reachStrip(cur.pts) + '<p class="note" style="margin:0 0 6px">Along the route: grey is shared by every option; each reach shows its alternative (blue on the ship channel, pink on another).</p>';
+    body.innerHTML = head + info + strip + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table) + mock;
     const xa = body.querySelector('#xAll'); if (xa) xa.addEventListener('click', () => { xall = !xall; Popup.rerender(); });
     const go = j => { setPrefs(list[(j + list.length) % list.length].prefs); Popup.rerender(); };
     body.querySelector('#xBack').addEventListener('click', () => { view = null; Popup.rerender(); });
@@ -1268,8 +1290,8 @@ function depthPopup() {
          : '<label>Boat draft <input type="number" id="dDf" min="0" max="15" step="1" value="' + df + '"> ft <input type="number" id="dDi" min="0" max="11" step="1" value="' + di + '"> in</label>') +
       '<label>Planning depth <input type="number" id="dP" min="0" max="' + (m ? 15 : 50) + '" step="' + (m ? 0.1 : 1) + '" value="' + (d.plan ? (m ? (d.plan / 3.2808).toFixed(1) : Math.round(d.plan)) : '') + '"> ' + (m ? 'm' : 'ft') + '</label>' +
       '<p class="note">Planning depth: the least depth you would sail into without watching the depth sounder. Stretches charted shallower are flagged.</p></div>' +
-      '<div><table class="cmpt"><tr><th>Band (low water)</th><th>Usually</th><th>Your preference</th></tr>' + NET.dp.BINS.map(b =>
-        '<tr><td><i class="bsw" style="background:' + b.fill + ';margin-left:0"></i>' + b.label + '</td><td class="note" style="margin:0">' + BAND_NOTE[b.k] + '</td><td><select data-band="' + b.k + '">' +
+      '<div><table class="cmpt dtab"><tr><th>Band (low water)</th><th>Usually</th><th>Your preference</th></tr>' + NET.dp.BINS.map(b =>
+        '<tr><td><i class="bsw" style="background:' + b.fill + ';margin-left:0"></i>' + b.label + '<small class="note ph">' + BAND_NOTE[b.k] + '</small></td><td class="note" style="margin:0">' + BAND_NOTE[b.k] + '</td><td><select data-band="' + b.k + '">' +
         ['none', 'prefer', 'avoid'].map(v => '<option value="' + v + '"' + ((d.pref[b.k] || 'none') === v ? ' selected' : '') + '>' + {none: 'No preference', prefer: 'Prefer', avoid: 'Avoid'}[v] + '</option>').join('') + '</select></td></tr>').join('') + '</table></div></div>' +
       '<p class="note">Saved with your planner settings in this browser' + (SAVED[S.boat] ? ', and with your vessel "' + esc(SAVED[S.boat].name) + '"' : '; choose a saved vessel (Polar…) to keep them with the boat') + '. They go into the vessel and trip files when those are built.</p>';
     const num = id => { const e = body.querySelector('#' + id); const v = e ? parseFloat(e.value) : NaN; return isFinite(v) ? v : 0; };

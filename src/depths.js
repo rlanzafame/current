@@ -87,21 +87,23 @@ export function profileSVG(runs, {width = 300, height = 110, maxFt = 40, guides 
   const L = runs.at(-1)[1] || 1, pad = {l: 30, r: 6, t: 6, b: 18}, W = width - pad.l - pad.r, H = height - pad.t - pad.b;
   const x = d => pad.l + d / L * W, y = ft => pad.t + Math.max(0, Math.min(ft, maxFt)) / maxFt * H;
   let s = `<svg class="depth-profile" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="Charted depth along the route">`;
-  s += `<rect x="${pad.l}" y="${pad.t}" width="${W}" height="${H}" fill="#f4f7fa"/>`;
+  // background, uncharted and text colours come from CSS variables (--dp-bg, --dp-nc, --dp-ink) so a page can set
+  // dark-mode values; the fallbacks are the light ones
+  s += `<rect x="${pad.l}" y="${pad.t}" width="${W}" height="${H}" style="fill:var(--dp-bg,#f4f7fa)"/>`;
   for (const [a, b, mn, mx, ch] of runs) {
     const x0 = x(a), w = Math.max(0.5, x(b) - x0), tip = `<title>${a.toFixed(1)}–${b.toFixed(1)} nm: ${bandKey(mn, mx)}${mn == null ? '' : ' (MLLW)'}${ch ? ', dredged channel' : ''}</title>`;
-    if (ch) s += `<rect x="${x0}" y="1" width="${w}" height="3" fill="#5b6775"/>`;   // dredged channel: a tick above the chart
-    if (mn == null) { s += `<g><rect x="${x0}" y="${pad.t}" width="${w}" height="${H}" fill="#e2e5e9"/>${tip}</g>`; continue; }
+    if (ch) s += `<rect x="${x0}" y="1" width="${w}" height="3" style="fill:var(--dp-ink,#5b6775)"/>`;   // dredged channel: a tick above the chart
+    if (mn == null) { s += `<g><rect x="${x0}" y="${pad.t}" width="${w}" height="${H}" style="fill:var(--dp-nc,#e2e5e9)"/>${tip}</g>`; continue; }
     const deep = mx == null ? maxFt : mx * FT;
     s += `<g><rect x="${x0}" y="${pad.t}" width="${w}" height="${y(deep) - pad.t}" fill="#cce3fd"/>` +
       `<rect x="${x0}" y="${pad.t}" width="${w}" height="${y(mn * FT) - pad.t}" fill="#519ced"/>` +
       `<rect x="${x0}" y="${pad.t}" width="${w}" height="${H}" fill="transparent"/>${tip}</g>`;
   }
-  for (const g of guides) s += `<line x1="${pad.l}" x2="${pad.l + W}" y1="${y(g)}" y2="${y(g)}" stroke="#5b6775" stroke-width="1" stroke-dasharray="3 3"/>` +
-    `<text x="${pad.l - 4}" y="${y(g) + 3.5}" text-anchor="end" font-size="10" fill="#5b6775">${g} ft</text>`;
-  s += `<text x="${pad.l - 4}" y="${pad.t + 8}" text-anchor="end" font-size="10" fill="#5b6775">0</text>` +
-    `<text x="${pad.l - 4}" y="${pad.t + H}" text-anchor="end" font-size="10" fill="#5b6775">${maxFt}+</text>` +
-    `<text x="${pad.l}" y="${height - 4}" font-size="10" fill="#5b6775">0 nm</text>` +
-    `<text x="${pad.l + W}" y="${height - 4}" text-anchor="end" font-size="10" fill="#5b6775">${L.toFixed(1)} nm</text>`;
+  for (const g of guides) s += `<line x1="${pad.l}" x2="${pad.l + W}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(--dp-ink,#5b6775)" stroke-width="1" stroke-dasharray="3 3"/>` +
+    `<text x="${pad.l - 4}" y="${y(g) + 3.5}" text-anchor="end" font-size="10" style="fill:var(--dp-ink,#5b6775)">${g} ft</text>`;
+  s += `<text x="${pad.l - 4}" y="${pad.t + 8}" text-anchor="end" font-size="10" style="fill:var(--dp-ink,#5b6775)">0</text>` +
+    `<text x="${pad.l - 4}" y="${pad.t + H}" text-anchor="end" font-size="10" style="fill:var(--dp-ink,#5b6775)">${maxFt}+</text>` +
+    `<text x="${pad.l}" y="${height - 4}" font-size="10" style="fill:var(--dp-ink,#5b6775)">0 nm</text>` +
+    `<text x="${pad.l + W}" y="${height - 4}" text-anchor="end" font-size="10" style="fill:var(--dp-ink,#5b6775)">${L.toFixed(1)} nm</text>`;
   return s + '</svg>';
 }
