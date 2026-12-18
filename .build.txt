@@ -1,2 +1,2 @@
-2026-12-17
-Landing page: round 6 is on the main site
+2026-12-18
+Round 8: planner routes from the route network, line choices, depth, NOAA map; Detailed wind tab

@@ -90,6 +90,27 @@ test('routePath: an alternative route file is slightly longer over its stretch',
   assert.ok(extra > 0);
 });
 
+test('withSynth: network points get the chain synthetic tide, signed by direction of travel', () => {
+  const W = m.WP, P = ks => ks.map((k, i) => ({name: W[k][0], d: i, lat: W[k][7], lon: W[k][8]}));
+  const up = m.withSynth(P(['sanpablo', 'pinole', 'davis'])), down = m.withSynth(P(['davis', 'pinole', 'sanpablo']));
+  near(up[1].amp, W.pinole[2], 1e-9); near(down[1].amp, -W.pinole[2], 1e-9); near(up[1].lag, W.pinole[3], 1e-9);
+  // halfway between two chain points: values halfway between theirs
+  const mid = m.withSynth([{d: 0, lat: (W.pinole[7] + W.davis[7]) / 2, lon: (W.pinole[8] + W.davis[8]) / 2}, {d: 1, lat: W.davis[7], lon: W.davis[8]}]);
+  near(mid[0].amp, (W.pinole[2] + W.davis[2]) / 2, 0.02);
+});
+
+test('legState: a leg with bends sails each piece; average speed made good matches the pieces', () => {
+  const cfg = {quick: false, motor: false, src: 'avg', avg: 5, tack: 90, gybe: 0};
+  // north 1 nm then east 1 nm, wind from the north: a beat (×√2) then a beam reach (×1)
+  const line = [[38, -122], [38 + 1 / 60, -122], [38 + 1 / 60, -122 + 1 / 60 / Math.cos((38 + 1 / 120) * Math.PI / 180)]];
+  const st = m.legState(cfg, 0, 12, line);
+  near(st.v / st.fac, 2 / (Math.SQRT2 / 5 + 1 / 5), 0.01);
+  near(st.fac, (Math.SQRT2 + 1) / 2, 0.01);
+  // a straight leg gives what sailState gives
+  const one = m.legState(cfg, 0, 12, [line[0], line[1]]), ss = m.sailState(cfg, 0, 12, 0);
+  near(one.v / one.fac, ss.v / ss.fac, 1e-6);
+});
+
 test('bearing and angDiff', () => {
   near(m.bearing({lat: 37, lon: -122}, {lat: 38, lon: -122}), 0, 1e-6);
   near(m.bearing({lat: 37, lon: -122}, {lat: 37, lon: -121}), 90, 0.5);

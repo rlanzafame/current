@@ -64,8 +64,9 @@ export function metaDialog(meta, {title = 'File details', action = 'Save', readO
 }
 
 // ---------- save status: a small badge that says whether the current file has unsaved changes ----------
+// pin (optional): a second, small element kept in view (e.g. fixed in a corner) that shows only while there are unsaved changes
 export class SaveStatus {
-  constructor(el) { this.el = el; this.state = 'new'; this.name = ''; this.where = ''; this.render(); }
+  constructor(el, {pin = null} = {}) { this.el = el; this.pin = pin; this.state = 'new'; this.name = ''; this.where = ''; this.render(); }
   saved(name, where = 'this browser') { this.state = 'saved'; this.name = name; this.where = where; this.render(); }
   opened(name, where) { this.state = 'saved'; this.name = name; this.where = where; this.render(); }
   dirty() { if (this.state !== 'dirty') { this.state = this.state === 'new' ? 'new-dirty' : 'dirty'; this.render(); } }
@@ -80,5 +81,6 @@ export class SaveStatus {
     this.el.className = 'save-status ' + this.state;
     this.el.innerHTML = `<span aria-hidden="true">${t[0]}</span> ${esc(t[1])}`;
     this.el.title = t[2];
+    if (this.pin) { this.pin.hidden = !this.unsaved; this.pin.title = t[2]; }
   }
 }

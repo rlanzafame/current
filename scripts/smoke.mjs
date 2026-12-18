@@ -107,12 +107,41 @@ await check('wind: saving a wind file stores it with metadata and clears the uns
   const f = await ev(`JSON.stringify(Object.values(JSON.parse(localStorage.getItem('bay-delta-files-wind') || '{}')))`);
   const after = await ev(`document.getElementById('save-status').className`);
   return /dirty/.test(before) && /Smoke wind/.test(f) && /bay-delta-wind/.test(f) && /saved/.test(after) || `${before} → ${after}: ${f.slice(0, 120)}`; });
+await check('wind: a change shows the small Unsaved tag; saving hides it', async () => {
+  await ev(`document.getElementById('bRev').click()`); await sleep(100);
+  const shown = await ev(`!document.getElementById('unsaved-pin').hidden`);
+  await ev(`document.getElementById('wsave').click()`); await sleep(150);
+  const hidden = await ev(`document.getElementById('unsaved-pin').hidden`);
+  return shown && hidden || `shown ${shown}, hidden after save ${hidden}`; });
+await check('wind: zoom to a segment, step with the side arrows, zoom out', async () => {
+  await ev(`document.querySelector('tr[data-i="3"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))`); await sleep(100);
+  await ev(`document.getElementById('bZoom').click()`); await sleep(100);
+  const z1 = await ev(`window.__wind.zoom + (document.getElementById('cardMap').classList.contains('zoomed') ? 'z' : '')`);
+  await ev(`document.getElementById('zNext').click()`); await sleep(100);
+  const z2 = await ev(`window.__wind.zoom + ',' + [...window.__wind.sel].join()`);
+  await ev(`document.getElementById('zSp').click()`); await sleep(100);
+  const info = await ev(`document.getElementById('zinfo').textContent`);
+  await ev(`document.getElementById('bZoom').click(); document.getElementById('wsave').click()`); await sleep(100);   // saved, so leaving the page does not ask
+  const z3 = await ev(`String(window.__wind.zoom)`);
+  return z1 === '3z' && z2 === '4,4' && /#5 of/.test(info) && z3 === 'null' || `${z1} | ${z2} | ${info} | ${z3}`; });
+await check('wind: boxes fold to their title and the map insets into the side panel', async () => {
+  await ev(`document.querySelector('[data-fold=boat] .fold').click()`); await sleep(50);
+  const folded = await ev(`getComputedStyle(document.getElementById('boat').closest('.row')).display === 'none'`);
+  await ev(`document.getElementById('bInset').click()`); await sleep(50);
+  const inR = await ev(`document.getElementById('colR').firstElementChild.id`);
+  await ev(`document.getElementById('bInset').click(); document.querySelector('[data-fold=boat] .fold').click()`);
+  return folded && inR === 'cardMap' || `folded ${folded}, first in side panel ${inR}`; });
 await open('mockups/wind-segments.html', {width: 390, height: 844, wait: `window.__wind && document.querySelector('#summary b')`});
 await check('wind (phone): simple table by default, full table on toggle', async () => {
   const simple = await ev(`!document.getElementById('tbl').classList.contains('full') && getComputedStyle(document.querySelector('#tbl th.x')).display === 'none'`);
   await ev(`document.getElementById('full').click()`); await sleep(100);
   const full = await ev(`document.getElementById('tbl').classList.contains('full')`);
   return simple && full || `simple ${simple}, full ${full}`; });
+await check('wind (phone): narrower map, and boxes fold', async () => {
+  const w = await ev(`Math.round(document.querySelector('.mapwrap').getBoundingClientRect().width / document.getElementById('cardMap').clientWidth * 100)`);
+  const n = await ev(`document.querySelectorAll('.card[data-fold] .fold').length`);
+  const sw = await ev(`document.documentElement.scrollWidth - innerWidth`);
+  return w < 95 && n >= 7 && sw <= 1 || `map ${w}% of the box, ${n} fold buttons, page ${sw}px wider than the screen`; });
 
 // line review page
 await open('mockups/review-lines.html', {wait: `window.__review && document.querySelector('.it')`});
@@ -123,11 +152,42 @@ await check('review: key 1 marks OK and moves on; the mark is kept', async () =>
   await key('1', {code: 'Digit1', vk: 49});
   const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"status":"ok"/.test(r) || r; });
 
-// planner with the NOAA map
-await open('mockups/planner-v2.html?map=noaa', {wait: `document.querySelector('#map svg')`});
+// planner: routes from the route network, NOAA outline map
+await open('mockups/planner-v2.html', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
 await sleep(1500);
-await check('planner ?map=noaa: loads without script errors and draws the NOAA outline', async () => {
+await check('planner: loads without script errors and draws the NOAA outline', async () => {
   tilesOnly(); const n = await ev(`document.querySelectorAll('#map svg polyline').length`); return noErrors() === true && n > 20 || `${noErrors()} polylines ${n}`; });
+await check('planner: the route comes from the route network, with each leg\'s line and a depth profile', async () => {
+  const r = await ev(`(() => { const p = __planner.routePts(); return JSON.stringify({net: !!__planner.NET, line: !!p[0].line, prof: !!(p.profile && p.profile.length), L: +__planner.M.L.toFixed(1), d: +p[p.length - 1].d.toFixed(1)}); })()`);
+  const o = JSON.parse(r); return o.net && o.line && o.prof && o.L === o.d || r; });
+await check('planner: a line choice in the route picker changes the route', async () => {
+  const L0 = await ev(`__planner.M.L`);
+  await ev(`document.getElementById('routeBtn').click()`); await sleep(300);
+  await ev(`document.querySelector('input[data-reach=pinole][value=shore]').click()`); await sleep(200);
+  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Use this route').click()`); await sleep(800);
+  const r = await ev(`JSON.stringify({p: __planner.S.prefs, L: __planner.M.L, btn: document.getElementById('routeBtn').textContent})`), o = JSON.parse(r);
+  return o.p.pinole === 'shore' && Math.abs(o.L - L0) > 0.05 && /Pinole/.test(o.btn) || r; });
+await check('planner: detailed mode with a polar sails every bend and gives finite speeds', async () => {
+  await ev(`(() => { const S = __planner.S; S.rmode = 'drd'; S.src = 'polar'; S.prefs = {}; __planner.recompute({resetScale: true}); })()`); await sleep(800);
+  const r = await ev(`JSON.stringify({ok: __planner.M.vk.every(v => isFinite(v) && v > 0), n: __planner.M.segInfo.length, err: ${JSON.stringify('')}})`), o = JSON.parse(r);
+  await ev(`(() => { const S = __planner.S; S.rmode = 'qtd'; S.src = 'avg'; __planner.recompute({resetScale: true}); })()`);
+  return o.ok && o.n > 5 && noErrors() === true || r + ' ' + noErrors(); });
+await check('planner: the Detailed wind tab edits this route\'s wind, and Apply keeps it', async () => {
+  await ev(`document.querySelector('#rmode button[data-v=drd]').click()`); await sleep(500);
+  await ev(`document.getElementById('segBtn').click()`); await sleep(300);
+  await ev(`document.querySelector('.pop .tabs button[data-t=detail]').click()`);
+  const frame = `document.querySelector('iframe.windframe').contentWindow`;
+  for (let k = 0; k < 60 && !(await ev(`!!(${frame}.__wind && ${frame}.document.querySelector('tr[data-i="2"]'))`)); k++) await sleep(150);
+  await ev(`${frame}.document.querySelector('tr[data-i="2"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))`); await sleep(200);
+  await ev(`${frame}.document.getElementById('bRev').click()`); await sleep(200);
+  await ev(`document.querySelector('.pop .tabs button[data-t=table]').click()`); await sleep(200);   // the table now shows it
+  const typed = await ev(`document.querySelector('.segtab input[data-i="2"][data-f=dir]').value`);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Apply').click()`); await sleep(500);
+  const r = await ev(`JSON.stringify(Object.entries(__planner.S.segWind).filter(([k]) => k.startsWith('net:')).map(([k, v]) => v[2]))`);
+  await ev(`document.querySelector('#rmode button[data-v=qtd]').click()`);
+  return typed === '90' && /"dir":90/.test(r) && noErrors() === true || `table ${typed}, stored ${r}, ${noErrors()}`; });
+await open('mockups/planner-v2.html?map=sketch', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
+await check('planner ?map=sketch: keeps the hand-drawn map', async () => { tilesOnly(); return noErrors(); });
 
 ws.close(); proc.kill(); server.close();
 await sleep(300); await rm(prof, {recursive: true, force: true}).catch(() => {});

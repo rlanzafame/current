@@ -13,7 +13,7 @@ header{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--ca
 h1{font-size:17px;margin:0 0 2px}
 .sub{color:var(--mute);font-size:13px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;padding:12px}
-@media (max-width:860px){main{grid-template-columns:1fr}}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
 .card+.card{margin-top:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
@@ -70,6 +70,34 @@ table:not(.full)+#tblnote{display:none}
 .save-status.saved{color:#1b7f4b}
 .save-status.dirty,.save-status.new-dirty{color:#b45f06}
 @media (prefers-color-scheme:dark){.save-status.saved{color:#4ade80}.save-status.dirty,.save-status.new-dirty{color:#fb923c}}
+/* boxes fold to their title (round 7) */
+.chead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 4px}
+.fold{border:0;background:none;padding:2px 0;font-weight:600;display:flex;align-items:center;gap:6px;text-align:left}
+.fold::before{content:'▾';color:var(--mute);width:1em}
+.card.folded .fold::before{content:'▸'}
+.card.folded>:not(.chead){display:none}
+.card.folded .chead{margin:0}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap}
+/* map: zoom to one segment, side arrows, simple editor; inset in the side panel */
+.mapwrap{position:relative}
+.side{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:48px;padding:0;font-size:16px;opacity:.88;display:none}
+.side.prev{left:4px}.side.next{right:4px}
+.zoomed .side{display:block}
+.zbar{display:none;margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.zoomed .zbar{display:block}
+.zbar .row{margin:4px 0 0}
+.zbar button{min-width:52px;min-height:34px}
+body.inset .mapnote{display:none}
+.touch{display:none}
+@media (pointer:coarse){.touch{display:inline}.desk{display:none}}
+/* embedded in the planner (Detailed wind tab): the planner has the route, the files and the title */
+body.embed header,body.embed #cardFile,body.embed [data-fold=copy],body.embed #routeRow,body.embed .unsaved-pin,body.embed #tblnote+details{display:none!important}
+body.embed main{padding:6px}
+/* unsaved changes: a small tag kept in view */
+.unsaved-pin{position:fixed;top:6px;right:8px;z-index:30;font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid #c0392b;color:#c0392b;background:var(--card);cursor:pointer}
+@media (prefers-color-scheme:dark){.unsaved-pin{border-color:#f87171;color:#f87171}}
+/* phones in portrait: a slightly narrower map leaves a strip either side to scroll the page with a thumb */
+@media (max-width:700px) and (orientation:portrait){.mapwrap{width:86%;margin:0 auto}.side{width:30px;height:44px}}
 dialog.meta-dialog{border:1px solid var(--line);border-radius:10px;width:min(440px,92vw);background:var(--card);color:var(--ink)}
 dialog.meta-dialog label{display:block;margin:6px 0}
 dialog.meta-dialog input,dialog.meta-dialog textarea{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
@@ -81,19 +109,31 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
   <h1>Wind by segment: interactive sketch</h1>
   <div class="sub">For discussion, not yet wired into the planner. Set the general wind, then bend it segment by segment where the land funnels or blocks it. <a href="../index.html">All pages</a></div>
 </header>
+<button type="button" id="unsaved-pin" class="unsaved-pin" hidden>● Unsaved</button>
 <main>
-  <div>
-    <div class="card">
-      <div class="row"><label>Route</label><select id="from"></select><span>→</span><select id="to"></select></div>
-      <svg id="map" viewBox="0 0 800 520" tabindex="0" aria-label="Route map with a wind barb on each segment"></svg>
-      <div class="note" style="margin-top:6px">
+  <div id="colL">
+    <div class="card" id="cardMap" data-fold="map">
+      <div class="chead"><button type="button" class="fold" aria-expanded="true">Route and map</button>
+        <span class="hbtns"><button type="button" id="bZoom" title="Zoom in on the selected segment">Zoom to segment</button><button type="button" id="bInset" title="Move the map to the side panel so the table gets the space">Inset map</button></span></div>
+      <div class="row" id="routeRow"><label>Route</label><select id="from"></select><span>→</span><select id="to"></select></div>
+      <div class="mapwrap">
+        <svg id="map" viewBox="0 0 800 520" tabindex="0" aria-label="Route map with a wind barb on each segment"></svg>
+        <button type="button" class="side prev" id="zPrev" title="Previous segment" aria-label="Previous segment">◀</button>
+        <button type="button" class="side next" id="zNext" title="Next segment" aria-label="Next segment">▶</button>
+      </div>
+      <div id="zbar" class="zbar">
+        <div id="zinfo" class="note"></div>
+        <div class="row"><button type="button" id="zDm">−5°</button><button type="button" id="zDp">+5°</button><button type="button" id="zSm">−1 kt</button><button type="button" id="zSp">+1 kt</button><button type="button" id="zAlign">Align</button><button type="button" id="zReset">Reset</button></div>
+      </div>
+      <div class="note mapnote" style="margin-top:6px">
         <b>Reading the barbs:</b> as on a GRIB chart, the shaft points to where the wind comes <i>from</i>, and a longer shaft means more wind. The feathers are only a style; they do not count knots. Grey = follows the general wind; orange = has its own setting; purple = selected.<br>
-        <b>Mouse:</b> click a segment to select it. <kbd>Shift</kbd>-click selects every segment from the last one you picked to this one; <kbd>Ctrl</kbd>-click adds or removes one. Drag the end of a barb to set direction and speed; <kbd>Shift</kbd>-drag changes speed only, <kbd>Alt</kbd>-drag direction only.<br>
-        <b>Keys</b> (click the map first): <kbd>←</kbd> <kbd>→</kbd> previous / next segment, with <kbd>Shift</kbd> to select a run of segments · <kbd>↑</kbd> <kbd>↓</kbd> speed ±1 kt · <kbd>[</kbd> <kbd>]</kbd> turn 5°, with <kbd>Shift</kbd> 1° · <kbd>A</kbd> align · <kbd>Esc</kbd> clear.
+        <span class="touch"><b>Touch:</b> tap a segment or a table row to select it; drag the end of a barb to set direction and speed. <b>Zoom to segment</b> shows one segment at a time, with ◀ ▶ to step and simple buttons below.</span>
+        <span class="desk"><b>Mouse:</b> click a segment to select it. <kbd>Shift</kbd>-click selects every segment from the last one you picked to this one; <kbd>Ctrl</kbd>-click adds or removes one. Drag the end of a barb to set direction and speed; <kbd>Shift</kbd>-drag changes speed only, <kbd>Alt</kbd>-drag direction only.<br>
+        <b>Keys</b> (click the map first): <kbd>←</kbd> <kbd>→</kbd> previous / next segment, with <kbd>Shift</kbd> to select a run of segments · <kbd>↑</kbd> <kbd>↓</kbd> speed ±1 kt · <kbd>[</kbd> <kbd>]</kbd> turn 5°, with <kbd>Shift</kbd> 1° · <kbd>A</kbd> align · <kbd>Esc</kbd> clear.</span>
       </div>
     </div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-top:0"><b>Segments</b>
+    <div class="card" data-fold="segs">
+      <div class="chead"><button type="button" class="fold" aria-expanded="true">Segments</button>
         <label class="tablemode"><input type="checkbox" id="full"> All columns</label></div>
       <div id="summary" class="summary"></div>
       <div style="overflow-x:auto"><table id="tbl"></table></div>
@@ -101,25 +141,25 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
       <details style="margin-top:8px"><summary class="tag">Saved form (what the planner would store per route)</summary><pre id="json"></pre></details>
     </div>
   </div>
-  <div>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;margin-top:0"><b>Wind file</b><span id="save-status" class="save-status"></span></div>
+  <div id="colR">
+    <div class="card" id="cardFile" data-fold="file">
+      <div class="chead"><button type="button" class="fold" aria-expanded="true">Wind file</button><span id="save-status" class="save-status"></span></div>
       <div class="row"><select id="wlib" style="flex:1"><option value="">Open from the library…</option></select></div>
       <div class="row"><select id="wmine" style="flex:1"></select></div>
       <div class="row"><button id="wsave">Save</button><button id="wsaveas">Save as…</button><button id="wdetails">Details…</button><button id="wdl">Download</button><button id="wopen">Open…</button></div>
       <div class="note" id="wmeta"></div>
     </div>
 
-    <div class="card">
-      <b>Boat speed</b> <span class="tag">same settings as the planner</span>
+    <div class="card" data-fold="boat">
+      <div class="chead"><button type="button" class="fold" aria-expanded="true">Boat speed</button><span class="tag">same settings as the planner</span></div>
       <div class="row"><label>Average speed</label><input type="number" id="avg" min="1" max="15" step="0.1"> kt</div>
       <div class="row"><label>Boat</label><select id="boat" style="flex:1"></select></div>
       <div class="row"><label><input type="checkbox" id="spin"> Spinnaker</label><label>Efficiency up <input type="number" id="effUp" min="30" max="120" step="1">%</label><label>down <input type="number" id="effDn" min="30" max="120" step="1">%</label></div>
       <div class="note" id="boatnote"></div>
     </div>
 
-    <div class="card">
-      <b>General wind</b>
+    <div class="card" data-fold="general">
+      <div class="chead"><button type="button" class="fold" aria-expanded="true">General wind</button><span class="tag" id="gsum"></span></div>
       <div class="row">
         <svg id="gdial" viewBox="0 0 120 120" width="120" height="120" aria-label="General wind direction dial"></svg>
         <div>
@@ -131,8 +171,8 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
       <div class="note">Ticked: a segment stores an <i>offset</i> (turned so many degrees, ×speed), so changing the general wind moves the whole pattern. Unticked: segment settings stay fixed.</div>
     </div>
 
-    <div class="card" id="adj">
-      <b>Selected segment</b> <span id="nsel" class="tag"></span>
+    <div class="card" id="adj" data-fold="sel">
+      <div class="chead"><button type="button" class="fold" aria-expanded="true">Selected segment</button><span id="nsel" class="tag"></span></div>
       <div id="adj-title" class="note"></div>
       <div class="row" style="align-items:flex-start">
         <svg id="sdial" viewBox="0 0 140 140" width="140" height="140" aria-label="Offset dial for the selected segment"></svg>
@@ -157,26 +197,31 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
       <div class="row" style="margin-top:8px"><button id="bAll">Select all</button><button id="bNone">Clear selection</button></div>
     </div>
 
-    <details class="card">
-      <summary><b>Copy to another route</b> <span class="tag">on hold: may change once app files are settled</span></summary>
-      <div class="note">Fills the other route's segments from this pattern, weighting each by inverse distance from this route's segments (within about 3 nm; farther ones keep the general wind).</div>
+    <div class="card" data-fold="copy">
+      <div class="chead"><button type="button" class="fold" aria-expanded="true">Copy to another route</button><span class="tag">on hold</span></div>
+      <div class="note">On hold: may change once app files are settled. Fills the other route's segments from this pattern, weighting each by inverse distance from this route's segments (within about 3 nm; farther ones keep the general wind).</div>
       <div class="row"><select id="cpFrom"></select><span>→</span><select id="cpTo"></select><button id="bCopy">Copy and open</button></div>
-    </details>
+    </div>
   </div>
 </main>
 <script type="module">
-import {PORTS, routePath, bearing, SHORE, RIVER, SACR, BOATS, genPolar, sailState, fmtDur} from '../src/model.js';
+import {PORTS, routePath, bearing, SHORE, RIVER, SACR, BOATS, genPolar, sailState, legState, fmtDur} from '../src/model.js';
 import {norm, signed, resolve, encode, alignWith, twa, fromDrag, pointOfSail} from '../src/wind.js';
 import {newMeta, withMeta, touch, store, newId, slug, download, pickFile, metaDialog, SaveStatus} from '../src/appfile.js';
 
 const $ = id => document.getElementById(id);
 const W = 800, H = 520, NS = 'http://www.w3.org/2000/svg', PXKT = 3;
 const S = {a: 'alameda', b: 'stockton', g: {dir: 270, spd: 15}, rel: true, sel: new Set(), focus: null, anchor: null, store: {}};
+// Embedded in the planner (round 8: the "Detailed wind" tab, ?embed=1): the planner hands over its route legs
+// ({name, lat, lon, line}), general wind and wind by segment in window.__windHandoff, and reads the result back
+// through window.__windOut(). No route picker, wind files or copy box here: the planner keeps the wind.
+const EMBED = new URLSearchParams(location.search).get('embed') === '1' && parent !== window ? parent.__windHandoff || null : null;
+if (EMBED) document.body.classList.add('embed');
 const key = () => S.a + '>' + S.b;
 const segs = () => S.store[key()] || (S.store[key()] = []);
 const nSeg = () => pts.length - 1;
 const windOf = i => resolve(segs()[i], S.g);
-const saveStatus = new SaveStatus($('save-status'));
+const saveStatus = new SaveStatus($('save-status'), {pin: $('unsaved-pin')});
 const dirty = () => saveStatus.dirty();
 const setWind = (i, dir, spd) => { segs()[i] = encode(dir, spd, S.g, S.rel); dirty(); };
 
@@ -185,39 +230,56 @@ const PKEY = 'current-mockup-v2b', VKEY = 'current-vessels-v1', BKEY = 'bay-delt
 const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 const planner = jget(PKEY) || {}, SAVED = jget(VKEY) || {};
 const B = Object.assign({boat: 'disp30', avg: 5.5, spin: true, effUp: 80, effDn: 90},
-  Object.fromEntries(['boat', 'avg', 'spin', 'effUp', 'effDn'].filter(k => planner[k] != null).map(k => [k, planner[k]])), jget(BKEY) || {});
+  Object.fromEntries(['boat', 'avg', 'spin', 'effUp', 'effDn'].filter(k => planner[k] != null).map(k => [k, planner[k]])), EMBED ? {} : jget(BKEY) || {});
 if (!BOATS[B.boat] && !SAVED[B.boat]) B.boat = 'disp30';
 const vessel = id => SAVED[id] || genPolar(id);
 const course = i => bearing(pts[i], pts[i + 1]);
 
 // ---------- projection: equal scale in x and y so screen angles are true bearings ----------
 let pts = [], proj;
-function fit() {
-  pts = routePath(S.a, S.b);
-  const lats = pts.map(p => p.lat), lons = pts.map(p => p.lon);
+function fit() { pts = EMBED ? EMBED.pts : routePath(S.a, S.b); S.zoom = null; view(); }
+// a leg's drawn line as [lat, lon] points: its own line (planner routes) or the straight chord
+const legLine = i => pts[i].line || [[pts[i].lat, pts[i].lon], [pts[i + 1].lat, pts[i + 1].lon]];
+const legNm = i => { const l = legLine(i); let s = 0; for (let k = 1; k < l.length; k++) s += nm({lat: l[k - 1][0], lon: l[k - 1][1]}, {lat: l[k][0], lon: l[k][1]}); return s; };
+// the whole route, or (S.zoom = segment index) one segment with room round it for its barb
+function view() {
+  const zoomed = S.zoom != null && S.zoom < nSeg(), sub = zoomed ? legLine(S.zoom).map(q => ({lat: q[0], lon: q[1]})) : pts;
+  const lats = sub.map(p => p.lat), lons = sub.map(p => p.lon);
   const la0 = Math.min(...lats), la1 = Math.max(...lats), lo0 = Math.min(...lons), lo1 = Math.max(...lons);
-  const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180), pad = 70;
-  const sc = Math.min((W - 2 * pad) / ((lo1 - lo0) * kx || 1e-3), (H - 2 * pad) / ((la1 - la0) || 1e-3));
+  const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180), pad = zoomed ? 150 : 70;
+  // zoomed: at most 1 nm across 200 px, so a short segment does not fill the screen
+  const sc = Math.min((W - 2 * pad) / ((lo1 - lo0) * kx || 1e-3), (H - 2 * pad) / ((la1 - la0) || 1e-3), zoomed ? 200 * 60 : Infinity);
   const cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
   proj = (lon, lat) => [W / 2 + (lon - cx) * kx * sc, H / 2 - (lat - cy) * sc];
+  $('cardMap').classList.toggle('zoomed', zoomed);
+  $('bZoom').textContent = zoomed ? 'Whole route' : 'Zoom to segment';
+  $('bZoom').title = zoomed ? 'Zoom out to the whole route' : 'Zoom in on the selected segment';
 }
-const mid = i => { const p = proj(pts[i].lon, pts[i].lat), q = proj(pts[i + 1].lon, pts[i + 1].lat); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+// barb station: halfway along the leg's line
+const mid = i => {
+  const l = legLine(i).map(q => proj(q[1], q[0])), seg = l.slice(1).map((q, k) => Math.hypot(q[0] - l[k][0], q[1] - l[k][1]));
+  let half = seg.reduce((a, b) => a + b, 0) / 2;
+  for (let k = 0; k < seg.length; k++) { if (half <= seg[k] || k === seg.length - 1) { const f = seg[k] ? Math.min(1, half / seg[k]) : 0; return [l[k][0] + f * (l[k + 1][0] - l[k][0]), l[k][1] + f * (l[k + 1][1] - l[k][1])]; } half -= seg[k]; }
+};
 
 // ---------- drawing: a static layer (land, route) and a barb layer redrawn on every change ----------
 function el(tag, at, parent) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); parent && parent.appendChild(e); return e; }
 const svg = $('map');
 let gBase, gBarbs;
+// land: the NOAA chart shoreline (data/shoreline-coarse.json, as in the planner) once loaded; the hand-drawn sketch until then
+let NOAA_SHORE = null;
+fetch('../data/shoreline-coarse.json').then(r => r.json()).then(j => { NOAA_SHORE = j.features.flatMap(f => f.geometry.coordinates); if (pts.length) update(true); }).catch(() => {});
 function drawBase() {
   svg.innerHTML = ''; gBase = el('g', {}, svg); gBarbs = el('g', {}, svg);
   const path = l => l.map((p, i) => (i ? 'L' : 'M') + proj(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('');
-  SHORE.concat([RIVER, SACR]).forEach(l => el('path', {d: path(l), class: 'land'}, gBase));
+  (NOAA_SHORE || SHORE.concat([RIVER, SACR])).forEach(l => el('path', {d: path(l), class: 'land'}, gBase));
   for (let i = 0; i < nSeg(); i++) {
-    const p = proj(pts[i].lon, pts[i].lat), q = proj(pts[i + 1].lon, pts[i + 1].lat);
-    el('line', {x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'rt' + (S.sel.has(i) ? ' sel' : '')}, gBase);
-    const hit = el('line', {x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'seghit'}, gBase);
+    const d = path(legLine(i).map(q => [q[1], q[0]]));
+    el('path', {d, class: 'rt' + (S.sel.has(i) ? ' sel' : '')}, gBase);
+    const hit = el('path', {d, class: 'seghit', fill: 'none'}, gBase);
     hit.addEventListener('click', e => select(i, clickMode(e)));
   }
-  pts.forEach((p, i) => { if (i === 0 || i === nSeg()) { const c = proj(p.lon, p.lat); el('circle', {cx: c[0], cy: c[1], r: 4, fill: 'var(--route)'}, gBase); const right = c[0] > W - 160; el('text', {x: c[0] + (right ? -6 : 6), y: c[1] + 15, class: 'lbl', 'text-anchor': right ? 'end' : 'start'}, gBase).textContent = p.name; } });
+  pts.forEach((p, i) => { if (i === 0 || i === nSeg() || (S.zoom != null && (i === S.zoom || i === S.zoom + 1))) { const c = proj(p.lon, p.lat); el('circle', {cx: c[0], cy: c[1], r: 4, fill: 'var(--route)'}, gBase); const right = c[0] > W - 160; el('text', {x: c[0] + (right ? -6 : 6), y: c[1] + 15, class: 'lbl', 'text-anchor': right ? 'end' : 'start'}, gBase).textContent = p.name; } });
 }
 // generic barb: station circle at the segment midpoint, shaft toward the wind source, two fixed feathers
 function barb(parent, m, dir, spd, cls) {
@@ -243,9 +305,10 @@ function drawBarbs() {
 }
 let frame = 0;
 function update(full) {   // batch redraws to one per animation frame
+  if (full && S.zoom != null && S.focus != null && S.focus !== S.zoom) { S.zoom = S.focus; view(); }   // zoomed: follow the selection
   if (full) drawBase();
   if (frame) return;
-  frame = requestAnimationFrame(() => { frame = 0; drawBarbs(); table(); gdial(); sdial(); json(); });
+  frame = requestAnimationFrame(() => { frame = 0; drawBarbs(); table(); gdial(); sdial(); zbar(); json(); });
 }
 
 // ---------- barb drag: pointer captured by the whole SVG, which is never rebuilt ----------
@@ -325,7 +388,7 @@ function table() {
   const T = {d: 0, tAvg: 0, tPol: 0, dPol: 0, beat: 0, run: 0, slow: null};
   for (let i = 0; i < nSeg(); i++) {
     const w = windOf(i), hd = course(i), a = twa(w.dir, hd), dd = signed(w.dir - S.g.dir);
-    const d = nm(pts[i], pts[i + 1]), st = sailState(cf, w.dir, w.spd, hd), tAvg = d / B.avg, tPol = st.v > 0.05 ? d * st.fac / st.v : Infinity;
+    const d = legNm(i), st = pts[i].line && pts[i].line.length > 2 ? legState(cf, w.dir, w.spd, pts[i].line) : sailState(cf, w.dir, w.spd, hd), tAvg = d / B.avg, tPol = st.v > 0.05 ? d * st.fac / st.v : Infinity;
     T.d += d; T.tAvg += tAvg; T.tPol += tPol; T.dPol += d * st.fac;
     if (/beating/.test(st.desc)) T.beat++; if (/gybing/.test(st.desc)) T.run++;
     if (!T.slow || tPol / d > T.slow.r) T.slow = {i, r: tPol / d};
@@ -340,7 +403,7 @@ function table() {
   $('tbl').querySelectorAll('tr[data-i]').forEach(r => r.onclick = e => select(+r.dataset.i, clickMode(e)));
   const n = nSeg();
   $('summary').innerHTML = !n ? '' :
-    `<div>Distance (straight)<b>${T.d.toFixed(1)} nm</b></div>` +
+    `<div>Distance${EMBED ? '' : ' (straight)'}<b>${T.d.toFixed(1)} nm</b></div>` +
     `<div>At ${B.avg} kt average<b>${hm(T.tAvg)}</b></div>` +
     `<div>By polar (${vessel(B.boat).name.replace(/ \(.*\)$/, '')})<b>${hm(T.tPol)}</b></div>` +
     `<div>Sailed distance<b>${T.dPol.toFixed(1)} nm</b></div>` +
@@ -379,6 +442,7 @@ function gdial() {
   kn.addEventListener('pointerdown', dialDrag(d, 120, ang => setGeneral(ang, S.g.spd)));
   if (document.activeElement !== $('gdir')) $('gdir').value = Math.round(S.g.dir);
   if (document.activeElement !== $('gspd')) $('gspd').value = S.g.spd;
+  $('gsum').textContent = `from ${String(Math.round(S.g.dir) % 360).padStart(3, '0')}° at ${S.g.spd} kt`;
 }
 function sdial() {
   const d = $('sdial'); d.innerHTML = '';
@@ -441,6 +505,49 @@ $('bRamp').onclick = () => {
 };
 $('bAll').onclick = () => { for (let i = 0; i < nSeg(); i++) S.sel.add(i); S.focus = S.focus ?? 0; update(true); };
 $('bNone').onclick = () => { S.sel.clear(); S.focus = null; update(true); };
+
+// ---------- zoomed view: one segment, side arrows to the next and previous, a simple editor under the map ----------
+const p3 = v => String(Math.round(v) % 360).padStart(3, '0');
+function zbar() {
+  if (S.zoom == null) return;
+  const i = S.focus ?? S.zoom, w = windOf(i), hd = course(i), a = twa(w.dir, hd);
+  $('zinfo').innerHTML = `<b>#${i + 1} of ${nSeg()}</b> ${pts[i].name} → ${pts[i + 1].name} · course ${p3(hd)}° · wind from ${p3(w.dir)}° at ${Math.round(w.spd)} kt · ${Math.round(a)}°, ${pointOfSail(a)}` +
+    (S.sel.size > 1 ? ` · ${S.sel.size} selected change together` : '');
+  ['zDm', 'zDp', 'zSm', 'zSp', 'zAlign', 'zReset'].forEach(b => $(b).disabled = !S.sel.size);
+  $('zPrev').disabled = i <= 0; $('zNext').disabled = i >= nSeg() - 1;
+}
+const go = j => { j = Math.max(0, Math.min(nSeg() - 1, j)); S.sel.clear(); S.sel.add(j); S.focus = S.anchor = S.zoom = j; view(); update(true); };
+$('bZoom').onclick = () => { if (S.zoom != null) { S.zoom = null; view(); update(true); } else go(S.focus ?? [...S.sel][0] ?? 0); };
+$('zPrev').onclick = () => go((S.focus ?? S.zoom) - 1);
+$('zNext').onclick = () => go((S.focus ?? S.zoom) + 1);
+$('zDm').onclick = () => adjustSel(-5, 1);
+$('zDp').onclick = () => adjustSel(5, 1);
+const bump = dk => { S.sel.forEach(i => { const w = windOf(i); setWind(i, w.dir, Math.max(0, w.spd + dk)); }); update(); };
+$('zSm').onclick = () => bump(-1);
+$('zSp').onclick = () => bump(1);
+$('zAlign').onclick = () => $('bAlign').click();
+$('zReset').onclick = () => $('bReset').click();
+
+// ---------- boxes fold to their title; the map can move to the side panel (inset); both remembered ----------
+const UKEY = 'bay-delta-wind-ui-v1', phone = matchMedia('(max-width: 700px)').matches;
+const UI = Object.assign({fold: phone ? {file: true, boat: true, copy: true} : {copy: true}, inset: false}, jget(UKEY) || {});
+const saveUI = () => localStorage.setItem(UKEY, JSON.stringify(UI));
+document.querySelectorAll('.card[data-fold]').forEach(c => {
+  const b = c.querySelector('.fold'), k = c.dataset.fold;
+  const set = f => { c.classList.toggle('folded', f); b.setAttribute('aria-expanded', String(!f)); };
+  set(!!UI.fold[k]);
+  b.onclick = () => { UI.fold[k] = !c.classList.contains('folded'); set(UI.fold[k]); saveUI(); };
+});
+function inset(on) {
+  UI.inset = on; document.body.classList.toggle('inset', on);
+  (on ? $('colR') : $('colL')).prepend($('cardMap'));
+  $('bInset').textContent = on ? 'Full-size map' : 'Inset map';
+  $('bInset').title = on ? 'Put the map back in the main column' : 'Move the map to the side panel so the table gets the space';
+}
+$('bInset').onclick = () => { inset(!UI.inset); saveUI(); };
+inset(UI.inset);
+// the Unsaved tag takes you to the wind file box
+$('unsaved-pin').onclick = () => { const c = $('cardFile'); if (c.classList.contains('folded')) c.querySelector('.fold').click(); c.scrollIntoView({behavior: 'smooth', block: 'start'}); };
 
 // ---------- copy one route's pattern to another (inverse-distance weighting of segment midpoints) ----------
 function mids(a, b) { const p = routePath(a, b); return p.slice(1).map((q, i) => ({lat: (p[i].lat + q.lat) / 2, lon: (p[i].lon + q.lon) / 2})); }
@@ -537,13 +644,26 @@ function openLib(id) {
   saveStatus.opened(w.meta.name, 'the library (data/winds.json)'); showMeta(); fillMine(); $('wlib').value = id;
 }
 $('wlib').onchange = e => { if (e.target.value) openLib(e.target.value); };
-window.addEventListener('beforeunload', e => { if (saveStatus.unsaved) e.preventDefault(); });
+if (!EMBED) window.addEventListener('beforeunload', e => { if (saveStatus.unsaved) e.preventDefault(); });
 
-// start with the library's sea-breeze example
-fit();
-openLib(Object.keys(winds.winds)[0]);
-S.sel.add(4); S.focus = S.anchor = 4;
-update(true);
+if (EMBED) {
+  // the planner's route, general wind and segment winds ({dir, spd} with either left blank = the general value)
+  S.g = {dir: EMBED.g.dir, spd: EMBED.g.spd}; fit();
+  S.store[key()] = pts.slice(1).map((_, i) => { const x = (EMBED.sw || [])[i]; return x && (x.dir != null || x.spd != null) ? encode(x.dir ?? S.g.dir, x.spd ?? S.g.spd, S.g, S.rel) : null; });
+  update(true);
+} else {
+  // start with the library's sea-breeze example
+  fit();
+  openLib(Object.keys(winds.winds)[0]);
+  S.sel.add(4); S.focus = S.anchor = 4;
+  update(true);
+}
+// what the planner reads back: general wind, and each segment's own wind (null = follows the general wind)
+window.__windOut = () => ({g: {...S.g}, sw: pts.slice(1).map((_, i) => { const w = windOf(i); return w.set ? {dir: Math.round(w.dir) % 360, spd: Math.round(w.spd * 10) / 10} : null; })});
+// links and screenshots: ?zoom=N opens zoomed on segment N (1-based), ?inset=1 with the map inset (neither is remembered)
+const Q = new URLSearchParams(location.search);
+if (Q.get('zoom')) go(+Q.get('zoom') - 1);
+if (Q.get('inset') === '1') inset(true);
 window.__wind = S;
 </script>
 </body>
