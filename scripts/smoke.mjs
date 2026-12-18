@@ -152,11 +152,42 @@ await check('review: key 1 marks OK and moves on; the mark is kept', async () =>
   await key('1', {code: 'Digit1', vk: 49});
   const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"status":"ok"/.test(r) || r; });
 
-// planner with the NOAA map
-await open('mockups/planner-v2.html?map=noaa', {wait: `document.querySelector('#map svg')`});
+// planner: routes from the route network, NOAA outline map
+await open('mockups/planner-v2.html', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
 await sleep(1500);
-await check('planner ?map=noaa: loads without script errors and draws the NOAA outline', async () => {
+await check('planner: loads without script errors and draws the NOAA outline', async () => {
   tilesOnly(); const n = await ev(`document.querySelectorAll('#map svg polyline').length`); return noErrors() === true && n > 20 || `${noErrors()} polylines ${n}`; });
+await check('planner: the route comes from the route network, with each leg\'s line and a depth profile', async () => {
+  const r = await ev(`(() => { const p = __planner.routePts(); return JSON.stringify({net: !!__planner.NET, line: !!p[0].line, prof: !!(p.profile && p.profile.length), L: +__planner.M.L.toFixed(1), d: +p[p.length - 1].d.toFixed(1)}); })()`);
+  const o = JSON.parse(r); return o.net && o.line && o.prof && o.L === o.d || r; });
+await check('planner: a line choice in the route picker changes the route', async () => {
+  const L0 = await ev(`__planner.M.L`);
+  await ev(`document.getElementById('routeBtn').click()`); await sleep(300);
+  await ev(`document.querySelector('input[data-reach=pinole][value=shore]').click()`); await sleep(200);
+  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Use this route').click()`); await sleep(800);
+  const r = await ev(`JSON.stringify({p: __planner.S.prefs, L: __planner.M.L, btn: document.getElementById('routeBtn').textContent})`), o = JSON.parse(r);
+  return o.p.pinole === 'shore' && Math.abs(o.L - L0) > 0.05 && /Pinole/.test(o.btn) || r; });
+await check('planner: detailed mode with a polar sails every bend and gives finite speeds', async () => {
+  await ev(`(() => { const S = __planner.S; S.rmode = 'drd'; S.src = 'polar'; S.prefs = {}; __planner.recompute({resetScale: true}); })()`); await sleep(800);
+  const r = await ev(`JSON.stringify({ok: __planner.M.vk.every(v => isFinite(v) && v > 0), n: __planner.M.segInfo.length, err: ${JSON.stringify('')}})`), o = JSON.parse(r);
+  await ev(`(() => { const S = __planner.S; S.rmode = 'qtd'; S.src = 'avg'; __planner.recompute({resetScale: true}); })()`);
+  return o.ok && o.n > 5 && noErrors() === true || r + ' ' + noErrors(); });
+await check('planner: the Detailed wind tab edits this route\'s wind, and Apply keeps it', async () => {
+  await ev(`document.querySelector('#rmode button[data-v=drd]').click()`); await sleep(500);
+  await ev(`document.getElementById('segBtn').click()`); await sleep(300);
+  await ev(`document.querySelector('.pop .tabs button[data-t=detail]').click()`);
+  const frame = `document.querySelector('iframe.windframe').contentWindow`;
+  for (let k = 0; k < 60 && !(await ev(`!!(${frame}.__wind && ${frame}.document.querySelector('tr[data-i="2"]'))`)); k++) await sleep(150);
+  await ev(`${frame}.document.querySelector('tr[data-i="2"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))`); await sleep(200);
+  await ev(`${frame}.document.getElementById('bRev').click()`); await sleep(200);
+  await ev(`document.querySelector('.pop .tabs button[data-t=table]').click()`); await sleep(200);   // the table now shows it
+  const typed = await ev(`document.querySelector('.segtab input[data-i="2"][data-f=dir]').value`);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Apply').click()`); await sleep(500);
+  const r = await ev(`JSON.stringify(Object.entries(__planner.S.segWind).filter(([k]) => k.startsWith('net:')).map(([k, v]) => v[2]))`);
+  await ev(`document.querySelector('#rmode button[data-v=qtd]').click()`);
+  return typed === '90' && /"dir":90/.test(r) && noErrors() === true || `table ${typed}, stored ${r}, ${noErrors()}`; });
+await open('mockups/planner-v2.html?map=sketch', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
+await check('planner ?map=sketch: keeps the hand-drawn map', async () => { tilesOnly(); return noErrors(); });
 
 ws.close(); proc.kill(); server.close();
 await sleep(300); await rm(prof, {recursive: true, force: true}).catch(() => {});

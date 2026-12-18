@@ -119,6 +119,48 @@ export function routePath(a, b, alt) {
   }
   return out;
 }
+// ---- Routes from the route network (round 8) ----
+// Network routes come as points {name, d, lat, lon, sta, conf, w, line} (src/network.js routeFromNetwork, with
+// line = the leg's polyline to the next point). The synthetic tide needs amp, lag and riv at each point: they
+// are taken from the old chain at the nearest chain position, and signed by the direction of travel along it.
+export function chainPos(lat, lon) {
+  var kx = Math.cos(lat * RAD), best = null;
+  for (var i = 0; i < CHAIN.length - 1; i++) {
+    var A = WP[CHAIN[i]], B = WP[CHAIN[i + 1]], ax = A[8] * kx, ay = A[7], dx = B[8] * kx - ax, dy = B[7] - ay;
+    var L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((lon * kx - ax) * dx + (lat - ay) * dy) / L2)) : 0;
+    var ex = ax + t * dx - lon * kx, ey = ay + t * dy - lat, e2 = ex * ex + ey * ey;
+    if (!best || e2 < best.e2) best = {e2: e2, i: i, t: t, d: A[1] + t * (B[1] - A[1])};
+  }
+  return best;
+}
+export function withSynth(pts) {
+  var pos = pts.map(function (p) { return chainPos(p.lat, p.lon); }), n = pts.length;
+  var whole = pos[n - 1].d - pos[0].d;
+  return pts.map(function (p, k) {
+    var b = pos[k], A = WP[CHAIN[b.i]], B = WP[CHAIN[b.i + 1]], f = b.t;
+    var step = k < n - 1 ? pos[k + 1].d - pos[k].d : pos[k].d - pos[k - 1].d;
+    var dir = Math.abs(step) > 0.05 ? Math.sign(step) : (whole < 0 ? -1 : 1);
+    return Object.assign({}, p, {amp: dir * (A[2] + f * (B[2] - A[2])), lag: A[3] + f * (B[3] - A[3]), riv: dir * (A[4] + f * (B[4] - A[4]))});
+  });
+}
+// flat-earth distance in nm between {lat, lon} points (short pieces of a line)
+export function flatNm(p, q) { var k = Math.cos((p.lat + q.lat) / 2 * RAD); return 60 * Math.hypot(q.lat - p.lat, (q.lon - p.lon) * k); }
+// Point of sail over a leg with bends ([lat, lon] polyline), all in the leg's one wind: each straight piece is
+// sailed on its own course; the result has the longest piece's description and angles, the distance-weighted
+// extra-distance factor, and a speed such that v / fac is the leg's average speed made good.
+export function legState(cfg, dir, spd, line) {
+  var P = line.map(function (x) { return {lat: x[0], lon: x[1]}; }), L = 0, T = 0, F = 0, longest = null, lmax = -1;
+  for (var i = 1; i < P.length; i++) {
+    var l = flatNm(P[i - 1], P[i]); if (!(l > 0)) continue;
+    var st = sailState(cfg, dir, spd, bearing(P[i - 1], P[i]));
+    L += l; T += l * st.fac / Math.max(0.05, st.v); F += l * st.fac;
+    if (l > lmax) { lmax = l; longest = st; }
+  }
+  var hd = bearing(P[0], P[P.length - 1]);
+  if (!longest) return sailState(cfg, dir, spd, hd);
+  var fac = F / L;
+  return Object.assign({}, longest, {fac: fac, v: fac * L / T, legHd: hd});
+}
 export function bearing(p, q) {
   var y = Math.sin((q.lon - p.lon) * RAD) * Math.cos(q.lat * RAD);
   var x = Math.cos(p.lat * RAD) * Math.sin(q.lat * RAD) - Math.sin(p.lat * RAD) * Math.cos(q.lat * RAD) * Math.cos((q.lon - p.lon) * RAD);
@@ -189,12 +231,13 @@ export function sailState(cfg, dir, spd, hd) {
   return st;
 }
 // cfg: {pts, quick, motor, src:'avg'|'polar', avg, P, spin, effUp, effDn, tack, gybe, wdir, wspd, segWind:[{dir,spd}]}
+// A point with a line (network routes) is sailed along every bend of that line to the next point (legState).
 export function buildModel(cfg) {
   var pts = cfg.pts, L = pts[pts.length - 1].d, ds = 0.25, n = Math.ceil(L / ds) + 1;
   var M = {pts: pts, L: L, ds: ds, n: n, amp: [], lag: [], riv: [], conf: [], vk: [], seg: [], segInfo: []};
   for (var j = 0; j < pts.length - 1; j++) {
-    var sw = cfg.segWind && cfg.segWind[j] || {};
-    M.segInfo.push(sailState(cfg, sw.dir != null ? sw.dir : cfg.wdir, sw.spd != null ? sw.spd : cfg.wspd, bearing(pts[j], pts[j + 1])));
+    var sw = cfg.segWind && cfg.segWind[j] || {}, wd = sw.dir != null ? sw.dir : cfg.wdir, ws = sw.spd != null ? sw.spd : cfg.wspd;
+    M.segInfo.push(pts[j].line && pts[j].line.length > 2 ? legState(cfg, wd, ws, pts[j].line) : sailState(cfg, wd, ws, bearing(pts[j], pts[j + 1])));
   }
   for (var k = 0, js = 0; k < n; k++) {
     var s = Math.min(k * ds, L);

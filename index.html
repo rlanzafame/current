@@ -30,6 +30,17 @@
   <!-- Update this section on every build: what changed, for whom, and where to look. -->
   <h2>Latest build</h2>
   <div class="card new">
+    <p class="meta">18 December 2026 · round 8: route map and wind wired into the planner (preview: <a href="https://rlanzafame.github.io/current/preview/round8-wiring/">round8-wiring</a>, built on round 7, not yet on the main site)</p>
+    <ul>
+      <li><b><a href="mockups/planner-v2.html">Planner</a> routes now come from the route network:</b> real lines and distances (Alameda → Pittsburg is 47.0 nm along the lines, was 48.5 on the old sketch), with the current stations along them. Start and finish come from the places library, as on the route map, with "List every place".</li>
+      <li><b>Line choices in the planner:</b> the route picker offers the options for each reach on the route (Red Rock, Pinole Shoal, Carquinez, Port Chicago); the default is the ship channel. The route button shows the choices and the shallowest charted depth.</li>
+      <li><b>Depth in the planner:</b> the route picker shows the shallowest charted stretch and the depth chart along the route.</li>
+      <li><b>NOAA shoreline</b> is now the planner's map (<a href="mockups/planner-v2.html?map=sketch">?map=sketch</a> shows the old drawing).</li>
+      <li><b>Detailed wind tab:</b> Wind → "Define by segment…" now has two tabs: the table, and <b>Detailed wind</b>, the wind-by-segment page on this route's legs, with barbs to drag. Both edit the same wind; Apply keeps it. Segments are the legs between waypoints; boat speed is worked out along every bend of each leg.</li>
+      <li>Opened from a file (file://), where the data files cannot load, the planner keeps the old hand-drawn routes.</li>
+    </ul>
+  </div>
+  <div class="card">
     <p class="meta">18 December 2026 · round 7: page revisions (preview: <a href="https://rlanzafame.github.io/current/preview/round7/">round7</a>, not yet on the main site)</p>
     <ul>
       <li><b><a href="mockups/map.html">Route map</a>:</b> the OpenSeaMap base map is gone, since it was Streets with sea marks. Use Streets with the "Sea marks" layer instead; saved views that used it open that way.</li>
@@ -54,60 +65,19 @@
       <li><b>Waypoint check:</b> the 38 unconfirmed waypoints are all in charted water at least 6 ft deep, except inside Berkeley Marina and in the slough southwest of Chain Island. St. Francis Yacht Club was 1 km out in the bay and now sits just outside the yacht harbor entrance.</li>
     </ul>
   </div>
-  <div class="card">
-    <p class="meta">17 December 2026 · round 5 extras and line review (on the main site)</p>
-    <ul>
-      <li><b>Changes from your line review:</b>
-        <ul>
-          <li>Routes no longer run out to a waypoint and back. Middle Point, Simmons, Sherman, Davis, Mare Island Strait and others now sit on the line, and current stations stay on the map only as references.</li>
-          <li>Marinas, clubs and anchorages are stops: a route starts or ends there but never passes through. The line from a stop to the shared lines is an access line, drawn as purple dots on the <a href="mockups/map.html">route map</a> and the <a href="mockups/review-lines.html">review page</a>. The review page also shows every option of a reach together.</li>
-          <li>Channel lines run down the middle of the channel: the Oakland Estuary, Carquinez to Benicia and Martinez, Pinole Shoal to Carquinez, Antioch to Sherman Island (south of Lights 17 and 17A), and the San Joaquin up to Prisoners Point.</li>
-          <li>The <a href="mockups/map.html?libroute=pittsburg_montezuma">Montezuma loop</a> splits southwest of Chain Island and uses the channel west of it. It leaves the slough heading south to Suisun Slough Light 9 instead of crossing Grizzly Bay: 31.9 nm, with 2.3 nm charted 0–6 ft.</li>
-          <li>Richmond starts off the Richmond Yacht Club (Brickyard Cove). The Alameda start is in mid-channel off Fortman Marina, and the line runs straight from the estuary entrance.</li>
-        </ul>
-      </li>
-      <li><b>Montezuma Slough loop, checked against the chart:</b> it passes under the Grizzly Island Road bridge, a fixed bridge with 21 ft charted clearance, which is too low for most sailboat masts. The salinity control gates are usually worked October–May with a boat lock (about 07:00–17:00) and stand open June–September. Grizzly Bay is charted 0–6 ft for about 3 nm. The map now shows these limits with sources, and the slough lines follow deeper charted water (the stretch over drying flats went from 0.6 to 0.1 nm).</li>
-      <li><b><a href="mockups/review-lines.html">Line review page</a>:</b> step through every route line on the chart with the arrow keys, see how close each comes to shore, and mark it OK (1) or Needs work (2) with a note. Download the result when done.</li>
-      <li><b>Waypoint audit</b> against NOAA aids, charted names and the shoreline: 20 waypoints and their places confirmed. After the line-review moves, 38 are left for a look (research/NODE_AUDIT.md). The Montezuma Slough west and Owl Harbor waypoints moved off the bank.</li>
-      <li>The <a href="mockups/planner-v2.html?map=noaa">planner's NOAA map trial</a> draws a cleaner outline.</li>
-      <li>For developers: browser smoke tests (<code>npm run smoke</code>), and new chart tools: a depth-aware line fixer and a report of the bridges and depths along each route.</li>
-    </ul>
-  </div>
-  <div class="card">
-    <p class="meta">17 December 2026 · round 5 (on the main site)</p>
-    <ul>
-      <li><b>Shoreline from NOAA charts:</b> a new "Shoreline (NOAA ENC)" base map on the route map draws only the coast, piers and breakwaters. Submerged ruins are dashed. OpenSeaMap is now a base map too.</li>
-      <li><b>No route line crosses land:</b> every line is checked against the NOAA shoreline, piers and breakwaters (including submerged ruins). About 30 lines were redrawn, mainly in Central Bay, Carquinez Strait and Port Chicago, and several waypoints were moved off land.</li>
-      <li>Central Bay routes into Berkeley now go round the end of the Berkeley Pier (Light 2, Fl R 4s).</li>
-      <li><b>Port Chicago</b> small-boat line: a straight cut from G "9" to G "17", passing north of the Seal Islands shallows.</li>
-      <li><b>New library route:</b> a Pittsburg round trip through Montezuma Slough and Grizzly Bay, with warnings to check the gates, bridge and depths. Suisun–Collinsville now starts at Pittsburg and runs south of Chain Island.</li>
-      <li><b>Files with details:</b> route files and the new wind files have a name, description and notes, which you edit when saving. A badge shows whether there are unsaved changes.</li>
-      <li><b>Wind by segment:</b>
-        <ul>
-          <li>Shift+[ ] turns 1°.</li>
-          <li>Shift+arrows and Shift-click select a run of segments.</li>
-          <li>The selected-segment box has typed or arrowed values for turn and speed.</li>
-          <li>Buttons are renamed "Reset" and "Align".</li>
-          <li>A boat-speed box (from your planner settings) adds distance and travel times at average speed and by polar, with totals at the top.</li>
-          <li>Phones show a simpler table.</li>
-        </ul>
-      </li>
-      <li><b>Planner map trial:</b> <a href="mockups/planner-v2.html?map=noaa">planner with the NOAA shoreline outline</a>, to compare with the <a href="mockups/planner-v2.html">current planner</a>.</li>
-    </ul>
-  </div>
 
   <h2>Pages</h2>
   <div class="card">
     <h3><a href="mockups/planner-v2.html">Planner mockup</a></h3>
-    <p>The planner itself: quick and detailed modes, boat polars, comparing departure times. Currents are real NOAA predictions where available.</p>
+    <p>The planner itself: quick and detailed modes, boat polars, wind by segment, comparing departure times. Routes follow the route network with your line choices; currents are real NOAA predictions where available.</p>
   </div>
   <div class="card">
     <h3><a href="mockups/map.html">Route map</a></h3>
     <p>Routes, places and line choices on real charts. Save and open route files. Developers can drag waypoints, draw lines and add places, then download the data files.</p>
   </div>
   <div class="card">
-    <h3><a href="mockups/wind-segments.html">Wind by segment (sketch)</a></h3>
-    <p>How setting a different wind for each part of a route could work. For discussion; not yet part of the planner.</p>
+    <h3><a href="mockups/wind-segments.html">Wind by segment</a></h3>
+    <p>Set a different wind for each part of a route, with wind files to save and share. In the planner it is the "Detailed wind" tab (round 8 preview).</p>
   </div>
   <div class="card">
     <h3><a href="mockups/review-lines.html">Review route lines</a></h3>

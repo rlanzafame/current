@@ -90,6 +90,9 @@ table:not(.full)+#tblnote{display:none}
 body.inset .mapnote{display:none}
 .touch{display:none}
 @media (pointer:coarse){.touch{display:inline}.desk{display:none}}
+/* embedded in the planner (Detailed wind tab): the planner has the route, the files and the title */
+body.embed header,body.embed #cardFile,body.embed [data-fold=copy],body.embed #routeRow,body.embed .unsaved-pin,body.embed #tblnote+details{display:none!important}
+body.embed main{padding:6px}
 /* unsaved changes: a small tag kept in view */
 .unsaved-pin{position:fixed;top:6px;right:8px;z-index:30;font-size:11px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid #c0392b;color:#c0392b;background:var(--card);cursor:pointer}
 @media (prefers-color-scheme:dark){.unsaved-pin{border-color:#f87171;color:#f87171}}
@@ -112,7 +115,7 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
     <div class="card" id="cardMap" data-fold="map">
       <div class="chead"><button type="button" class="fold" aria-expanded="true">Route and map</button>
         <span class="hbtns"><button type="button" id="bZoom" title="Zoom in on the selected segment">Zoom to segment</button><button type="button" id="bInset" title="Move the map to the side panel so the table gets the space">Inset map</button></span></div>
-      <div class="row"><label>Route</label><select id="from"></select><span>→</span><select id="to"></select></div>
+      <div class="row" id="routeRow"><label>Route</label><select id="from"></select><span>→</span><select id="to"></select></div>
       <div class="mapwrap">
         <svg id="map" viewBox="0 0 800 520" tabindex="0" aria-label="Route map with a wind barb on each segment"></svg>
         <button type="button" class="side prev" id="zPrev" title="Previous segment" aria-label="Previous segment">◀</button>
@@ -202,13 +205,18 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
   </div>
 </main>
 <script type="module">
-import {PORTS, routePath, bearing, SHORE, RIVER, SACR, BOATS, genPolar, sailState, fmtDur} from '../src/model.js';
+import {PORTS, routePath, bearing, SHORE, RIVER, SACR, BOATS, genPolar, sailState, legState, fmtDur} from '../src/model.js';
 import {norm, signed, resolve, encode, alignWith, twa, fromDrag, pointOfSail} from '../src/wind.js';
 import {newMeta, withMeta, touch, store, newId, slug, download, pickFile, metaDialog, SaveStatus} from '../src/appfile.js';
 
 const $ = id => document.getElementById(id);
 const W = 800, H = 520, NS = 'http://www.w3.org/2000/svg', PXKT = 3;
 const S = {a: 'alameda', b: 'stockton', g: {dir: 270, spd: 15}, rel: true, sel: new Set(), focus: null, anchor: null, store: {}};
+// Embedded in the planner (round 8: the "Detailed wind" tab, ?embed=1): the planner hands over its route legs
+// ({name, lat, lon, line}), general wind and wind by segment in window.__windHandoff, and reads the result back
+// through window.__windOut(). No route picker, wind files or copy box here: the planner keeps the wind.
+const EMBED = new URLSearchParams(location.search).get('embed') === '1' && parent !== window ? parent.__windHandoff || null : null;
+if (EMBED) document.body.classList.add('embed');
 const key = () => S.a + '>' + S.b;
 const segs = () => S.store[key()] || (S.store[key()] = []);
 const nSeg = () => pts.length - 1;
@@ -222,17 +230,20 @@ const PKEY = 'current-mockup-v2b', VKEY = 'current-vessels-v1', BKEY = 'bay-delt
 const jget = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 const planner = jget(PKEY) || {}, SAVED = jget(VKEY) || {};
 const B = Object.assign({boat: 'disp30', avg: 5.5, spin: true, effUp: 80, effDn: 90},
-  Object.fromEntries(['boat', 'avg', 'spin', 'effUp', 'effDn'].filter(k => planner[k] != null).map(k => [k, planner[k]])), jget(BKEY) || {});
+  Object.fromEntries(['boat', 'avg', 'spin', 'effUp', 'effDn'].filter(k => planner[k] != null).map(k => [k, planner[k]])), EMBED ? {} : jget(BKEY) || {});
 if (!BOATS[B.boat] && !SAVED[B.boat]) B.boat = 'disp30';
 const vessel = id => SAVED[id] || genPolar(id);
 const course = i => bearing(pts[i], pts[i + 1]);
 
 // ---------- projection: equal scale in x and y so screen angles are true bearings ----------
 let pts = [], proj;
-function fit() { pts = routePath(S.a, S.b); S.zoom = null; view(); }
+function fit() { pts = EMBED ? EMBED.pts : routePath(S.a, S.b); S.zoom = null; view(); }
+// a leg's drawn line as [lat, lon] points: its own line (planner routes) or the straight chord
+const legLine = i => pts[i].line || [[pts[i].lat, pts[i].lon], [pts[i + 1].lat, pts[i + 1].lon]];
+const legNm = i => { const l = legLine(i); let s = 0; for (let k = 1; k < l.length; k++) s += nm({lat: l[k - 1][0], lon: l[k - 1][1]}, {lat: l[k][0], lon: l[k][1]}); return s; };
 // the whole route, or (S.zoom = segment index) one segment with room round it for its barb
 function view() {
-  const zoomed = S.zoom != null && S.zoom < nSeg(), sub = zoomed ? [pts[S.zoom], pts[S.zoom + 1]] : pts;
+  const zoomed = S.zoom != null && S.zoom < nSeg(), sub = zoomed ? legLine(S.zoom).map(q => ({lat: q[0], lon: q[1]})) : pts;
   const lats = sub.map(p => p.lat), lons = sub.map(p => p.lon);
   const la0 = Math.min(...lats), la1 = Math.max(...lats), lo0 = Math.min(...lons), lo1 = Math.max(...lons);
   const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180), pad = zoomed ? 150 : 70;
@@ -244,20 +255,28 @@ function view() {
   $('bZoom').textContent = zoomed ? 'Whole route' : 'Zoom to segment';
   $('bZoom').title = zoomed ? 'Zoom out to the whole route' : 'Zoom in on the selected segment';
 }
-const mid = i => { const p = proj(pts[i].lon, pts[i].lat), q = proj(pts[i + 1].lon, pts[i + 1].lat); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
+// barb station: halfway along the leg's line
+const mid = i => {
+  const l = legLine(i).map(q => proj(q[1], q[0])), seg = l.slice(1).map((q, k) => Math.hypot(q[0] - l[k][0], q[1] - l[k][1]));
+  let half = seg.reduce((a, b) => a + b, 0) / 2;
+  for (let k = 0; k < seg.length; k++) { if (half <= seg[k] || k === seg.length - 1) { const f = seg[k] ? Math.min(1, half / seg[k]) : 0; return [l[k][0] + f * (l[k + 1][0] - l[k][0]), l[k][1] + f * (l[k + 1][1] - l[k][1])]; } half -= seg[k]; }
+};
 
 // ---------- drawing: a static layer (land, route) and a barb layer redrawn on every change ----------
 function el(tag, at, parent) { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); parent && parent.appendChild(e); return e; }
 const svg = $('map');
 let gBase, gBarbs;
+// land: the NOAA chart shoreline (data/shoreline-coarse.json, as in the planner) once loaded; the hand-drawn sketch until then
+let NOAA_SHORE = null;
+fetch('../data/shoreline-coarse.json').then(r => r.json()).then(j => { NOAA_SHORE = j.features.flatMap(f => f.geometry.coordinates); if (pts.length) update(true); }).catch(() => {});
 function drawBase() {
   svg.innerHTML = ''; gBase = el('g', {}, svg); gBarbs = el('g', {}, svg);
   const path = l => l.map((p, i) => (i ? 'L' : 'M') + proj(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('');
-  SHORE.concat([RIVER, SACR]).forEach(l => el('path', {d: path(l), class: 'land'}, gBase));
+  (NOAA_SHORE || SHORE.concat([RIVER, SACR])).forEach(l => el('path', {d: path(l), class: 'land'}, gBase));
   for (let i = 0; i < nSeg(); i++) {
-    const p = proj(pts[i].lon, pts[i].lat), q = proj(pts[i + 1].lon, pts[i + 1].lat);
-    el('line', {x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'rt' + (S.sel.has(i) ? ' sel' : '')}, gBase);
-    const hit = el('line', {x1: p[0], y1: p[1], x2: q[0], y2: q[1], class: 'seghit'}, gBase);
+    const d = path(legLine(i).map(q => [q[1], q[0]]));
+    el('path', {d, class: 'rt' + (S.sel.has(i) ? ' sel' : '')}, gBase);
+    const hit = el('path', {d, class: 'seghit', fill: 'none'}, gBase);
     hit.addEventListener('click', e => select(i, clickMode(e)));
   }
   pts.forEach((p, i) => { if (i === 0 || i === nSeg() || (S.zoom != null && (i === S.zoom || i === S.zoom + 1))) { const c = proj(p.lon, p.lat); el('circle', {cx: c[0], cy: c[1], r: 4, fill: 'var(--route)'}, gBase); const right = c[0] > W - 160; el('text', {x: c[0] + (right ? -6 : 6), y: c[1] + 15, class: 'lbl', 'text-anchor': right ? 'end' : 'start'}, gBase).textContent = p.name; } });
@@ -369,7 +388,7 @@ function table() {
   const T = {d: 0, tAvg: 0, tPol: 0, dPol: 0, beat: 0, run: 0, slow: null};
   for (let i = 0; i < nSeg(); i++) {
     const w = windOf(i), hd = course(i), a = twa(w.dir, hd), dd = signed(w.dir - S.g.dir);
-    const d = nm(pts[i], pts[i + 1]), st = sailState(cf, w.dir, w.spd, hd), tAvg = d / B.avg, tPol = st.v > 0.05 ? d * st.fac / st.v : Infinity;
+    const d = legNm(i), st = pts[i].line && pts[i].line.length > 2 ? legState(cf, w.dir, w.spd, pts[i].line) : sailState(cf, w.dir, w.spd, hd), tAvg = d / B.avg, tPol = st.v > 0.05 ? d * st.fac / st.v : Infinity;
     T.d += d; T.tAvg += tAvg; T.tPol += tPol; T.dPol += d * st.fac;
     if (/beating/.test(st.desc)) T.beat++; if (/gybing/.test(st.desc)) T.run++;
     if (!T.slow || tPol / d > T.slow.r) T.slow = {i, r: tPol / d};
@@ -384,7 +403,7 @@ function table() {
   $('tbl').querySelectorAll('tr[data-i]').forEach(r => r.onclick = e => select(+r.dataset.i, clickMode(e)));
   const n = nSeg();
   $('summary').innerHTML = !n ? '' :
-    `<div>Distance (straight)<b>${T.d.toFixed(1)} nm</b></div>` +
+    `<div>Distance${EMBED ? '' : ' (straight)'}<b>${T.d.toFixed(1)} nm</b></div>` +
     `<div>At ${B.avg} kt average<b>${hm(T.tAvg)}</b></div>` +
     `<div>By polar (${vessel(B.boat).name.replace(/ \(.*\)$/, '')})<b>${hm(T.tPol)}</b></div>` +
     `<div>Sailed distance<b>${T.dPol.toFixed(1)} nm</b></div>` +
@@ -625,13 +644,22 @@ function openLib(id) {
   saveStatus.opened(w.meta.name, 'the library (data/winds.json)'); showMeta(); fillMine(); $('wlib').value = id;
 }
 $('wlib').onchange = e => { if (e.target.value) openLib(e.target.value); };
-window.addEventListener('beforeunload', e => { if (saveStatus.unsaved) e.preventDefault(); });
+if (!EMBED) window.addEventListener('beforeunload', e => { if (saveStatus.unsaved) e.preventDefault(); });
 
-// start with the library's sea-breeze example
-fit();
-openLib(Object.keys(winds.winds)[0]);
-S.sel.add(4); S.focus = S.anchor = 4;
-update(true);
+if (EMBED) {
+  // the planner's route, general wind and segment winds ({dir, spd} with either left blank = the general value)
+  S.g = {dir: EMBED.g.dir, spd: EMBED.g.spd}; fit();
+  S.store[key()] = pts.slice(1).map((_, i) => { const x = (EMBED.sw || [])[i]; return x && (x.dir != null || x.spd != null) ? encode(x.dir ?? S.g.dir, x.spd ?? S.g.spd, S.g, S.rel) : null; });
+  update(true);
+} else {
+  // start with the library's sea-breeze example
+  fit();
+  openLib(Object.keys(winds.winds)[0]);
+  S.sel.add(4); S.focus = S.anchor = 4;
+  update(true);
+}
+// what the planner reads back: general wind, and each segment's own wind (null = follows the general wind)
+window.__windOut = () => ({g: {...S.g}, sw: pts.slice(1).map((_, i) => { const w = windOf(i); return w.set ? {dir: Math.round(w.dir) % 360, spd: Math.round(w.spd * 10) / 10} : null; })});
 // links and screenshots: ?zoom=N opens zoomed on segment N (1-based), ?inset=1 with the map inset (neither is remembered)
 const Q = new URLSearchParams(location.search);
 if (Q.get('zoom')) go(+Q.get('zoom') - 1);
