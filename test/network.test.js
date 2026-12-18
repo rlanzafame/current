@@ -8,28 +8,35 @@ const raw = JSON.parse(readFileSync(new URL('../data/network.draft.json', import
 const lib = JSON.parse(readFileSync(new URL('../data/places.json', import.meta.url), 'utf8'));
 const {net, warn} = n.attachPlaces(raw, lib);
 
-test('no route line crosses the NOAA shoreline, a pier or a breakwater (data/shoreline.json)', () => {
-  const shore = JSON.parse(readFileSync(new URL('../data/shoreline.json', import.meta.url), 'utf8'));
-  // index shoreline segments ([lon, lat]) in 0.01° bins
-  const bins = new Map(), key = (i, j) => i + ',' + j;
-  for (const f of shore.features) for (const l of f.geometry.coordinates) for (let k = 1; k < l.length; k++) {
-    const a = l[k - 1], b = l[k];
-    for (let i = Math.floor(Math.min(a[0], b[0]) * 100); i <= Math.floor(Math.max(a[0], b[0]) * 100); i++)
-      for (let j = Math.floor(Math.min(a[1], b[1]) * 100); j <= Math.floor(Math.max(a[1], b[1]) * 100); j++) {
-        if (!bins.has(key(i, j))) bins.set(key(i, j), []); bins.get(key(i, j)).push([a, b]);
-      }
-  }
-  const cross = (p, q, r, s) => { const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); return o(p, q, r) * o(p, q, s) < 0 && o(r, s, p) * o(r, s, q) < 0; };
-  const bad = [];
-  for (const e of raw.edges) {
-    const L = n.edgeLine(raw, e).map(([la, lo]) => [lo, la]);
-    for (let k = 1; k < L.length; k++) {
-      const a = L[k - 1], b = L[k], seen = new Set();
+// Where a [lat, lon] polyline crosses the NOAA shoreline, a pier or a breakwater (data/shoreline.json): a list of
+// "label near lat, lon". The shoreline segments ([lon, lat]) are indexed in 0.01° bins once.
+let bins = null;
+const key = (i, j) => i + ',' + j;
+function shoreCrossings(line, label) {
+  if (!bins) {
+    const shore = JSON.parse(readFileSync(new URL('../data/shoreline.json', import.meta.url), 'utf8'));
+    bins = new Map();
+    for (const f of shore.features) for (const l of f.geometry.coordinates) for (let k = 1; k < l.length; k++) {
+      const a = l[k - 1], b = l[k];
       for (let i = Math.floor(Math.min(a[0], b[0]) * 100); i <= Math.floor(Math.max(a[0], b[0]) * 100); i++)
-        for (let j = Math.floor(Math.min(a[1], b[1]) * 100); j <= Math.floor(Math.max(a[1], b[1]) * 100); j++)
-          for (const sg of bins.get(key(i, j)) || []) if (!seen.has(sg) && (seen.add(sg), cross(a, b, sg[0], sg[1]))) bad.push(`${e.from}>${e.to}${e.line ? '/' + e.line : ''} near ${a[1].toFixed(4)}, ${a[0].toFixed(4)}`);
+        for (let j = Math.floor(Math.min(a[1], b[1]) * 100); j <= Math.floor(Math.max(a[1], b[1]) * 100); j++) {
+          if (!bins.has(key(i, j))) bins.set(key(i, j), []); bins.get(key(i, j)).push([a, b]);
+        }
     }
   }
+  const cross = (p, q, r, s) => { const o = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])); return o(p, q, r) * o(p, q, s) < 0 && o(r, s, p) * o(r, s, q) < 0; };
+  const bad = [], L = line.map(([la, lo]) => [lo, la]);
+  for (let k = 1; k < L.length; k++) {
+    const a = L[k - 1], b = L[k], seen = new Set();
+    for (let i = Math.floor(Math.min(a[0], b[0]) * 100); i <= Math.floor(Math.max(a[0], b[0]) * 100); i++)
+      for (let j = Math.floor(Math.min(a[1], b[1]) * 100); j <= Math.floor(Math.max(a[1], b[1]) * 100); j++)
+        for (const sg of bins.get(key(i, j)) || []) if (!seen.has(sg) && (seen.add(sg), cross(a, b, sg[0], sg[1]))) bad.push(`${label} near ${a[1].toFixed(4)}, ${a[0].toFixed(4)}`);
+  }
+  return bad;
+}
+
+test('no route line crosses the NOAA shoreline, a pier or a breakwater (data/shoreline.json)', () => {
+  const bad = raw.edges.flatMap(e => shoreCrossings(n.edgeLine(raw, e), `${e.from}>${e.to}${e.line ? '/' + e.line : ''}`));
   assert.deepEqual([...new Set(bad)], []);
 });
 
@@ -171,4 +178,48 @@ test('classify: every stop has a route end on the shared lines; route ends are n
   for (const [id, r] of Object.entries(role)) if (r === 'stop') assert.ok(endOf[id] && endOf[id].length, `stop ${id} has no route end`);
   for (const ends of Object.values(endOf)) for (const e of ends) assert.equal(role[e], 'route end');
   assert.ok(Object.values(role).includes('route waypoint'));
+});
+
+// ---------- reach ends and joins (draft, round10-reach-ends) ----------
+test('reach ends: one waypoint per alternative at each end, JOIN_NM along its own line, or where the data puts it', () => {
+  const E = n.reachEnds(net);
+  for (const [id, R] of Object.entries(net.reaches)) for (const end of ['from', 'to']) {
+    const lines = new Set(net.edges.filter(e => e.reach === id).map(e => e.line));
+    assert.deepEqual(new Set(Object.keys(E[id][end].pts)), lines, `${id}.${end}`);
+    for (const w of Object.values(E[id][end].pts)) { assert.ok(w.nm > 0 && w.nm <= n.JOIN_NM + 1e-9); assert.ok(n.haversineNm(w.at, [net.nodes[R[end]].lat, net.nodes[R[end]].lon]) <= n.JOIN_NM + 0.01); }
+  }
+  // a waypoint given in the data is put onto the line
+  const tiny = {nodes: {A: {lat: 38, lon: -122}, B: {lat: 38, lon: -121.9}}, reaches: {r: {from: 'A', to: 'B', ends: {to: {channel: [38.001, -121.92]}}}},
+    edges: [{from: 'A', to: 'B', reach: 'r', line: 'channel'}]};
+  const w = n.reachEnds(tiny).r.to.pts.channel;
+  assert.ok(w.given && Math.abs(w.at[0] - 38) < 1e-4 && Math.abs(w.at[1] + 121.92) < 1e-4);
+});
+
+test('joined line: joins at reach ends and access junctions, starts and ends at the stops, never longer than the lines', () => {
+  const opts = Object.fromEntries(Object.keys(net.reaches).map(id => [id, [...new Set(net.edges.filter(e => e.reach === id).map(e => e.line))]]));
+  const combos = Object.entries(opts).reduce((acc, [id, ls]) => acc.flatMap(c => ls.map(l => ({...c, [id]: l}))), [{}]);
+  const bad = [];
+  for (const prefs of combos) {
+    const r = n.routeLine(net, 'alameda', 'pittsburg', prefs), j = n.joinedLine(net, r.parts);
+    assert.deepEqual(j.line[0], r.line[0]); assert.deepEqual(j.line.at(-1), r.line.at(-1));
+    assert.ok(j.length <= r.length + 1e-6, JSON.stringify(prefs));
+    assert.ok(j.joins.some(x => x.kind === 'access') && j.joins.some(x => x.kind === 'reach end'));
+    // no join passes through the shared node any more
+    for (const x of j.joins.filter(x => x.kind === 'reach end')) assert.ok(!j.line.some(p => p[0] === net.nodes[x.node].lat && p[1] === net.nodes[x.node].lon), x.node);
+    bad.push(...shoreCrossings(j.line, 'alameda>pittsburg ' + JSON.stringify(prefs)));
+  }
+  assert.equal(combos.length, 54);
+  assert.deepEqual([...new Set(bad)], []);
+  // a junction that is neither a reach end nor an access junction keeps its node (inside one reach: Pinole channel)
+  const r = n.routeLine(net, 'alameda', 'pittsburg', {}), j = n.joinedLine(net, r.parts);
+  assert.ok(!j.joins.some(x => x.node === 'pinole') && j.line.some(p => p[0] === net.nodes.pinole.lat));
+});
+
+test('route access area: the Carquinez bridges area is valid and found from either stop', () => {
+  assert.equal(n.areaOf(net, 'martinez').id, 'carquinez_bridges');
+  assert.equal(n.areaOf(net, 'benicia_marina').id, 'carquinez_bridges');
+  assert.equal(n.areaOf(net, 'fortman'), null);
+  const bad = {...net, areas: {x: {stops: ['carquinez'], ends: ['fortman']}}};
+  const errs = n.validate(bad).join('\n');
+  assert.match(errs, /carquinez is not a stop/); assert.match(errs, /fortman is not a route waypoint/);
 });

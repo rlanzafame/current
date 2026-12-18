@@ -2500,5 +2500,13 @@
         }
       }
     }
+  },
+  "areas": {
+    "carquinez_bridges": {
+      "name": "Carquinez bridges",
+      "note": "Draft route access area (round10-reach-ends): Benicia and Martinez share the two bridge waypoints as route ends; a route takes whichever gives the shorter trip.",
+      "stops": ["benicia_marina", "martinez"],
+      "ends": ["carquinez", "benicia_bridge"]
+    }
   }
 }
