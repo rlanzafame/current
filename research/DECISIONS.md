@@ -110,6 +110,18 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
   - **Montezuma loop:** the bridge limit stays a note: the route's limits and notes on the map say sailboats with masts over 21 ft cannot go this way. No special handling in the app.
   - **Depth as the guide for line options (design rule for later):** a reach's lines are bounded by depth. One bound is the deepest water (the middle of the deepest charted water). The other is a shallow line about 5–10 ft deep at MLLW, the low-water datum. Other options sit between them. Tools: `center.mjs --deep-ft` for the deep bound, `deepen.mjs --min-ft` for the shallow one. Every line should carry its depth profile (see the next point).
   - **Depth along every line is feasible** from the ENC depth areas, which give a band per area (e.g. 6–12 ft at MLLW), not soundings. `route-facts.mjs` already samples library routes every ~50 m. The next step is a profile per network line in a data file, so the map, the review page and the planner can show the shallowest stretch and a depth profile for any route. Later, adding predicted tide height gives the depth at the time of passage.
+  - **Answers of 2026-12-17 (evening):**
+    - Merge round 5 and its extras to main.
+    - Build the per-line depth profiles now, on their own.
+    - Do all three leftover line jobs: the Southampton–San Pablo inside/outside pair, the Carquinez deep-water option staying outside the Benicia rocks, and the Benicia Marina access line.
+    - Claude checks the 38 "look" waypoints against the chart and lists only the doubtful ones.
+    - The default line where a stretch has options stays the ship channel (deepest water).
+    - Add a direct line between Benicia and Martinez.
+    - No new places for now.
+    - "Copy to another route" stays on hold.
+    - A trip is stored as one JSON with a section per part.
+    - Monte Carlo uses a fixed seed (common random numbers).
+    - **Deferred:** the next round's focus (to be answered shortly); the planner map (current vs NOAA outline); the Richmond Yacht Club position; the Monte Carlo questions on spread meaning, departure slip, default outputs, heatmap, speed variation and arrive-by probability.
   - **Line editing tool, when it becomes one:** review a whole area at once, with each line switched on or off and every option of a reach visible together. Show summary facts (length, depth profile along the line from the ENC depth areas). Drag points to move them, and add or remove points on a line. Comments and edits still apply to one line at a time. Not now: other parts of the app come first.
 
 ## Trip library (community)
