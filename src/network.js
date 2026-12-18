@@ -240,9 +240,12 @@ export function joinedLine(net, parts, {joinNm = JOIN_NM, ends = reachEnds(net, 
   parts.forEach((_, i) => { const k = head[i] + tail[i] > 0.8 * L[i] ? 0.8 * L[i] / (head[i] + tail[i]) : 1; head[i] *= k; tail[i] *= k; });
   const pieces = segs.map((s, i) => head[i] || tail[i] ? cutLine(s, head[i], L[i] - tail[i]) : s);
   let line = pieces[0].slice();
+  // per part: its own line, starting with the curve that leads into it, and how much was cut from each end
+  const per = [{line: pieces[0].slice(), head: head[0], tail: tail[0], curve: 0}];
   for (let i = 1; i < pieces.length; i++) {
-    const j = joins.find(x => x.i === i), nxt = pieces[i];
-    if (!j) { line = line.concat(nxt.slice(1)); continue; }
+    const j = joins.find(x => x.i === i), nxt = pieces[i], n0 = line.length;
+    per.push({line: null, head: head[i], tail: tail[i], curve: 0});
+    if (!j) { line = line.concat(nxt.slice(1)); per[i].line = line.slice(n0 - 1); continue; }
     j.cut = [tail[i - 1], head[i]]; j.at = [line.at(-1), nxt[0]];
     const {f, b} = flatOf(line.at(-1)[0]), P0 = f(line.at(-1)), Pm = f(line.at(-2) || line.at(-1)), P3 = f(nxt[0]), Pn = f(nxt[1] || nxt[0]);
     const unit = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1; return [dx / n, dy / n]; };
@@ -252,9 +255,14 @@ export function joinedLine(net, parts, {joinNm = JOIN_NM, ends = reachEnds(net, 
       const t = s / steps, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
       line.push(b([0, 1].map(c => w[0] * P0[c] + w[1] * C1[c] + w[2] * C2[c] + w[3] * P3[c])));
     }
+    const curve = line.slice(n0 - 1).concat([nxt[0]]), cl = lineLength(curve);
     line = line.concat(nxt);
+    // the curve belongs to the line after it, except that a curve out of a start access segment stays with it
+    // (an access segment always includes its join to the route, at either end of the trip)
+    if (j.kind === 'access' && isAccess(net, parts[i - 1].e)) { per[i - 1].line = per[i - 1].line.concat(curve.slice(1)); per[i - 1].curveAfter = cl; per[i].line = nxt.slice(); }
+    else { per[i].curve = cl; per[i].line = line.slice(n0 - 1); }
   }
-  return {line, length: lineLength(line), joins};
+  return {line, length: lineLength(line), joins, parts: per};
 }
 
 // Route access areas (draft): a group of stops that share route ends, e.g. Benicia and Martinez at the Carquinez

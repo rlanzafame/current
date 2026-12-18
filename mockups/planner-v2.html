@@ -135,6 +135,7 @@ ul.acc{margin:2px 0;padding-left:1.2rem;font-size:14px}
 .accbox{margin-top:8px;font-size:14px}.accbox summary{cursor:pointer;font-weight:600}.accrow{margin:8px 0 0}
 .acceff{display:flex;flex-direction:column;gap:0;padding-left:8px}.acceff label{margin-top:2px}.acceff input[type=number]{width:4.5em;min-height:32px}
 .routebtn .binbar{display:block;margin-top:4px}
+.joinstag{background:#6a4fa3;color:#fff;font-size:13px;padding:4px 12px;text-align:center}.joinstag a{color:#fff}
 /* Depth information on phones: the "Usually" text moves under the band name, so the preference fits */
 table.cmpt.dtab td{white-space:normal}.dtab .ph{display:none}
 @media(max-width:700px){.dtab th:nth-child(2),.dtab td:nth-child(2){display:none}.dtab .ph{display:block;margin:2px 0 0}.dtab select{font-size:14px;min-height:36px;max-width:9.5em}}
@@ -741,6 +742,9 @@ let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') for (const k in DEF) if (k in o) S[k] = o[k]; } } catch (e) {}
 // Currents always come from NOAA. The synthetic tide is kept only behind ?src=synth, for the offline browser tests.
 S.data = new URLSearchParams(location.search).get('src') === 'synth' ? 'synth' : 'noaa';
+// Draft switch (branch round10-reach-ends): ?joins=1 routes through reach end waypoints with curved joins.
+const JOINS = new URLSearchParams(location.search).get('joins') === '1';
+if (JOINS) addEventListener('load', () => { const t = document.createElement('div'); t.className = 'joinstag'; t.innerHTML = 'Draft: routes use <a href="reach-ends.html">reach ends and curved joins</a> (?joins=1)'; document.body.prepend(t); });
 let SAVED = {};
 try { SAVED = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (e) {}
 if (!S.prefs || typeof S.prefs !== 'object') S.prefs = {};
@@ -779,14 +783,19 @@ function pathFor(a, b, prefs, alt) {
   const N = NET.nw, rl = N.routeLine(NET.net, a, b, prefs), rp = rl && N.routeFromNetwork(NET.net, a, b, prefs);
   if (!rp || rp.length < 2) return null;
   rp.forEach((p, i) => { const pt = rl.parts[i]; if (!pt) return; let l = N.edgeLine(NET.net, pt.e); if (pt.reversed) l = l.slice().reverse(); p.line = l; p.access = N.isAccess(NET.net, pt.e); });
+  // draft (?joins=1): reach ends and access junctions joined by curves (src/network.js joinedLine); each leg's line
+  // starts with the curve into it, and the distances along the route follow the joined line
+  const jl = JOINS ? N.joinedLine(NET.net, rl.parts) : null, jr = jl && NET.dp.joinedRuns(rl.parts, jl.parts, NET.depths);
+  if (jl) rp.forEach((p, i) => { if (i) p.d = rp[i - 1].d + N.lineLength(jl.parts[i - 1].line); if (jl.parts[i]) p.line = jl.parts[i].line; });
   const out = withSynth(rp);
-  out.parts = rl.parts; out.reaches = rl.reaches;
+  out.parts = rl.parts; out.reaches = rl.reaches; out.joins = jl ? jl.joins : null;
   // depth of the route itself; the access segments into the stops are summarized apart (round 9)
   const onRoute = rl.parts.filter(p => !N.isAccess(NET.net, p.e));
-  out.profile = NET.dp.routeProfile(onRoute.length ? onRoute : rl.parts, NET.depths);
+  const keep = rl.parts.map((p, i) => onRoute.length ? !N.isAccess(NET.net, p.e) : true);
+  out.profile = jr ? NET.dp.chainRuns(jr.filter((_, i) => keep[i])) : NET.dp.routeProfile(onRoute.length ? onRoute : rl.parts, NET.depths);
   out.profileStart = onRoute.length && rp[0].access ? rp[1].d : 0;   // where the profile starts along the trip (after the start access)
   out.accessInfo = rl.parts.map((p, i) => ({p, i})).filter(x => N.isAccess(NET.net, x.p.e)).map(({p, i}) => {
-    const stop = [p.e.from, p.e.to].find(id => N.isStop(NET.net.nodes[id])), runs = NET.dp.routeProfile([p], NET.depths);
+    const stop = [p.e.from, p.e.to].find(id => N.isStop(NET.net.nodes[id])), runs = jr ? jr[i] : NET.dp.routeProfile([p], NET.depths);
     return {end: i === 0 ? 'start' : 'finish', name: NET.net.nodes[stop].name, runs, nm: runs && runs.length ? runs.at(-1)[1] : 0};
   });
   routeCache.set(k, out); return out;
