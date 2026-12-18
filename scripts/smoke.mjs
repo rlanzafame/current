@@ -186,8 +186,18 @@ await check('planner: the Detailed wind tab edits this route\'s wind, and Apply 
   const r = await ev(`JSON.stringify(Object.entries(__planner.S.segWind).filter(([k]) => k.startsWith('net:')).map(([k, v]) => v[2]))`);
   await ev(`document.querySelector('#rmode button[data-v=qtd]').click()`);
   return typed === '90' && /"dir":90/.test(r) && noErrors() === true || `table ${typed}, stored ${r}, ${noErrors()}`; });
-await open('mockups/planner-v2.html?map=sketch', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
-await check('planner ?map=sketch: keeps the hand-drawn map', async () => { tilesOnly(); return noErrors(); });
+await check('planner: the wind table\'s "All columns" switch shows distance, speed and time per segment', async () => {
+  await ev(`document.querySelector('#rmode button[data-v=drd]').click()`); await sleep(500);
+  await ev(`document.getElementById('segBtn').click()`); await sleep(300);
+  const vis = () => ev(`(() => { const th = [...document.querySelectorAll('.segtab th')].find(t => t.textContent === 'Dist nm'); return !!th && !th.hidden; })()`);
+  const a = await vis(); await ev(`document.getElementById('segFull').click()`); await sleep(200); const b = await vis();
+  const tot = await ev(`[...document.querySelectorAll('.segtab td')].some(t => t.textContent === 'Total')`);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Cancel').click()`); await ev(`document.querySelector('#rmode button[data-v=qtd]').click()`); await sleep(300);
+  return a !== b && tot || `before ${a}, after ${b}, total row ${tot}`; });
+await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
+await check('planner: no synthetic-currents button; ?src=synth is a test switch only', async () => {
+  tilesOnly(); const r = await ev(`JSON.stringify({btn: !!document.getElementById('dsrc'), data: __planner.S.data, note: document.getElementById('dataNote').textContent})`), o = JSON.parse(r);
+  return !o.btn && o.data === 'synth' && /Test mode/.test(o.note) && noErrors() === true || r; });
 
 ws.close(); proc.kill(); server.close();
 await sleep(300); await rm(prof, {recursive: true, force: true}).catch(() => {});
