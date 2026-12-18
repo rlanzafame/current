@@ -1,2 +1,2 @@
 2026-12-18
-Round 9 (part 2): route picker with dropdowns, depth bands and dredged-channel share; route explorer and Compare alternatives; Depth information
+Round 9 (part 3): route access effects (motored default, current, user minutes, ignore) in the planner and model

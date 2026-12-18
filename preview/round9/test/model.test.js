@@ -166,6 +166,22 @@ test('transit: slack water takes distance / speed; a steady current adds to the 
   const S = still(quickModel(), -0.5); near(m.transit(S, 100, 0.5).T, 48.5 / 2, 0.05, 'speed multiplier');
 });
 
+test('transit: route access is motored, can skip its time, and user minutes are added', () => {
+  // mark the first and last legs of the chain as access segments (as the network marks stop-to-route lines)
+  const pts = m.routePath('alameda', 'pittsburg').map(p => ({...p})); pts[0].access = true; pts[pts.length - 2].access = true;
+  const a0 = pts[1].d, a1 = pts[pts.length - 1].d - pts[pts.length - 2].d, L = pts[pts.length - 1].d;
+  const mk = access => still(m.buildModel({pts, quick: true, motor: false, src: 'avg', avg: 5, wdir: 270, wspd: 15, access}), 1);
+  const off = {cur: false, user: false, extra: 0, ignore: false};
+  const base = m.transit(mk(null), 100).T;
+  near(base, L / 6, 0.03, 'no access settings: as before');
+  const motored = m.transit(mk({spd: 4, start: off, finish: off}), 100).T;
+  near(motored, (L - a0 - a1) / 6 + (a0 + a1) / 4, 0.05, 'access at 4 kt, no current');
+  const skip = m.transit(mk({spd: 4, start: {...off, ignore: true}, finish: {...off, ignore: true}}), 100).T;
+  near(skip, (L - a0 - a1) / 6, 0.05, 'access time ignored');
+  const extra = m.transit(mk({spd: 4, start: {...off, user: true, extra: 30}, finish: {...off, user: true, extra: -10}}), 100).T;
+  near(extra - motored, 0.5, 0.01, '30 min added at the start; negative minutes count as 0');
+});
+
 test('transit: worst and best current, and where they happen, match the recorded track', () => {
   const M = quickModel(), r = m.transit(M, 200, 1, 0, true);
   near(Math.min(...r.tr.map(p => p[2])), r.minU, 1e-12);

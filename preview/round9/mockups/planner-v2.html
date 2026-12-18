@@ -115,7 +115,7 @@ tr.hid td.stk{opacity:1}tr.hid td.stk>*{opacity:.45}
 .reach{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:end;margin:6px 0 8px}.reach label{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:100%}.reach select{max-width:100%}
 .xq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}.xq .note{margin:0;width:100%}
 .btn.sm{min-height:30px;padding:2px 10px;font-size:13px}
-.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}
+.bsw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}
 .binlg{display:flex;flex-wrap:wrap;gap:2px 12px;margin:4px 0}
 .tagc{display:inline-block;font-size:12px;padding:0 7px;border-radius:9px;border:1px solid var(--mut);margin:0 4px 2px 0;white-space:nowrap}
 .flagl{font-size:13px;margin:2px 0}.flagl.bad{color:#c0392b}.flagl.warn{color:#9a6700}
@@ -132,6 +132,8 @@ table.cmpt td:nth-child(2){min-width:10em;max-width:22em;white-space:normal}tabl
 .binbar{display:block;margin:2px 0;width:auto;max-width:100%;height:auto}.xgrid .depth-profile{width:auto;max-width:100%;height:auto}
 .mock{border:1px dashed var(--mut);border-radius:8px;padding:6px 10px;margin-top:10px}
 ul.acc{margin:2px 0;padding-left:1.2rem;font-size:14px}
+.accbox{margin-top:8px;font-size:14px}.accbox summary{cursor:pointer;font-weight:600}.accrow{margin:8px 0 0}
+.acceff{display:flex;flex-direction:column;gap:0;padding-left:8px}.acceff label{margin-top:2px}.acceff input[type=number]{width:4.5em;min-height:32px}
 .routebtn .binbar{display:block;margin-top:4px}
 .ti{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-left:4px}
 .ti.sun{color:var(--gold)}.ti.moon{color:var(--mut)}
@@ -199,6 +201,7 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <div class="mapbox" id="map" aria-label="Route map"></div>
 <button type="button" class="btn routebtn" id="routeBtn"></button>
 <div class="xq" id="xq" hidden></div>
+<details class="accbox" id="accBox"><summary>Route access <span class="note" id="accNote" style="margin:0"></span></summary><div id="accBody"></div></details>
 <label>Plan by <span class="seg" id="pmode"><button type="button" data-v="dep">Departure</button><button type="button" data-v="arr">Arrival</button></span></label>
 </fieldset>
 
@@ -524,6 +527,17 @@ function buildModel(cfg) {
     M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
   }
   if (cfg.noaa) attachNoaa(M, cfg.noaa);
+  // Route access (round 9): the segments from the start stop to the route and from the route to the finish stop
+  // (points marked access) are motored at access.spd, with or without current, or skipped ("ignore the default");
+  // user-defined minutes are added at the start and the end. access: {spd, start: {cur, user, extra, ignore}, finish}
+  var A = cfg.access;
+  M.accA = A || null; M.a0 = 0; M.a1 = 0; M.dw0 = 0; M.dw1 = 0;
+  if (A) {
+    if (pts.length > 2 && pts[0].access) M.a0 = pts[1].d;
+    if (pts.length > 2 && pts[pts.length - 2].access) M.a1 = L - pts[pts.length - 2].d;
+    var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
+    M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
+  }
   M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
   return M;
 }
@@ -600,9 +614,13 @@ function uAt(M, k, tu, shift) {
 function transit(M, tu0, vm, shift, rec) {
   var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
   shift = shift || 0; vm = vm || 1;
+  t += M.dw0 || 0;   // user-defined minutes before reaching the start of the route access
   while (true) {
     var k = Math.min(M.n - 1, Math.round(s / M.ds));
-    var u = uAt(M, k, t, shift), sog = M.vk[k] * vm + u;
+    var acc = !M.accA ? null : s < M.a0 ? M.accA.start : M.a1 && s > M.L - M.a1 ? M.accA.finish : null;
+    if (acc && acc.ignore) { if (s < M.a0) { s = M.a0; continue; } break; }   // no time for this access segment
+    var u = uAt(M, k, t, shift); if (acc && !acc.cur) u = 0;
+    var sog = (acc ? M.accA.spd || 5 : M.vk[k] * vm) + u;
     if (sog < 0.2) { sog = 0.2; stall += h; }
     if (rec) tr.push([t - tu0, s, u]);
     var step = sog * h;
@@ -612,6 +630,7 @@ function transit(M, tu0, vm, shift, rec) {
     s += step; t += h; sumU += u * h;
     if (t - tu0 > 48) break;
   }
+  t += M.dw1 || 0;   // user-defined minutes after the finish access
   var T = t - tu0;
   if (rec) tr.push([T, M.L, tr.length ? tr[tr.length - 1][2] : 0]);
   return {T: T, ben: sumU / T, minU: minU, maxU: maxU, minS: minS, minT: minT, maxS: maxS, maxT: maxT, stall: stall, tr: tr};
@@ -707,6 +726,7 @@ const DEF = {rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 
   hours: [6, 18], tdX: 'clock',
   motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
   wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa', depth: {draft: null, plan: null, unit: 'ft', pref: {}},
+  access: {spd: 5, start: {cur: true, user: false, extra: 0, ignore: false}, finish: {cur: true, user: false, extra: 0, ignore: false}},
   prefs: {}, allPlaces: false};
 const MAXC = 8;
 let S = JSON.parse(JSON.stringify(DEF));
@@ -1060,7 +1080,7 @@ const leastText = st => st.least_ft == null ? '—' : NET.dp.binOf(st.least_ft).
 const tagsHTML = c => c.tags.map(t => '<span class="tagc">' + TAGS[t] + '</span>').join('');
 const flagsHTML = (fl, small) => fl.map(f => '<div class="flagl ' + f.cls + '"' + (small ? ' style="font-size:12px"' : '') + '>⚠ ' + esc(f.text) + '</div>').join('');
 const binLegend = st => '<div class="note binlg">' + NET.dp.BINS.concat([NET.dp.UNCHARTED]).map(b => [b, b.k === 'nc' ? st.uncharted_nm : st.by[b.k]]).filter(([, n]) => n > 0.005)
-  .map(([b, n]) => '<span><i class="sw" style="background:' + b.fill + '"></i>' + b.short + (b.k === 'nc' || b.k === 'dry' ? '' : ' ft') + ' ' + NET.dp.pct(n, st.nm) + '</span>').join('') + '</div>';
+  .map(([b, n]) => '<span><i class="bsw" style="background:' + b.fill + '"></i>' + b.short + (b.k === 'nc' || b.k === 'dry' ? '' : ' ft') + ' ' + NET.dp.pct(n, st.nm) + '</span>').join('') + '</div>';
 // The depth summary shown for a whole route (route picker) and, in the same form, for a reach (comparison)
 function depthBlock(pts, rs, W) {
   const D = NET.dp, st = rs.st;
@@ -1181,7 +1201,7 @@ function depthPopup() {
       '<label>Planning depth <input type="number" id="dP" min="0" max="' + (m ? 15 : 50) + '" step="' + (m ? 0.1 : 1) + '" value="' + (d.plan ? (m ? (d.plan / 3.2808).toFixed(1) : Math.round(d.plan)) : '') + '"> ' + (m ? 'm' : 'ft') + '</label>' +
       '<p class="note">Planning depth: the least depth you would sail into without watching the depth sounder. Stretches charted shallower are flagged.</p></div>' +
       '<div><table class="cmpt"><tr><th>Band (low water)</th><th>Usually</th><th>Your preference</th></tr>' + NET.dp.BINS.map(b =>
-        '<tr><td><i class="sw" style="background:' + b.fill + ';margin-left:0"></i>' + b.label + '</td><td class="note" style="margin:0">' + BAND_NOTE[b.k] + '</td><td><select data-band="' + b.k + '">' +
+        '<tr><td><i class="bsw" style="background:' + b.fill + ';margin-left:0"></i>' + b.label + '</td><td class="note" style="margin:0">' + BAND_NOTE[b.k] + '</td><td><select data-band="' + b.k + '">' +
         ['none', 'prefer', 'avoid'].map(v => '<option value="' + v + '"' + ((d.pref[b.k] || 'none') === v ? ' selected' : '') + '>' + {none: 'No preference', prefer: 'Prefer', avoid: 'Avoid'}[v] + '</option>').join('') + '</select></td></tr>').join('') + '</table></div></div>' +
       '<p class="note">Saved with your planner settings in this browser' + (SAVED[S.boat] ? ', and with your vessel "' + esc(SAVED[S.boat].name) + '"' : '; choose a saved vessel (Polar…) to keep them with the boat') + '. They go into the vessel and trip files when those are built.</p>';
     const num = id => { const e = body.querySelector('#' + id); const v = e ? parseFloat(e.value) : NaN; return isFinite(v) ? v : 0; };
@@ -1827,6 +1847,7 @@ function syncUI() {
   xq.hidden = !many;
   if (many) xq.innerHTML = '<span class="note">Explore routes between these ends:</span>' + ['shallowest', 'deepest', 'shortest', 'longest'].concat(hasDepthPrefs() ? ['best match'] : []).map(t => '<button type="button" class="btn sm" data-x="' + t + '">' + TAGS[t] + '</button>').join('');
   $('depthBtn').disabled = !NET; $('depthNote').textContent = NET ? depthNoteText() : 'needs the route network';
+  renderAccess(pts);
   drawMiniMap();
   $('from').value = S.from; $('days').value = S.days; $('daysOut').textContent = S.days;
   const hr = S.hours, hopt = from => Array.from({length: 9}, (_, i) => i * 3).filter(h => from ? h < 24 : h > 0).map(h => '<option value="' + h + '">' + String(h).padStart(2, '0') + ':00</option>').join('');
@@ -1848,7 +1869,31 @@ function syncUI() {
 }
 function cfg() {
   const pts = routePts();
-  return {pts, quick: S.rmode === 'qtd', motor: S.motor, src: S.src, avg: S.avg, P: vessel(S.boat), spin: S.spin, effUp: S.effUp, effDn: S.effDn, tack: S.tack, gybe: S.gybe, wdir: S.wdir, wspd: S.wspd, segWind: S.segWind[routeKey()]};
+  return {pts, quick: S.rmode === 'qtd', motor: S.motor, src: S.src, avg: S.avg, P: vessel(S.boat), spin: S.spin, effUp: S.effUp, effDn: S.effDn, tack: S.tack, gybe: S.gybe, wdir: S.wdir, wspd: S.wspd, segWind: S.segWind[routeKey()], access: accessCfg(pts)};
+}
+// Route access (round 9): per end, a list of effects on the access segment between the stop and the route.
+// Current applies only where the access segment is long enough to meet any (a developer rule for now:
+// at least ACC_CUR_NM); shorter ones run inside a marina or harbour.
+const ACC_CUR_NM = 0.3;
+const accInfo = (pts, end) => (pts.accessInfo || []).find(x => x.end === end);
+function accessCfg(pts) {
+  const A = S.access || DEF.access, one = e => { const a = accInfo(pts, e), o = Object.assign({}, DEF.access[e], A[e]); o.cur = !!(o.cur && a && a.nm >= ACC_CUR_NM); return o; };
+  return {spd: A.spd > 0 ? A.spd : 5, start: one('start'), finish: one('finish')};
+}
+function renderAccess(pts) {
+  const A = S.access, rows = ['start', 'finish'].map(e => {
+    const a = accInfo(pts, e), o = A[e]; if (!a) return '';
+    const canCur = a.nm >= ACC_CUR_NM, min = Math.round(a.nm / (A.spd || 5) * 60);
+    return '<div class="accrow" data-end="' + e + '"><b>' + (e === 'start' ? 'Start' : 'Finish') + ':</b> ' + esc(a.name) + ' · ' + a.nm.toFixed(2) + ' nm, default ' + (o.ignore ? '<s>' + min + ' min</s>' : min + ' min') + '<div class="acceff">' +
+      '<label' + (canCur ? '' : ' class="off" title="Too short to meet any current (inside the marina or harbour)"') + '><input type="checkbox" data-f="cur"' + (o.cur && canCur ? ' checked' : '') + (canCur ? '' : ' disabled') + '> Current</label>' +
+      '<label><input type="checkbox" data-f="user"' + (o.user ? ' checked' : '') + '> User-defined <input type="number" data-f="extra" min="0" max="240" step="5" value="' + (o.extra || 0) + '"' + (o.user ? '' : ' disabled') + ' aria-label="Extra minutes"> min</label>' +
+      '<label><input type="checkbox" data-f="ignore"' + (o.ignore ? ' checked' : '') + '> Ignore the default for this access segment</label></div></div>';
+  }).join('');
+  $('accBox').hidden = !rows;
+  const tot = ['start', 'finish'].reduce((s, e) => { const a = accInfo(pts, e), o = A[e]; return s + (a && !o.ignore ? a.nm / (A.spd || 5) * 60 : 0) + (a && o.user ? Math.max(0, o.extra || 0) : 0); }, 0);
+  $('accNote').textContent = rows ? '· ' + Math.round(tot) + ' min in all' : '';
+  $('accBody').innerHTML = '<p class="note" style="margin:2px 0 6px">The access segments join each stop to the route (dotted on the map). By default they are motored at the access speed.</p>' +
+    '<label>Access speed <input type="number" id="accSpd" min="1" max="15" step="0.5" value="' + (A.spd || 5) + '"> kt</label>' + rows;
 }
 let waitOpts = null;
 function routeStations() { return [...new Set(routePts().map(p => p.sta).filter(Boolean))]; }
@@ -1906,6 +1951,13 @@ $('pmode').addEventListener('click', e => {
 $('routeBtn').addEventListener('click', () => routePopup());
 $('xq').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) routePopup({view: 'all', pick: b.dataset.x}); });
 $('depthBtn').addEventListener('click', depthPopup);
+$('accBody').addEventListener('change', e => {
+  const t = e.target, A = S.access = JSON.parse(JSON.stringify(Object.assign({}, DEF.access, S.access)));
+  if (t.id === 'accSpd') { const v = parseFloat(t.value); if (v > 0) A.spd = v; }
+  else { const row = t.closest('[data-end]'); if (!row) return; const o = A[row.dataset.end], f = t.dataset.f;
+    if (f === 'extra') { const v = parseFloat(t.value); o.extra = isFinite(v) ? Math.max(0, v) : 0; } else o[f] = t.checked; }
+  syncUI(); recompute();
+});
 $('map').addEventListener('click', () => routePopup());
 $('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
 let daysT = 0;
