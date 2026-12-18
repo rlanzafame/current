@@ -129,6 +129,35 @@ test('offsetLine moves a straight line sideways by the given distance', () => {
   assert.ok(Math.abs(n.haversineNm(pts[0], left[0]) - 0.5) < 0.01);
 });
 
+test('a route never passes through a marina, club, anchorage or town', () => {
+  const ids = Object.keys(net.places);
+  for (const a of ids) for (const b of ids) {
+    if (a === b) continue;
+    const sp = n.shortestPath(net, net.places[a].node, net.places[b].node);
+    assert.ok(sp, `${a} → ${b} has a route`);
+    const through = sp.nodes.slice(1, -1).filter(id => n.isStop(net.nodes[id]));
+    assert.deepEqual(through, [], `${a} → ${b} passes through ${through}`);
+  }
+  // and the rule itself: a stop in the middle is not used even when it is the short way
+  const tiny = {nodes: {A: {lat: 38, lon: -122}, M: {lat: 38, lon: -121.95, kind: 'marina'}, W: {lat: 38.05, lon: -121.95}, B: {lat: 38, lon: -121.9}},
+    edges: [{from: 'A', to: 'M'}, {from: 'M', to: 'B'}, {from: 'A', to: 'W'}, {from: 'W', to: 'B'}]};
+  assert.deepEqual(n.shortestPath(tiny, 'A', 'B').nodes, ['A', 'W', 'B']);
+  assert.deepEqual(n.shortestPath(tiny, 'A', 'M').nodes, ['A', 'M']);
+});
+
+test('no spurs: a node is never reached by two lines through the same point off the node', () => {
+  const key = p => p.map(x => x.toFixed(6)).join(','), pos = id => [raw.nodes[id].lat, raw.nodes[id].lon];
+  for (const id of Object.keys(raw.nodes)) {
+    const seen = new Map();
+    for (const e of raw.edges.filter(e => e.from === id || e.to === id)) {
+      const p = e.from === id ? (e.via?.length ? e.via[0] : pos(e.to)) : (e.via?.length ? e.via.at(-1) : pos(e.from));
+      if (n.haversineNm(pos(id), p) < 0.02 || n.isAccess(raw, e)) continue;   // access lines to two stops may share a first stretch
+      assert.ok(!seen.has(key(p)), `${id}: ${seen.get(key(p))} and ${e.from}>${e.to} run out to it and back (scripts/fix-spurs.mjs)`);
+      seen.set(key(p), `${e.from}>${e.to}`);
+    }
+  }
+});
+
 test('via points lengthen an edge and are followed in order', () => {
   const tiny = {format: 'bay-delta-network', places: {a: {node: 'A'}, b: {node: 'B'}},
     nodes: {A: {lat: 38, lon: -122, corridor_nm: 0.1, confidence: 'h'}, B: {lat: 38, lon: -121.9, corridor_nm: 0.1, confidence: 'h'}},

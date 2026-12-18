@@ -6,7 +6,7 @@
 <title>Bay–Delta route map</title>
 <link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
 <style>
-  :root { --ink: #1d2733; --mute: #5b6775; --line: #d6dbe1; --bg: #f6f7f9; --accent: #c2185b; --ch: #1f4e99; --sb: #1b7f4b; --sh: #b45f06; }
+  :root { --ink: #1d2733; --mute: #5b6775; --line: #d6dbe1; --bg: #f6f7f9; --accent: #c2185b; --ch: #1f4e99; --sb: #1b7f4b; --sh: #b45f06; --acc: #6a4fa3; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
   body { display: grid; grid-template-columns: 330px 1fr; height: 100vh; }
@@ -80,6 +80,7 @@
     <div><span class="key" style="border-color:var(--sb);border-top-style:dashed"></span>Small-boat line</div>
     <div><span class="key" style="border-color:var(--sh);border-top-style:dotted"></span>Near-shore line</div>
     <div><span class="key" style="border-color:#7a8796;border-top-style:dashed;border-top-width:2px"></span>Straight guess, not yet drawn</div>
+    <div><span class="key" style="border-color:var(--acc);border-top-style:dotted"></span>Access line: one marina, club or anchorage to the shared lines</div>
     <div><span class="key" style="border-color:var(--accent);border-top-width:6px;opacity:.5"></span>Selected route</div>
     <div><span class="key" style="border-color:#3b3f46;border-top-width:1px"></span>Shoreline (NOAA ENC) · <span class="key" style="border-color:#3b3f46;border-top-width:2px;width:14px"></span>piers, breakwaters · <span class="key" style="border-color:#3b3f46;border-top-style:dashed;border-top-width:1px;width:14px"></span>submerged ruins</div>
   </div>
@@ -114,7 +115,7 @@
 <script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
 <script type="module">
 import {STATIONS} from '../src/model.js';
-import {attachPlaces, edgeLine, lineLength, routeLine, reachChoice, haversineNm, LINES, validate} from '../src/network.js';
+import {attachPlaces, edgeLine, lineLength, routeLine, reachChoice, haversineNm, LINES, validate, isAccess} from '../src/network.js';
 import {newMeta, withMeta, touch, store, newId, slug, download as dl, pickFile, metaDialog, SaveStatus} from '../src/appfile.js';
 
 const $ = id => document.getElementById(id);
@@ -206,6 +207,7 @@ const lineStyle = e => {
   const unchecked = !e.via_source || e.via_source.startsWith('straight');
   if (e.line === 'smallboat') return {color: getVar('--sb'), weight: 3, dashArray: '8 6'};
   if (e.line === 'shore') return {color: getVar('--sh'), weight: 3, dashArray: '2 6'};
+  if (isAccess(net, e)) return {color: getVar('--acc'), weight: 3, dashArray: '1 6', lineCap: 'round'};
   return unchecked ? {color: '#7a8796', weight: 2, dashArray: '6 6'} : {color: getVar('--ch'), weight: 3};
 };
 function getVar(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
@@ -215,7 +217,7 @@ function drawNetwork() {
   net.edges.forEach((e, i) => {
     const pl = L.polyline(edgeLine(net, e), {...lineStyle(e), interactive: true}).addTo(gNet);
     const L_ = lineLength(edgeLine(net, e));
-    pl.bindPopup(() => `<b>${nodeName(e.from)} → ${nodeName(e.to)}</b><br>${L_.toFixed(1)} nm${e.reach ? `<br>${net.reaches[e.reach].name}: ${LINES[e.line]}` : ''}<br><span class="note">${e.via_note || e.via_source || 'straight'}</span>`);
+    pl.bindPopup(() => `<b>${nodeName(e.from)} → ${nodeName(e.to)}</b><br>${L_.toFixed(1)} nm${e.reach ? `<br>${net.reaches[e.reach].name}: ${LINES[e.line]}` : ''}${isAccess(net, e) ? '<br>Access line: used only by trips to or from this stop' : ''}<br><span class="note">${e.via_note || e.via_source || 'straight'}</span>`);
     pl.on('click', ev => { if (editing) { L.DomEvent.stop(ev); pl.closePopup(); editEdge(i, ev.latlng); } });
   });
   for (const [id, n] of Object.entries(net.nodes)) {

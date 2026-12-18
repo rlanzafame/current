@@ -77,7 +77,7 @@ await check('map: saving a route file stores it with metadata', async () => {
   await ev(`document.getElementById('save').click()`); await fillDialog('Smoke route');
   const f = await ev(`JSON.stringify(Object.values(JSON.parse(localStorage.getItem('bay-delta-files-route') || '{}')))`);
   const st = await ev(`document.getElementById('save-status').textContent`);
-  return /Smoke route/.test(f) && /pittsburg/.test(f) && /"via":\["chain_s"/.test(f) && /Saved/.test(st) || f + ' / ' + st; });
+  return /Smoke route/.test(f) && /pittsburg/.test(f) && /"via":\["chain_w"/.test(f) && /Saved/.test(st) || f + ' / ' + st; });
 
 // wind page
 await open('mockups/wind-segments.html', {wait: `window.__wind && document.querySelector('#summary b')`});

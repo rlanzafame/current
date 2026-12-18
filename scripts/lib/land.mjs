@@ -83,10 +83,12 @@ export function buildLand(dir) {
 // cells whose charted depth area has a least depth (DRVAL1) of at least minM metres below chart datum:
 // harbour-scale depth areas (layer 227) inside harbour cover, approach (232) elsewhere
 export function buildDeep(dir, minM, cover) {
-  const DH = new Uint8Array(NX * NY), DA = new Uint8Array(NX * NY), out = new Uint8Array(NX * NY);
-  for (const f of load(dir, 'harbour_227')) if (f.properties.DRVAL1 >= minM) for (const p of polys(f.geometry)) fill(DH, p);
-  for (const f of load(dir, 'approach_232')) if (f.properties.DRVAL1 >= minM) for (const p of polys(f.geometry)) fill(DA, p);
-  for (let i = 0; i < out.length; i++) out[i] = cover[i] ? DH[i] : DA[i];
+  const DH = new Uint8Array(NX * NY), HH = new Uint8Array(NX * NY), DA = new Uint8Array(NX * NY), out = new Uint8Array(NX * NY);
+  // 5 cm slack: charted bands are in metres (1.8, 3.6, ...), so "6 ft" (1.83 m) must include the 1.8 m band
+  for (const f of load(dir, 'harbour_227')) for (const p of polys(f.geometry)) { fill(HH, p); if (f.properties.DRVAL1 >= minM - 0.05) fill(DH, p); }
+  for (const f of load(dir, 'approach_232')) if (f.properties.DRVAL1 >= minM - 0.05) for (const p of polys(f.geometry)) fill(DA, p);
+  // harbour depths where the harbour layer has any (the cached harbour layer has gaps, e.g. the San Joaquin), else approach
+  for (let i = 0; i < out.length; i++) out[i] = cover[i] && HH[i] ? DH[i] : DA[i];
   return out;
 }
 

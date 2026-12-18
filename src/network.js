@@ -18,6 +18,14 @@ export function edgeLine(net, e) {
 }
 export const lineLength = pts => pts.reduce((s, p, i) => i ? s + haversineNm(pts[i - 1], p) : 0, 0);
 
+// Stops are nodes a trip starts or ends at (marinas, clubs, anchorages, towns, places added on the map): a route
+// never passes through one. Every other node (waypoints, gates) lies on the shared lines.
+export const STOP_KINDS = ['marina', 'club', 'anchorage', 'town', 'place'];
+export const isStop = n => !!n && STOP_KINDS.includes(n.kind);
+// An access line leads from a stop to the shared network (marina entrance to the channel); drawn apart from
+// the shared lines on the maps.
+export const isAccess = (net, e) => isStop(net.nodes[e.from]) || isStop(net.nodes[e.to]);
+
 // Copy the place library into the network (net.places = {id: {...place, node}}). Places without a node of their
 // own are skipped with a warning in the returned list.
 export function attachPlaces(net, lib) {
@@ -78,6 +86,7 @@ export function shortestPath(net, from, to, prefs) {
     if (u === null) return null;
     if (u === to) break;
     done.add(u);
+    if (u !== from && isStop(net.nodes[u])) continue;   // no passing through a marina, club or anchorage
     for (const [v, L, e] of adj[u] || []) if (!(v in dist) || dist[u] + L < dist[v]) { dist[v] = dist[u] + L; prev[v] = [u, e]; }
   }
   const nodes = [to], edges = []; while (nodes[0] !== from) { const [u, e] = prev[nodes[0]]; edges.unshift(e); nodes.unshift(u); }

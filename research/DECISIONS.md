@@ -100,6 +100,14 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
   - **Wind in the planner:** when the wind page is wired in, it becomes another tab, **"Detailed wind"**.
   - **Planner map:** it stays as it is for now. `planner-v2.html?map=noaa` is a trial that draws the NOAA shoreline outline instead, for comparison.
   - **Next round:** one more round of revisions for the route map and wind pages, then a quick review, then wiring both into the planner.
+- **Line review (2026-12-17):**
+  - **Stops and shared lines.** Marinas, clubs, anchorages and towns are *stops*: a trip starts or ends there, and no route passes through one. Every other node lies on the shared lines. The line from a stop to the shared lines is an **access line**, drawn as purple dots on the maps (`isStop` and `isAccess` in `src/network.js`).
+  - **Current stations are references, not waypoints.** A node keeps its station for the current, but it sits on the line the boat sails. Waypoints that sat off the line (Middle Point, Simmons, Sherman, Davis, Mare Island Strait and others), with routes running out to them and back, were moved onto the line (`scripts/fix-spurs.mjs`; a test keeps it so). Pittsburg, Antioch and Fort Baker got a junction on the line and an access line.
+  - **Channel lines follow the middle** of the channel: between the shores, or with `--deep-ft 12` the middle of the water charted 12 ft or deeper, roughly the white part of the chart (`scripts/center.mjs`).
+  - **Montezuma Slough** branches southwest of Chain Island and uses the channel west of it. Rio Vista lines keep to the Collinsville shore. The loop leaves the slough heading south along the edge of Grizzly Bay to Suisun Slough Light 9, instead of crossing the bay.
+  - **Richmond** starts off the Richmond Yacht Club (Brickyard Cove) instead of Marina Bay.
+  - **Still to do from the review:** alternate lines Southampton → Pt San Pablo (inside: near the piers and inside East Brother; outside: outside Red Rock in the deepest channel); a deep-water option through Carquinez Strait and staying outside the rocks off Benicia (needs the ENC rock layer); the Benicia Marina access line from inside the basin.
+  - **Line editing tool, when it becomes one:** review a whole area at once, with each line switched on or off and every option of a reach visible together. Show summary facts (length, depth profile along the line from the ENC depth areas). Drag points to move them, and add or remove points on a line. Comments and edits still apply to one line at a time. Not now: other parts of the app come first.
 
 ## Trip library (community)
 - The main developer occasionally commits trip files into a **library** in the repo. Users on desktop *and* mobile can search and use it, read-only on mobile.
