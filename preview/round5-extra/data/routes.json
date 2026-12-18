@@ -10,14 +10,26 @@
     "pittsburg_montezuma": {
       "name": "Pittsburg round trip through Montezuma Slough",
       "from": "pittsburg",
-      "via": ["chain_s", "mz_east", "mz_mid", "mz_west", "grizzly"],
+      "via": [
+        "chain_w",
+        "mz_east",
+        "mz_mid",
+        "mz_west",
+        "grizzly"
+      ],
       "to": "pittsburg",
       "reaches": {},
       "default": true,
       "checked": false,
-      "description": "Up the Sacramento River past Chain Island to Collinsville, west through Montezuma Slough, across Grizzly Bay and back down Suisun Bay.",
-      "notes": "Fixed bridge: Grizzly Island Road crosses the slough near Beldon's Landing with 21 ft charted vertical clearance, too low for most sailboat masts. Gates: the Suisun Marsh Salinity Control Gates near the east end are usually operated October to May, when boats pass through a boat lock (operated about 07:00 to 17:00); from June to September the gates stand open. Check DWR's current notice. Depth: Grizzly Bay is charted 0 to 6 ft at MLLW for about 3 nm of the crossing, and parts of the slough are charted 0 to 6 ft; go near high water with a shallow draft. The slough is narrow; the line follows the deepest charted water where it connects.",
-      "limits": {"air_draft_ft": 21, "shallowest_band_ft": [0, 6]},
+      "description": "Up New York Slough to the channel west of Chain Island, west through Montezuma Slough, south along the west edge of Grizzly Bay to Suisun Slough Light 9, past Roe Island and back up Suisun Bay.",
+      "notes": "Fixed bridge: Grizzly Island Road crosses the slough near Beldon's Landing with 21 ft charted vertical clearance, too low for most sailboat masts. Gates: the Suisun Marsh Salinity Control Gates near the east end are usually operated October to May, when boats pass through a boat lock (operated about 07:00 to 17:00); from June to September the gates stand open. Check DWR's current notice. Depth: about 2.3 nm of the loop is charted 0 to 6 ft at MLLW (parts of the slough, and the edge of Grizzly Bay between Light 9 and Roe Island); go near high water with a shallow draft. The slough is narrow; the line follows the deepest charted water where it connects.",
+      "limits": {
+        "air_draft_ft": 21,
+        "shallowest_band_ft": [
+          0,
+          6
+        ]
+      },
       "sources": [
         "NOAA ENC (bridge VERCLR, depth areas), via scripts/route-facts.mjs, 2026-12-17",
         "DWR boat lock notices for the Suisun Marsh Salinity Control Gates, 2021 and 2023: https://demo2.parks.ca.gov/pages/28702/files/2023_Boat_and_Waterways_InstallationNotification_7-19-23_signed.doc.pdf",

@@ -9,13 +9,13 @@
   "nodes": {
     "fortman": {
       "name": "Fortman Marina",
-      "lat": 37.7787,
-      "lon": -122.2474,
+      "lat": 37.777388,
+      "lon": -122.245367,
       "kind": "marina",
       "station": "SFB1215/8",
       "confidence": "h",
       "corridor_nm": 0.08,
-      "note": "moved off land onto water in the ENC land check (37.779, -122.247 was on land)"
+      "note": "moved off land onto water in the ENC land check (37.779, -122.247 was on land); moved to the middle of the channel by scripts/center.mjs"
     },
     "brooklyn": {
       "name": "Brooklyn Basin",
@@ -29,12 +29,13 @@
     },
     "estuary": {
       "name": "Estuary entrance",
-      "lat": 37.796,
-      "lon": -122.325,
+      "lat": 37.79767,
+      "lon": -122.3264,
       "kind": "waypoint",
       "station": "SFB1213/12",
       "confidence": "h",
-      "corridor_nm": 0.15
+      "corridor_nm": 0.15,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "treasure": {
       "name": "Treasure Is. (east)",
@@ -88,21 +89,23 @@
     },
     "davis": {
       "name": "Davis Point",
-      "lat": 38.055,
-      "lon": -122.265,
+      "lat": 38.05848,
+      "lon": -122.26417,
       "kind": "waypoint",
       "station": "SFB1316/9",
       "confidence": "h",
-      "corridor_nm": 0.6
+      "corridor_nm": 0.6,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "carquinez": {
       "name": "Carquinez Bridge",
-      "lat": 38.061,
-      "lon": -122.227,
+      "lat": 38.059313,
+      "lon": -122.225417,
       "kind": "waypoint",
       "station": "SFB1318/9",
       "confidence": "h",
-      "corridor_nm": 0.4
+      "corridor_nm": 0.4,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "roe": {
       "name": "Roe Island reach, buoy G \"17\"",
@@ -118,21 +121,23 @@
     },
     "middle": {
       "name": "Middle Point",
-      "lat": 38.052,
-      "lon": -121.96,
+      "lat": 38.05569,
+      "lon": -121.95402,
       "kind": "waypoint",
       "station": "SFB1324/8",
       "confidence": "h",
-      "corridor_nm": 0.8
+      "corridor_nm": 0.8,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "simmons": {
       "name": "Simmons Point",
-      "lat": 38.05,
-      "lon": -121.93,
+      "lat": 38.04742,
+      "lon": -121.9326,
       "kind": "waypoint",
       "station": "SFB1325/9",
       "confidence": "h",
-      "corridor_nm": 0.6
+      "corridor_nm": 0.6,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "pittsburg": {
       "name": "Pittsburg",
@@ -155,13 +160,13 @@
     },
     "sherman": {
       "name": "Sherman Is. east",
-      "lat": 38.0312,
-      "lon": -121.7372,
+      "lat": 38.02815,
+      "lon": -121.73815,
       "kind": "waypoint",
       "station": "SFB1329/8",
       "confidence": "h",
       "corridor_nm": 0.4,
-      "note": "moved off land onto water in the ENC land check (38.042, -121.75 was on land)"
+      "note": "moved off land onto water in the ENC land check (38.042, -121.75 was on land); moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back); review 2026-12-17: moved between San Joaquin River Lights 17 and 18 (ENC) so the line passes south of 17 and 17A"
     },
     "jersey": {
       "name": "Jersey Point",
@@ -184,13 +189,13 @@
     },
     "vulcan": {
       "name": "Vulcan Island",
-      "lat": 37.9896,
-      "lon": -121.4006,
+      "lat": 37.98989,
+      "lon": -121.40209,
       "kind": "waypoint",
       "station": "PCT0936/1",
       "confidence": "s",
       "corridor_nm": 0.15,
-      "note": "check: SSC moved 2 nm west; vulcan→ssc now runs back downstream; moved off land onto water in the ENC land check (37.99, -121.4 was on land)"
+      "note": "check: SSC moved 2 nm west; vulcan→ssc now runs back downstream; moved off land onto water in the ENC land check (37.99, -121.4 was on land); moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "ssc": {
       "name": "Stockton Sailing Club (mid-channel off the club)",
@@ -215,21 +220,22 @@
       "note": "moved off land onto water in the ENC land check (37.866, -122.318 was on land)"
     },
     "richmond_marina": {
-      "name": "Richmond (Marina Bay)",
-      "lat": 37.912,
-      "lon": -122.352,
+      "name": "Richmond Yacht Club (Brickyard Cove)",
+      "lat": 37.905638,
+      "lon": -122.379602,
       "kind": "marina",
       "station": "PCT0661/1",
       "confidence": "s",
       "corridor_nm": 0.3,
       "checked": true,
-      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Richmond Marina Bay\""
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Richmond Marina Bay\"",
+      "note": "review 2026-12-17: moved from Marina Bay to the Richmond Yacht Club entrance channel; moved to the middle of the channel by scripts/center.mjs"
     },
     "benicia_bridge": {
       "name": "Benicia Bridge",
       "lat": 38.042,
       "lon": -122.125,
-      "kind": "marina",
+      "kind": "waypoint",
       "station": "s06010/16",
       "confidence": "h",
       "corridor_nm": 0.5
@@ -393,13 +399,14 @@
     },
     "mare_strait": {
       "name": "Mare Island Strait entrance",
-      "lat": 38.063,
-      "lon": -122.2547,
+      "lat": 38.06077,
+      "lon": -122.25158,
       "kind": "waypoint",
       "station": "SFB1316/9",
       "confidence": "i",
       "corridor_nm": 0.1,
-      "checked": false
+      "checked": false,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "vallejo_yc": {
       "name": "Vallejo Yacht Club (mid-strait)",
@@ -448,23 +455,25 @@
     },
     "sac_decker": {
       "name": "Decker Island",
-      "lat": 38.0935,
-      "lon": -121.734,
+      "lat": 38.09398,
+      "lon": -121.73527,
       "kind": "waypoint",
       "station": null,
       "confidence": "i",
       "corridor_nm": 0.2,
-      "checked": false
+      "checked": false,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "sac_threemile": {
       "name": "Threemile Slough",
-      "lat": 38.1106,
-      "lon": -121.7052,
+      "lat": 38.11331,
+      "lon": -121.70867,
       "kind": "waypoint",
       "station": null,
       "confidence": "i",
       "corridor_nm": 0.15,
-      "checked": false
+      "checked": false,
+      "note": "moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)"
     },
     "rio_vista": {
       "name": "Rio Vista",
@@ -517,9 +526,9 @@
       "corridor_nm": 0.02,
       "checked": true,
       "name": "Montezuma Slough, east end",
-      "lat": 38.076,
-      "lon": -121.8826,
-      "note": "narrow slough (about 50–70 m); salinity control gates with a boat passage near the east end: check operation before going",
+      "lat": 38.072138,
+      "lon": -121.875437,
+      "note": "narrow slough (about 50–70 m); salinity control gates with a boat passage near the east end: check operation before going; moved onto the shared line by scripts/fix-spurs.mjs (it sat off the line, so routes ran out to it and back)",
       "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Montezuma Slough\""
     },
     "mz_mid": {
@@ -552,11 +561,51 @@
       "confidence": "n",
       "corridor_nm": 0.3,
       "checked": true,
-      "name": "Grizzly Bay",
-      "lat": 38.112,
-      "lon": -122.0199,
-      "note": "very shallow bay (mostly 1–2 m at low water): check the tide",
+      "name": "Grizzly Bay, off Suisun Slough Light 9",
+      "lat": 38.107,
+      "lon": -122.053,
+      "note": "very shallow bay (mostly 1–2 m at low water): check the tide; review 2026-12-17: moved to just east of Suisun Slough Entrance Light 9 (ENC 38.10815, -122.05616)",
       "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"Grizzly Bay\""
+    },
+    "pittsburg_j": {
+      "name": "Off Pittsburg",
+      "lat": 38.04329,
+      "lon": -121.88582,
+      "kind": "waypoint",
+      "station": "SFB1326/9",
+      "confidence": "h",
+      "corridor_nm": 0.4,
+      "note": "junction on the shared line for Pittsburg, made by scripts/fix-spurs.mjs"
+    },
+    "antioch_j": {
+      "name": "Off Antioch Point",
+      "lat": 38.02474,
+      "lon": -121.82346,
+      "kind": "waypoint",
+      "station": "SFB1327/13",
+      "confidence": "h",
+      "corridor_nm": 0.4,
+      "note": "junction on the shared line for Antioch Point, made by scripts/fix-spurs.mjs"
+    },
+    "fortbaker_j": {
+      "name": "Off Fort Baker",
+      "lat": 37.829795,
+      "lon": -122.471995,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.05,
+      "note": "junction on the shared line for Fort Baker (Horseshoe Bay), made by scripts/fix-spurs.mjs"
+    },
+    "chain_w": {
+      "name": "Southwest of Chain Island",
+      "lat": 38.06699,
+      "lon": -121.86058,
+      "kind": "waypoint",
+      "station": "SFB1326/9",
+      "confidence": "i",
+      "corridor_nm": 0.1,
+      "note": "review 2026-12-17: split point for Montezuma Slough, west of Chain Island"
     }
   },
   "edges": [
@@ -565,55 +614,68 @@
       "to": "brooklyn",
       "via": [
         [
-          37.778738,
-          -122.248218
+          37.778288,
+          -122.249357
+        ],
+        [
+          37.783913,
+          -122.257623
+        ],
+        [
+          37.784813,
+          -122.261042
+        ],
+        [
+          37.786388,
+          -122.262183
         ]
       ],
-      "via_source": "USACE NCF centerline",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_source": "routed",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores with scripts/center.mjs"
     },
     {
       "from": "brooklyn",
       "to": "estuary",
       "via": [
         [
-          37.793001,
-          -122.280557
+          37.785938,
+          -122.264463
         ],
         [
-          37.79303,
-          -122.30624
+          37.790438,
+          -122.273582
         ],
         [
-          37.79633,
-          -122.32528
+          37.793138,
+          -122.278427
+        ],
+        [
+          37.793138,
+          -122.288402
+        ],
+        [
+          37.792013,
+          -122.299802
+        ],
+        [
+          37.792688,
+          -122.306643
         ]
       ],
-      "via_source": "USACE NCF centerline",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); extra point south of a small point of shore at Brooklyn Basin"
+      "via_source": "routed",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); extra point south of a small point of shore at Brooklyn Basin; centred in the water between the shores with scripts/center.mjs"
     },
     {
       "from": "estuary",
       "to": "treasure",
       "via": [
         [
-          37.79767,
-          -122.3264
-        ],
-        [
-          37.80089,
-          -122.34036
-        ],
-        [
-          37.80359,
-          -122.34549
-        ],
-        [
-          37.80741,
-          -122.3427
+          37.803488,
+          -122.342553
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "routed",
+      "via_note": "review 2026-12-17: straight from the estuary entrance; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "treasure",
@@ -656,16 +718,28 @@
       "to": "davis",
       "via": [
         [
-          38.05178,
-          -122.32753
+          38.030963,
+          -122.363927
         ],
         [
-          38.05978,
-          -122.28167
+          38.035688,
+          -122.349107
+        ],
+        [
+          38.046713,
+          -122.315477
+        ],
+        [
+          38.055713,
+          -122.279852
+        ],
+        [
+          38.059313,
+          -122.270733
         ]
       ],
-      "via_source": "drawn",
-      "via_note": "Pinole Shoal Channel midline from the USACE NCF reach polygon",
+      "via_source": "routed",
+      "via_note": "Pinole Shoal Channel midline from the USACE NCF reach polygon; centred in water charted 12 ft or deeper with scripts/center.mjs",
       "reach": "pinole",
       "line": "channel"
     },
@@ -674,28 +748,21 @@
       "to": "carquinez",
       "via": [
         [
-          38.05848,
-          -122.26417
+          38.062238,
+          -122.255342
         ],
         [
-          38.06094,
-          -122.24912
-        ],
-        [
-          38.06487,
-          -122.24717
+          38.062238,
+          -122.233967
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "routed",
+      "via_note": "centred in water charted 12 ft or deeper with scripts/center.mjs"
     },
     {
       "from": "carquinez",
       "to": "benicia_bridge",
       "via": [
-        [
-          38.06066,
-          -122.22713
-        ],
         [
           38.059893,
           -122.225715
@@ -755,10 +822,6 @@
         [
           38.058,
           -121.96271
-        ],
-        [
-          38.05569,
-          -121.95402
         ]
       ],
       "via_source": "USACE NCF centerline"
@@ -766,26 +829,13 @@
     {
       "from": "middle",
       "to": "simmons",
-      "via": [
-        [
-          38.05569,
-          -121.95402
-        ],
-        [
-          38.04742,
-          -121.9326
-        ]
-      ],
+      "via": [],
       "via_source": "USACE NCF centerline"
     },
     {
       "from": "simmons",
-      "to": "pittsburg",
+      "to": "pittsburg_j",
       "via": [
-        [
-          38.04742,
-          -121.9326
-        ],
         [
           38.04489,
           -121.92344
@@ -801,22 +851,14 @@
         [
           38.04535,
           -121.88959
-        ],
-        [
-          38.04329,
-          -121.88582
         ]
       ],
       "via_source": "USACE NCF centerline"
     },
     {
-      "from": "pittsburg",
-      "to": "antioch",
+      "from": "pittsburg_j",
+      "to": "antioch_j",
       "via": [
-        [
-          38.04329,
-          -121.88582
-        ],
         [
           38.03715,
           -121.88055
@@ -836,119 +878,197 @@
         [
           38.02757,
           -121.82863
-        ],
-        [
-          38.02474,
-          -121.82346
         ]
       ],
       "via_source": "USACE NCF centerline"
     },
     {
-      "from": "antioch",
+      "from": "antioch_j",
       "to": "sherman",
       "via": [
         [
-          38.02474,
-          -121.82346
+          38.020613,
+          -121.814447
         ],
         [
-          38.02168,
-          -121.81796
+          38.021063,
+          -121.807322
         ],
         [
-          38.0209,
-          -121.81122
+          38.022638,
+          -121.802478
         ],
         [
-          38.02815,
-          -121.77023
+          38.026463,
+          -121.777397
         ],
         [
-          38.02778,
-          -121.74966
+          38.028938,
+          -121.767423
+        ],
+        [
+          38.028038,
+          -121.759728
+        ],
+        [
+          38.025788,
+          -121.752032
+        ],
+        [
+          38.028038,
+          -121.738067
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "routed",
+      "via_note": "centred in water charted 12 ft or deeper with scripts/center.mjs"
     },
     {
       "from": "sherman",
       "to": "jersey",
       "via": [
         [
-          38.02778,
-          -121.74966
+          38.028938,
+          -121.732652
         ],
         [
-          38.02802,
-          -121.73799
+          38.033663,
+          -121.720967
         ],
         [
-          38.03345,
-          -121.7221
+          38.035688,
+          -121.705863
         ],
         [
-          38.03522,
-          -121.7083
-        ],
-        [
-          38.03817,
-          -121.70249
-        ],
-        [
-          38.0453,
-          -121.69532
+          38.044913,
+          -121.695033
         ]
       ],
-      "via_source": "USACE NCF centerline"
+      "via_source": "routed",
+      "via_note": "centred in water charted 12 ft or deeper with scripts/center.mjs"
     },
     {
       "from": "jersey",
       "to": "sevenmile",
       "via": [
         [
-          38.06772,
-          -121.6813
+          38.046938,
+          -121.695602
         ],
         [
-          38.09262,
-          -121.67666
+          38.054138,
+          -121.689332
         ],
         [
-          38.0949,
-          -121.6605
+          38.060438,
+          -121.678787
         ],
         [
-          38.08946,
-          -121.63547
+          38.066288,
+          -121.677078
         ],
         [
-          38.10163,
-          -121.62142
+          38.078438,
+          -121.678503
+        ],
+        [
+          38.083838,
+          -121.679642
+        ],
+        [
+          38.089463,
+          -121.678787
+        ],
+        [
+          38.095088,
+          -121.673657
+        ],
+        [
+          38.095988,
+          -121.666248
+        ],
+        [
+          38.095313,
+          -121.659407
+        ],
+        [
+          38.087888,
+          -121.648862
+        ],
+        [
+          38.086763,
+          -121.642307
+        ],
+        [
+          38.087438,
+          -121.637747
+        ],
+        [
+          38.090363,
+          -121.632618
+        ],
+        [
+          38.097563,
+          -121.630907
+        ],
+        [
+          38.102063,
+          -121.623497
+        ],
+        [
+          38.103638,
+          -121.613238
         ]
       ],
-      "via_source": "drawn",
-      "via_note": "drawn from the NOAA chart along the San Joaquin DWSC around Bradford Island; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_source": "routed",
+      "via_note": "drawn from the NOAA chart along the San Joaquin DWSC around Bradford Island; kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in water charted 12 ft or deeper with scripts/center.mjs"
     },
     {
       "from": "sevenmile",
       "to": "prisoners",
       "via": [
         [
-          38.09478,
-          -121.57735
+          38.103413,
+          -121.602692
         ],
         [
-          38.07304,
-          -121.56593
+          38.100713,
+          -121.597847
         ],
         [
-          38.06606,
-          -121.55823
+          38.096663,
+          -121.579608
+        ],
+        [
+          38.093063,
+          -121.575617
+        ],
+        [
+          38.088113,
+          -121.574193
+        ],
+        [
+          38.082488,
+          -121.573052
+        ],
+        [
+          38.078213,
+          -121.569347
+        ],
+        [
+          38.072363,
+          -121.561937
+        ],
+        [
+          38.067638,
+          -121.559657
+        ],
+        [
+          38.061788,
+          -121.558518
         ]
       ],
-      "via_source": "drawn",
-      "via_note": "drawn from the NOAA chart: east past Webb Tract, south along Andrus Island; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_source": "routed",
+      "via_note": "drawn from the NOAA chart: east past Webb Tract, south along Andrus Island; kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in water charted 12 ft or deeper with scripts/center.mjs"
     },
     {
       "from": "prisoners",
@@ -1001,10 +1121,6 @@
         [
           37.99525,
           -121.41787
-        ],
-        [
-          37.98989,
-          -121.40209
         ]
       ],
       "via_source": "USACE NCF centerline"
@@ -1013,10 +1129,6 @@
       "from": "vulcan",
       "to": "ssc",
       "via": [
-        [
-          37.98989,
-          -121.40209
-        ],
         [
           37.98539,
           -121.39093
@@ -1050,30 +1162,30 @@
       "to": "southampton",
       "via": [
         [
-          37.909238,
-          -122.353667
+          37.904963,
+          -122.381312
         ],
         [
-          37.903128,
-          -122.367029
+          37.905863,
+          -122.390432
         ],
         [
-          37.90475,
-          -122.39889
+          37.905638,
+          -122.394137
+        ],
+        [
+          37.900463,
+          -122.400123
         ]
       ],
       "note": "spur: draft joins the chain at Southampton Shoal; check the Richmond channel",
-      "via_source": "USACE NCF centerline",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_source": "routed",
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores (no connected water 12 ft or deeper) with scripts/center.mjs"
     },
     {
       "from": "estuary",
       "to": "bbw",
       "via": [
-        [
-          37.79767,
-          -122.3264
-        ],
         [
           37.80089,
           -122.34036
@@ -1172,13 +1284,13 @@
     },
     {
       "from": "gg_center",
-      "to": "fortbaker",
+      "to": "fortbaker_j",
       "via": [],
       "via_source": "straight",
       "via_note": "no centerline within 1.2 nm of Golden Gate Bridge, center span"
     },
     {
-      "from": "fortbaker",
+      "from": "fortbaker_j",
       "to": "yellow_bluff",
       "via": [],
       "via_source": "straight",
@@ -1259,26 +1371,13 @@
     {
       "from": "davis",
       "to": "mare_strait",
-      "via": [
-        [
-          38.05848,
-          -122.26417
-        ],
-        [
-          38.06077,
-          -122.25158
-        ]
-      ],
+      "via": [],
       "via_source": "USACE NCF centerline"
     },
     {
       "from": "mare_strait",
       "to": "vallejo_yc",
       "via": [
-        [
-          38.06077,
-          -122.25158
-        ],
         [
           38.06094,
           -122.24912
@@ -1315,24 +1414,40 @@
       "to": "benicia_marina",
       "via": [
         [
-          38.06066,
-          -122.22713
+          38.059763,
+          -122.222282
         ],
         [
-          38.05211,
-          -122.18837
+          38.061563,
+          -122.216582
         ],
         [
-          38.04131,
-          -122.15759
+          38.054588,
+          -122.180957
         ],
         [
-          38.04176,
-          -122.15673
+          38.045363,
+          -122.172407
+        ],
+        [
+          38.040188,
+          -122.168987
+        ],
+        [
+          38.038388,
+          -122.159867
+        ],
+        [
+          38.041088,
+          -122.155307
+        ],
+        [
+          38.042888,
+          -122.155877
         ]
       ],
       "via_source": "routed",
-      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores with scripts/center.mjs"
     },
     {
       "from": "benicia_marina",
@@ -1351,20 +1466,32 @@
       "to": "martinez",
       "via": [
         [
-          38.06066,
-          -122.22713
+          38.059763,
+          -122.222282
         ],
         [
-          38.05076,
-          -122.1821
+          38.061563,
+          -122.216582
         ],
         [
-          38.03196,
-          -122.14532
+          38.054588,
+          -122.180957
+        ],
+        [
+          38.045363,
+          -122.172407
+        ],
+        [
+          38.039513,
+          -122.168703
+        ],
+        [
+          38.030963,
+          -122.139347
         ]
       ],
       "via_source": "routed",
-      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores with scripts/center.mjs"
     },
     {
       "from": "martinez",
@@ -1392,10 +1519,6 @@
         [
           38.08972,
           -121.74208
-        ],
-        [
-          38.09398,
-          -121.73527
         ]
       ],
       "via_source": "USACE NCF centerline"
@@ -1403,26 +1526,13 @@
     {
       "from": "sac_decker",
       "to": "sac_threemile",
-      "via": [
-        [
-          38.09398,
-          -121.73527
-        ],
-        [
-          38.11331,
-          -121.70867
-        ]
-      ],
+      "via": [],
       "via_source": "USACE NCF centerline"
     },
     {
       "from": "sac_threemile",
       "to": "rio_vista",
       "via": [
-        [
-          38.11331,
-          -121.70867
-        ],
         [
           38.11983,
           -121.70178
@@ -1745,11 +1855,6 @@
       "via_note": "channel to buoy G \"9\", then straight to G \"17\" with one bend at 38.0600 N 122.0520 W to stay north of the Seal Islands shallows (ENC depth areas: 3–5 m on this line); kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
-      "from": "pittsburg",
-      "to": "chain_s",
-      "via_source": "straight"
-    },
-    {
       "from": "chain_s",
       "to": "sac_mouth",
       "via_source": "routed",
@@ -1767,33 +1872,45 @@
       "via_source": "routed",
       "via": [
         [
-          38.071452,
-          -121.85349
+          38.060663,
+          -121.809603
         ],
         [
-          38.07124,
-          -121.86945
+          38.069438,
+          -121.844087
         ],
         [
-          38.072391,
-          -121.875515
+          38.072138,
+          -121.848932
         ],
         [
-          38.073485,
-          -121.879
+          38.071688,
+          -121.857482
         ],
         [
-          38.075693,
-          -121.882213
+          38.070113,
+          -121.862042
+        ],
+        [
+          38.071238,
+          -121.866887
         ]
       ],
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores with scripts/center.mjs, north of Chain Island along the Collinsville shore (review 2026-12-17)"
     },
     {
       "from": "mz_east",
       "to": "mz_mid",
       "via_source": "routed",
       "via": [
+        [
+          38.074163,
+          -121.880282
+        ],
+        [
+          38.077538,
+          -121.884273
+        ],
         [
           38.078888,
           -121.885128
@@ -2027,27 +2144,23 @@
       "via_source": "routed",
       "via": [
         [
-          38.17001,
-          -122.02307
+          38.170013,
+          -122.023637
         ],
         [
-          38.17136,
-          -122.03618
+          38.171363,
+          -122.035892
         ],
         [
-          38.16596,
-          -122.04302
+          38.167763,
+          -122.041592
         ],
         [
-          38.14166,
-          -122.06097
-        ],
-        [
-          38.13469,
-          -122.05926
+          38.141663,
+          -122.060972
         ]
       ],
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "review 2026-12-17: redrawn; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "grizzly",
@@ -2055,24 +2168,77 @@
       "via_source": "routed",
       "via": [
         [
-          38.09374,
-          -122.04131
+          38.086088,
+          -122.048718
         ],
         [
-          38.08406,
-          -122.0376
+          38.080688,
+          -122.038172
         ],
         [
-          38.07088,
-          -122.02039
+          38.078438,
+          -122.029338
+        ],
+        [
+          38.071913,
+          -122.019933
+        ],
+        [
+          38.064938,
+          -122.020217
         ]
       ],
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_note": "review 2026-12-17: redrawn; kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores with scripts/center.mjs"
     },
     {
       "from": "berkeley",
       "to": "southampton",
       "via_source": "straight"
+    },
+    {
+      "from": "pittsburg",
+      "to": "pittsburg_j",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "access line from Pittsburg to the shared line (scripts/fix-spurs.mjs)"
+    },
+    {
+      "from": "antioch",
+      "to": "antioch_j",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "access line from Antioch Point to the shared line (scripts/fix-spurs.mjs)"
+    },
+    {
+      "from": "fortbaker",
+      "to": "fortbaker_j",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "access line from Fort Baker (Horseshoe Bay) to the shared line (scripts/fix-spurs.mjs)"
+    },
+    {
+      "from": "pittsburg_j",
+      "to": "chain_w",
+      "via": [],
+      "via_source": "straight"
+    },
+    {
+      "from": "chain_w",
+      "to": "chain_s",
+      "via": [],
+      "via_source": "straight"
+    },
+    {
+      "from": "chain_w",
+      "to": "mz_east",
+      "via": [
+        [
+          38.071013,
+          -121.864893
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "channel west of Chain Island (review 2026-12-17); centred in the water between the shores with scripts/center.mjs"
     }
   ],
   "reaches": {

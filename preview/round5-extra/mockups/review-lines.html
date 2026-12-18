@@ -61,7 +61,7 @@
 <div id="map"></div>
 <script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
 <script type="module">
-import {attachPlaces, edgeLine, lineLength, LINES, routeLine} from '../src/network.js';
+import {attachPlaces, edgeLine, lineLength, LINES, routeLine, isAccess} from '../src/network.js';
 import {shoreIndex, closestShore} from '../src/shorecheck.js';
 import {newMeta, touch, download, metaDialog, SaveStatus, slug} from '../src/appfile.js';
 
@@ -77,7 +77,7 @@ const items = raw.edges.map((e, i) => {
   const R = e.reach && raw.reaches[e.reach];
   return {id: `${e.from}>${e.to}${e.line ? '/' + e.line : ''}`, i, kind: 'edge', e, line, len: lineLength(line), near,
     title: `${name(e.from)} → ${name(e.to)}`,
-    sub: R ? `${R.name}: ${e.line === 'channel' || !e.line ? LINES.channel : R.options?.[e.line]?.label || LINES[e.line]}` : 'channel / connecting line'};
+    sub: R ? `${R.name}: ${e.line === 'channel' || !e.line ? LINES.channel : R.options?.[e.line]?.label || LINES[e.line]}` : isAccess(net, e) ? 'access line: one stop to the shared lines' : 'shared line'};
 });
 for (const [id, R] of Object.entries(routes.routes)) {
   const r = routeLine(net, R.from, R.to, R.reaches || {}, R.via);
@@ -107,7 +107,10 @@ bases['NOAA chart'].addTo(map); shoreLayer.addTo(map);
 L.control.layers(bases, overlays).addTo(map);
 L.control.scale({imperial: true, metric: true}).addTo(map);
 const gAll = L.layerGroup().addTo(map), gCur = L.layerGroup().addTo(map);
-for (const it of items.filter(x => x.kind === 'edge')) L.polyline(it.line, {color: '#1f4e99', weight: 2, opacity: 0.45, interactive: false}).addTo(gAll);
+// every line, styled as on the route map: shared lines blue, reach options green / orange, access lines dotted purple
+const STYLE = {channel: {color: '#1f4e99'}, smallboat: {color: '#1b7f4b', dashArray: '8 6'}, shore: {color: '#b45f06', dashArray: '2 6'}, access: {color: '#6a4fa3', dashArray: '1 6', lineCap: 'round'}};
+const styleOf = e => isAccess(net, e) ? STYLE.access : STYLE[e.line] || STYLE.channel;
+for (const it of items.filter(x => x.kind === 'edge')) L.polyline(it.line, {...styleOf(it.e), weight: 2.5, opacity: 0.55, interactive: false}).addTo(gAll);
 map.on('baselayerchange', e => map.getContainer().style.background = e.name === 'Shoreline only' ? '#f4f7fa' : '');
 
 // ---------- list and current item ----------
@@ -129,6 +132,9 @@ const fmtM = m => m === Infinity ? '>2 km' : m < 1000 ? Math.round(m) + ' m' : (
 function show() {
   const it = order[cur]; gCur.clearLayers();
   if (!it) { $('cur').innerHTML = '<p class="note">Nothing to show: all lines reviewed. Untick "Only not yet reviewed".</p>'; return; }
+  // the other lines of the same reach, drawn strongly so the options can be compared
+  const others = it.e?.reach ? items.filter(x => x.e?.reach === it.e.reach && x !== it) : [];
+  for (const o of others) L.polyline(o.line, {...styleOf(o.e), weight: 4, opacity: 0.95, interactive: false}).bindTooltip(o.sub).addTo(gCur);
   L.polyline(it.line, {color: '#c2185b', weight: 8, opacity: 0.35, interactive: false}).addTo(gCur);
   L.polyline(it.line, {color: '#c2185b', weight: 2.5, interactive: false}).addTo(gCur);
   it.line.forEach((p, k) => { if (k && k < it.line.length - 1) L.circleMarker(p, {radius: 3, color: '#c2185b', weight: 1, fillColor: '#fff', fillOpacity: 1}).addTo(gCur); });
@@ -142,6 +148,7 @@ function show() {
       <b>Length</b><span>${it.len.toFixed(2)} nm, ${it.line.length - 2} bend${it.line.length === 3 ? '' : 's'}</span>
       <b>Closest to shore</b><span>${fmtM(it.near.m)}${it.near.kind ? ' (' + it.near.kind + ')' : ''}</span>
       ${e ? `<b>Drawn from</b><span>${esc(e.via_source || 'straight')}${e.via_note ? ' · ' + esc(e.via_note) : ''}</span>` : `<b>Notes</b><span>${esc(it.R.notes)}</span>`}
+      ${others.length ? `<b>Also shown</b><span>${others.map(o => `${esc(o.e.line === 'channel' ? 'ship channel (blue)' : o.e.line === 'smallboat' ? 'small-boat line (green dashes)' : 'near-shore line (orange dots)')}: ${o.len.toFixed(2)} nm`).join('; ')}</span>` : ''}
       ${unchecked.length ? `<b>Not yet checked</b><span>${esc(unchecked.join(', '))}</span>` : ''}
     </div>
     <div class="row"><button class="ok${r.status === 'ok' ? ' on' : ''}" id="bOk">OK (1)</button><button class="bad${r.status === 'bad' ? ' on' : ''}" id="bBad">Needs work (2)</button>

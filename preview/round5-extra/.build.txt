@@ -1,2 +1,2 @@
 2026-12-17
-Browser smoke tests, landing page for round 5 extras
+Line review changes: stops and access lines, no spurs, centred channel lines

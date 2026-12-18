@@ -129,13 +129,14 @@
       "checked": true
     },
     "richmond": {
-      "name": "Richmond (Marina Bay)",
-      "short": "Richmond",
+      "name": "Richmond Yacht Club, Point Richmond",
+      "short": "Richmond YC",
       "kind": "marina",
       "region": "East Bay",
       "node": "richmond_marina",
       "default": true,
-      "checked": true
+      "checked": false,
+      "check_note": "review 2026-12-17: changed from Marina Bay to the Richmond Yacht Club (Brickyard Cove); position from the chart, not yet checked"
     },
     "vallejo": {
       "name": "Vallejo Yacht Club",
