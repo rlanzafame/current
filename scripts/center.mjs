@@ -4,11 +4,12 @@
 // (scripts/lib/land.mjs) with a cost that strongly favours distance from the edges, then reduced to the fewest
 // points that keep it near that middle: in a narrow channel it bends with the channel, in open water it runs straight.
 //   node scripts/center.mjs <enc-cache-dir> --only a>b,c>d/line [--deep-ft 12] [--nodes id,id] [--through lat,lon] [--dry]
+// --hazards keeps clear of charted rocks, snags and obstruction areas too.
 // --through makes the line pass a point (use it with one line, e.g. to keep to one side of an island).
 // --nodes first moves those nodes to the middle of the water within 250 m (e.g. a marina's start point just
 // outside its entrance). Lines with no connected deep water between their ends fall back to the shores.
 import {readFileSync, writeFileSync} from 'node:fs';
-import {buildLand, buildDeep, clearance, waterPath, segClear, NX, NY, cx, cy, latOf, lonOf} from './lib/land.mjs';
+import {buildLand, addHazards, buildDeep, clearance, waterPath, segClear, NX, NY, cx, cy, latOf, lonOf} from './lib/land.mjs';
 import {edgeLine, lineLength} from '../src/network.js';
 
 const args = process.argv.slice(2), dir = args[0], dry = args.includes('--dry');
@@ -18,7 +19,9 @@ const nodes = opt('--nodes') ? opt('--nodes').split(',') : [];
 const through = opt('--through') ? opt('--through').split(',').map(Number) : null;
 if (!dir || (!only.size && !nodes.length)) { console.error('usage: node scripts/center.mjs <enc-cache-dir> --only from>to[,...] [--deep-ft N] [--nodes id,...] [--dry]'); process.exit(1); }
 const NET = new URL('../data/network.draft.json', import.meta.url), net = JSON.parse(readFileSync(NET, 'utf8'));
-const {land, cover} = buildLand(dir), clrLand = clearance(land);
+const {land, cover} = buildLand(dir);
+if (args.includes('--hazards')) console.log(`hazards drawn: ${addHazards(dir, land)}`);   // rocks, snags, obstruction areas
+const clrLand = clearance(land);
 let block = land, clr = clrLand;
 if (deepFt != null) {
   const deep = buildDeep(dir, deepFt / 3.2808, cover);

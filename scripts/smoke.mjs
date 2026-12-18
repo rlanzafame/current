@@ -72,6 +72,8 @@ await check('map: loads without script errors', tilesOnly);
 await check('map: Montezuma library route has a length and its limits', async () => {
   const t = await ev(`document.getElementById('len').textContent + ' | ' + document.getElementById('route-notes').innerText`);
   return /\d+\.\d nm/.test(t) && /21 ft/.test(t) || t; });
+await check('map: the route shows its shallowest charted depth and a depth profile', async () =>
+  (await ev(`/Shallowest charted/.test(document.getElementById('depth').innerText) && !!document.querySelector('#depth svg.depth-profile')`)) || 'no depth block');
 await check('map: shoreline base map is drawn', async () => (await ev(`document.querySelector('#map').classList.contains('shoreline-base') && document.querySelectorAll('#map canvas').length > 0`)) || 'no shoreline canvas');
 await check('map: saving a route file stores it with metadata', async () => {
   await ev(`document.getElementById('save').click()`); await fillDialog('Smoke route');

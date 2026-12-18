@@ -49,6 +49,9 @@
   dialog.meta-dialog input, dialog.meta-dialog textarea { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; box-sizing: border-box; }
   dialog.meta-dialog button.pri { background: var(--ink); color: #fff; }
   .leaflet-container.shoreline-base { background: #f4f7fa; }
+  .depth { margin-top: 6px; }
+  .depth svg { display: block; margin: 4px 0; max-width: 100%; height: auto; }
+  table.bands { font-size: 12.5px; border-collapse: collapse; } table.bands td { padding: 1px 8px 1px 0; }
   .warn { color: #8a4a05; background: #fff4e5; border-left: 3px solid var(--sh); padding: 4px 6px; border-radius: 3px; }
   @media (max-width: 760px) {
     body { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; }
@@ -71,6 +74,7 @@
   </div>
   <label><input type="checkbox" id="all-places"> List every place in the library, not only the defaults</label>
   <div class="row" style="margin-top:6px"><span class="len" id="len">–</span><span class="note" id="len-note"></span></div>
+  <div id="depth"></div>
   <div id="reaches"></div>
 
   <h2>Map layers</h2>
@@ -117,11 +121,22 @@
 import {STATIONS} from '../src/model.js';
 import {attachPlaces, edgeLine, lineLength, routeLine, reachChoice, haversineNm, LINES, validate, isAccess} from '../src/network.js';
 import {newMeta, withMeta, touch, store, newId, slug, download as dl, pickFile, metaDialog, SaveStatus} from '../src/appfile.js';
+import {routeProfile, summarize, shallowText, profileSVG, edgeKey} from '../src/depths.js';
+
+// charted depth of a route: shallowest stretch, profile, and length per band (the profile's table view)
+function depthBlock(runs) {
+  if (!runs) return '<div class="note">Depth: not available for lines changed in the editor (rerun scripts/depth-profiles.mjs).</div>';
+  const s = summarize(runs);
+  return `<div class="depth"><div><b>Shallowest charted:</b> ${shallowText(s)} <span class="note">(MLLW)</span></div>${profileSVG(runs, {width: 296})}
+    <details><summary class="note">Length by charted depth band</summary><table class="bands">${s.bands.map(b => `<tr><td>${b.label}</td><td>${b.nm.toFixed(1)} nm</td></tr>`).join('')}${s.uncharted_nm > 0.05 ? `<tr><td>not charted</td><td>${s.uncharted_nm.toFixed(1)} nm</td></tr>` : ''}</table></details>
+    <div class="note">Charted depth bands below low water (MLLW), from NOAA charts. Pale: the range charted; blue: the least charted depth. Not for navigation.</div></div>`;
+}
 
 const $ = id => document.getElementById(id);
 let rawNet = await (await fetch('../data/network.draft.json')).json();
 let lib = await (await fetch('../data/places.json')).json();
 const routeLib = await (await fetch('../data/routes.json')).json();
+const depths = await (await fetch('../data/depths.json')).json();
 let net = attachPlaces(rawNet, lib).net;
 const STORE = 'bay-delta-map-view-v1';
 const state = Object.assign({from: 'alameda', to: 'benicia', via: [], libRoute: '', prefs: {}, shown: [], allPlaces: false, base: 'NOAA chart', overlays: ['Route network', 'Places', 'NOAA current stations']},
@@ -217,7 +232,7 @@ function drawNetwork() {
   net.edges.forEach((e, i) => {
     const pl = L.polyline(edgeLine(net, e), {...lineStyle(e), interactive: true}).addTo(gNet);
     const L_ = lineLength(edgeLine(net, e));
-    pl.bindPopup(() => `<b>${nodeName(e.from)} → ${nodeName(e.to)}</b><br>${L_.toFixed(1)} nm${e.reach ? `<br>${net.reaches[e.reach].name}: ${LINES[e.line]}` : ''}${isAccess(net, e) ? '<br>Access line: used only by trips to or from this stop' : ''}<br><span class="note">${e.via_note || e.via_source || 'straight'}</span>`);
+    pl.bindPopup(() => `<b>${nodeName(e.from)} → ${nodeName(e.to)}</b><br>${L_.toFixed(1)} nm${e.reach ? `<br>${net.reaches[e.reach].name}: ${LINES[e.line]}` : ''}${isAccess(net, e) ? '<br>Access line: used only by trips to or from this stop' : ''}${depths.lines[edgeKey(e)] ? '<br>Shallowest charted: ' + shallowText(summarize(depths.lines[edgeKey(e)].runs)) : ''}<br><span class="note">${e.via_note || e.via_source || 'straight'}</span>`);
     pl.on('click', ev => { if (editing) { L.DomEvent.stop(ev); pl.closePopup(); editEdge(i, ev.latlng); } });
   });
   for (const [id, n] of Object.entries(net.nodes)) {
@@ -282,6 +297,7 @@ function drawRoute() {
   L.polyline(r.line, {color: getVar('--accent'), weight: 9, opacity: 0.35, interactive: false}).addTo(gRoute);
   $('len').textContent = r.length.toFixed(1) + ' nm';
   $('len-note').textContent = r.reaches.length ? `${r.reaches.length} reach${r.reaches.length > 1 ? 'es' : ''} with a choice of line` : 'along the drawn lines';
+  $('depth').innerHTML = depthBlock(routeProfile(r.parts, depths));
   const choice = reachChoice(net, state.prefs);
   for (const id of r.reaches) {
     const R = net.reaches[id], have = [...new Set(net.edges.filter(e => e.reach === id).map(e => e.line))];

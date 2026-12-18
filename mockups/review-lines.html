@@ -64,10 +64,11 @@
 import {attachPlaces, edgeLine, lineLength, LINES, routeLine, isAccess} from '../src/network.js';
 import {shoreIndex, closestShore} from '../src/shorecheck.js';
 import {newMeta, touch, download, metaDialog, SaveStatus, slug} from '../src/appfile.js';
+import {edgeKey, routeProfile, summarize, shallowText, profileSVG} from '../src/depths.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const [raw, lib, routes, shore] = await Promise.all(['network.draft.json', 'places.json', 'routes.json', 'shoreline.json'].map(f => fetch('../data/' + f).then(r => r.json())));
+const [raw, lib, routes, shore, depths] = await Promise.all(['network.draft.json', 'places.json', 'routes.json', 'shoreline.json', 'depths.json'].map(f => fetch('../data/' + f).then(r => r.json())));
 const net = attachPlaces(raw, lib).net, idx = shoreIndex(shore);
 const name = id => net.nodes[id]?.name || id;
 
@@ -77,11 +78,12 @@ const items = raw.edges.map((e, i) => {
   const R = e.reach && raw.reaches[e.reach];
   return {id: `${e.from}>${e.to}${e.line ? '/' + e.line : ''}`, i, kind: 'edge', e, line, len: lineLength(line), near,
     title: `${name(e.from)} → ${name(e.to)}`,
+    runs: depths.lines[edgeKey(e)]?.runs,
     sub: R ? `${R.name}: ${e.line === 'channel' || !e.line ? LINES.channel : R.options?.[e.line]?.label || LINES[e.line]}` : isAccess(net, e) ? 'access line: one stop to the shared lines' : 'shared line'};
 });
 for (const [id, R] of Object.entries(routes.routes)) {
   const r = routeLine(net, R.from, R.to, R.reaches || {}, R.via);
-  if (r) items.push({id: 'route:' + id, i: items.length, kind: 'route', R, line: r.line, len: r.length, near: closestShore(idx, r.line), title: R.name, sub: 'library route'});
+  if (r) items.push({id: 'route:' + id, i: items.length, kind: 'route', R, line: r.line, runs: routeProfile(r.parts, depths), len: r.length, near: closestShore(idx, r.line), title: R.name, sub: 'library route'});
 }
 
 // ---------- review state: a file like every other app file (src/appfile.js), kept in this browser ----------
@@ -147,6 +149,7 @@ function show() {
     <div class="facts" style="margin-top:6px">
       <b>Length</b><span>${it.len.toFixed(2)} nm, ${it.line.length - 2} bend${it.line.length === 3 ? '' : 's'}</span>
       <b>Closest to shore</b><span>${fmtM(it.near.m)}${it.near.kind ? ' (' + it.near.kind + ')' : ''}</span>
+      ${it.runs ? `<b>Shallowest charted</b><span>${shallowText(summarize(it.runs))} (MLLW)${profileSVG(it.runs, {width: 300, height: 90})}</span>` : ''}
       ${e ? `<b>Drawn from</b><span>${esc(e.via_source || 'straight')}${e.via_note ? ' · ' + esc(e.via_note) : ''}</span>` : `<b>Notes</b><span>${esc(it.R.notes)}</span>`}
       ${others.length ? `<b>Also shown</b><span>${others.map(o => `${esc(o.e.line === 'channel' ? 'ship channel (blue)' : o.e.line === 'smallboat' ? 'small-boat line (green dashes)' : 'near-shore line (orange dots)')}: ${o.len.toFixed(2)} nm`).join('; ')}</span>` : ''}
       ${unchecked.length ? `<b>Not yet checked</b><span>${esc(unchecked.join(', '))}</span>` : ''}

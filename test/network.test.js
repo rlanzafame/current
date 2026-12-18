@@ -72,7 +72,7 @@ test('routes between every pair of places, the same length both ways, with incre
 
 test('reach options change the line but not the end points', () => {
   const ch = n.routeLine(net, 'alameda', 'pittsburg'), sb = n.routeLine(net, 'alameda', 'pittsburg', {pinole: 'smallboat', portchicago: 'shore'});
-  assert.deepEqual(ch.reaches.sort(), ['carquinez', 'pinole', 'portchicago']);
+  assert.deepEqual(ch.reaches.sort(), ['carquinez', 'pinole', 'portchicago', 'redrock']);
   assert.deepEqual(ch.line[0], sb.line[0]); assert.deepEqual(ch.line.at(-1), sb.line.at(-1));
   assert.notEqual(ch.length.toFixed(3), sb.length.toFixed(3));
   assert.equal(n.reachChoice(net, {pinole: 'nonsense'}).pinole, 'channel');

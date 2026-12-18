@@ -6,20 +6,15 @@
 //   node scripts/route-facts.mjs <cache> [route-id ...]
 import {readFileSync, existsSync} from 'node:fs';
 import {attachPlaces, routeLine, haversineNm} from '../src/network.js';
+import {depthSampler} from './lib/depth.mjs';
 
 const [dir, ...want] = process.argv.slice(2);
 if (!dir) { console.error('usage: node scripts/route-facts.mjs <enc-cache-dir> [route-id ...]'); process.exit(1); }
 const root = new URL('..', import.meta.url), J = f => JSON.parse(readFileSync(new URL(f, root), 'utf8'));
 const net = attachPlaces(J('data/network.draft.json'), J('data/places.json')).net, routes = J('data/routes.json').routes;
 const feats = n => existsSync(`${dir}/${n}.geojson`) ? JSON.parse(readFileSync(`${dir}/${n}.geojson`, 'utf8')).features : (console.error(`missing ${n}: fetch it first`), []);
-const polys = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
 const lines = g => !g ? [] : g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : g.type === 'Polygon' ? g.coordinates : g.type === 'MultiPolygon' ? g.coordinates.flat() : [];
-const inRing = (p, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [x1, y1] = r[j], [x2, y2] = r[i]; if ((y1 > p[1]) !== (y2 > p[1]) && p[0] < x1 + (p[1] - y1) * (x2 - x1) / (y2 - y1)) c = !c; } return c; };
-const inPoly = (p, pg) => { let c = false; for (const r of pg) if (inRing(p, r)) c = !c; return c; };
-const bbox = pg => { const b = [1e9, 1e9, -1e9, -1e9]; for (const r of pg) for (const [x, y] of r) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
-const prep = fs => fs.flatMap(f => polys(f.geometry).map(pg => ({p: f.properties, pg, b: bbox(pg)})));
-const harbourCover = prep(feats('coverage_4')), depthH = prep(feats('harbour_227')), depthA = prep(feats('approach_232'));
-const at = (list, q) => list.find(a => q[0] >= a.b[0] && q[0] <= a.b[2] && q[1] >= a.b[1] && q[1] <= a.b[3] && inPoly(q, a.pg));
+const depthAt = depthSampler(dir);   // depth areas and dredged channels (scripts/lib/depth.mjs)
 const cross = (a, b, c, d) => { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b); };
 const bridges = ['harbour_87', 'harbour_141', 'approach_91', 'approach_146'].flatMap(n => feats(n).map(f => ({p: f.properties, ls: lines(f.geometry)})));
 const ft = m => m == null ? '?' : `${(m * 3.2808).toFixed(0)} ft (${(+m).toFixed(1)} m)`;
@@ -44,8 +39,8 @@ for (const [id, R] of Object.entries(routes)) {
     const a = L[k - 1], b = L[k], seg = haversineNm([a[1], a[0]], [b[1], b[0]]), n = Math.max(1, Math.ceil(seg * 1852 / 50));
     for (let s = 0; s < n; s++) {
       const q = [a[0] + (b[0] - a[0]) * s / n, a[1] + (b[1] - a[1]) * s / n];
-      const area = at(harbourCover, q) ? at(depthH, q) || at(depthA, q) : at(depthA, q) || at(depthH, q);
-      samples.push({d: d + seg * s / n, q, min: area ? area.p.DRVAL1 : null, max: area ? area.p.DRVAL2 : null});
+      const z = depthAt(q);
+      samples.push({d: d + seg * s / n, q, min: z ? z.min : null, max: z ? z.max : null});
     }
     d += seg;
   }

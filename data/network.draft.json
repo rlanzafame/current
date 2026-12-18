@@ -68,14 +68,15 @@
     },
     "sanpablo": {
       "name": "Pt San Pablo",
-      "lat": 37.965,
-      "lon": -122.445,
+      "lat": 37.9685,
+      "lon": -122.437,
       "kind": "waypoint",
       "station": "SFB1312/16",
       "confidence": "h",
       "corridor_nm": 0.6,
       "checked": true,
-      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"San Pablo Strait\""
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"San Pablo Strait\"",
+      "note": "review 2026-12-17: moved just north of East Brother Island so all three Red Rock lines meet there"
     },
     "pinole": {
       "name": "Pinole Shoal",
@@ -99,8 +100,8 @@
     },
     "carquinez": {
       "name": "Carquinez Bridge",
-      "lat": 38.059313,
-      "lon": -122.225417,
+      "lat": 38.059763,
+      "lon": -122.222282,
       "kind": "waypoint",
       "station": "SFB1318/9",
       "confidence": "h",
@@ -335,13 +336,14 @@
     },
     "stfyc": {
       "name": "St. Francis Yacht Club",
-      "lat": 37.815,
-      "lon": -122.4465,
+      "lat": 37.81,
+      "lon": -122.4394,
       "kind": "club",
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.05,
-      "checked": false
+      "checked": false,
+      "note": "audit 2026-12-17: moved from open water 1 km north to just outside the yacht harbor entrance (between Lights 1 and 2)"
     },
     "sfyc": {
       "name": "San Francisco Yacht Club (Belvedere)",
@@ -422,14 +424,15 @@
     },
     "benicia_marina": {
       "name": "Benicia Marina",
-      "lat": 38.043,
-      "lon": -122.156,
+      "lat": 38.04502,
+      "lon": -122.1563,
       "kind": "marina",
       "station": "s06010/16",
       "confidence": "i",
       "corridor_nm": 0.05,
       "checked": true,
-      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 66 m off the shore, 312 m from its landmark"
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in water 66 m off the shore, 312 m from its landmark",
+      "note": "review 2026-12-17: moved inside the basin; lines leave through the entrance channel"
     },
     "martinez": {
       "name": "Martinez Marina",
@@ -685,13 +688,6 @@
       "via_note": "centerlines do not connect"
     },
     {
-      "from": "southampton",
-      "to": "sanpablo",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
-    },
-    {
       "from": "sanpablo",
       "to": "pinole",
       "via": [
@@ -754,38 +750,46 @@
         [
           38.062238,
           -122.233967
+        ],
+        [
+          38.060213,
+          -122.225703
         ]
       ],
       "via_source": "routed",
-      "via_note": "centred in water charted 12 ft or deeper with scripts/center.mjs"
+      "via_note": "centred in water charted 12 ft or deeper with scripts/center.mjs; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "carquinez",
       "to": "benicia_bridge",
       "via": [
         [
-          38.059893,
-          -122.225715
+          38.061338,
+          -122.216582
         ],
         [
-          38.0525,
-          -122.18355
+          38.054588,
+          -122.184662
         ],
         [
-          38.04379,
-          -122.16471
+          38.045588,
+          -122.174687
         ],
         [
-          38.041763,
-          -122.157302
+          38.031413,
+          -122.162147
         ],
         [
-          38.0392,
-          -122.1354
+          38.030513,
+          -122.149892
+        ],
+        [
+          38.040188,
+          -122.127378
         ]
       ],
-      "via_source": "drawn",
-      "via_note": "mid-strait line drawn from the NOAA chart (no federal channel in the strait); kept off land with scripts/check-land.mjs (NOAA ENC land areas)",
+      "via_source": "routed",
+      "via_note": "mid-strait line drawn from the NOAA chart (no federal channel in the strait); kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in water charted 30 ft or deeper with scripts/center.mjs",
       "reach": "carquinez",
       "line": "channel"
     },
@@ -1174,6 +1178,10 @@
           -122.394137
         ],
         [
+          37.900913,
+          -122.398412
+        ],
+        [
           37.900463,
           -122.400123
         ]
@@ -1361,6 +1369,10 @@
           -122.4195
         ],
         [
+          37.853438,
+          -122.416937
+        ],
+        [
           37.86244,
           -122.41722
         ]
@@ -1414,10 +1426,6 @@
       "to": "benicia_marina",
       "via": [
         [
-          38.059763,
-          -122.222282
-        ],
-        [
           38.061563,
           -122.216582
         ],
@@ -1438,37 +1446,63 @@
           -122.159867
         ],
         [
-          38.041088,
-          -122.155307
+          38.0416,
+          -122.1579
         ],
         [
-          38.042888,
-          -122.155877
+          38.04223,
+          -122.15747
+        ],
+        [
+          38.0435,
+          -122.15738
+        ],
+        [
+          38.0448,
+          -122.15735
         ]
       ],
-      "via_source": "routed",
-      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores with scripts/center.mjs"
+      "via_source": "drawn",
+      "via_note": "review 2026-12-17: starts inside the marina basin and leaves through the entrance channel",
+      "narrow": true
     },
     {
       "from": "benicia_marina",
       "to": "benicia_bridge",
       "via": [
         [
-          38.03196,
-          -122.13609
+          38.0448,
+          -122.15735
+        ],
+        [
+          38.0435,
+          -122.15738
+        ],
+        [
+          38.04223,
+          -122.15747
+        ],
+        [
+          38.0416,
+          -122.1579
+        ],
+        [
+          38.0395,
+          -122.153
+        ],
+        [
+          38.0385,
+          -122.14
         ]
       ],
-      "via_source": "USACE NCF centerline",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_source": "drawn",
+      "via_note": "review 2026-12-17: starts inside the marina basin and leaves through the entrance channel",
+      "narrow": true
     },
     {
       "from": "carquinez",
       "to": "martinez",
       "via": [
-        [
-          38.059763,
-          -122.222282
-        ],
         [
           38.061563,
           -122.216582
@@ -1578,10 +1612,6 @@
       "reach": "pinole",
       "line": "smallboat",
       "via": [
-        [
-          37.96805,
-          -122.44121
-        ],
         [
           37.97057,
           -122.43643
@@ -1775,20 +1805,32 @@
           -122.226584
         ],
         [
+          38.053013,
+          -122.188938
+        ],
+        [
           38.04671,
           -122.16329
         ],
         [
-          38.04446,
-          -122.16557
+          38.044463,
+          -122.165852
         ],
         [
           38.044013,
           -122.165568
         ],
         [
+          38.042213,
+          -122.164143
+        ],
+        [
           38.041763,
           -122.157302
+        ],
+        [
+          38.040413,
+          -122.148182
         ],
         [
           38.03951,
@@ -1809,12 +1851,20 @@
           -122.226582
         ],
         [
+          38.053013,
+          -122.188652
+        ],
+        [
           38.051248,
           -122.184438
         ],
         [
           38.044013,
           -122.165282
+        ],
+        [
+          38.042663,
+          -122.164712
         ],
         [
           38.037092,
@@ -2148,8 +2198,16 @@
           -122.023637
         ],
         [
+          38.171138,
+          -122.035322
+        ],
+        [
           38.171363,
           -122.035892
+        ],
+        [
+          38.169563,
+          -122.039597
         ],
         [
           38.167763,
@@ -2182,6 +2240,10 @@
         [
           38.071913,
           -122.019933
+        ],
+        [
+          38.068088,
+          -122.019362
         ],
         [
           38.064938,
@@ -2239,6 +2301,141 @@
       ],
       "via_source": "routed",
       "via_note": "channel west of Chain Island (review 2026-12-17); centred in the water between the shores with scripts/center.mjs"
+    },
+    {
+      "from": "benicia_marina",
+      "to": "martinez",
+      "via": [
+        [
+          38.0448,
+          -122.15735
+        ],
+        [
+          38.0435,
+          -122.15738
+        ],
+        [
+          38.04223,
+          -122.15747
+        ],
+        [
+          38.0416,
+          -122.1579
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "review 2026-12-17: starts inside the marina basin and leaves through the entrance channel",
+      "narrow": true
+    },
+    {
+      "from": "southampton",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "channel",
+      "via": [
+        [
+          37.901,
+          -122.4385
+        ],
+        [
+          37.9136,
+          -122.4475
+        ],
+        [
+          37.9305,
+          -122.446
+        ],
+        [
+          37.9548,
+          -122.4445
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: San Francisco Bay North Channel west of Red Rock, inside red buoys 10, 12, 14, 16 and 18"
+    },
+    {
+      "from": "southampton",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "smallboat",
+      "via": [
+        [
+          37.9038,
+          -122.4215
+        ],
+        [
+          37.9161,
+          -122.4238
+        ],
+        [
+          37.928,
+          -122.4239
+        ],
+        [
+          37.934,
+          -122.4272
+        ],
+        [
+          37.962,
+          -122.4395
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: Southampton Shoal Channel between buoys 3/4, 5/6 and 7, west of Castro Rocks buoy 2CR and Richmond Harbor Channel buoy 2, west of the bridge east channel buoy 6; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "southampton",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "shore",
+      "via": [
+        [
+          37.915,
+          -122.416
+        ],
+        [
+          37.928138,
+          -122.416082
+        ],
+        [
+          37.928138,
+          -122.415798
+        ],
+        [
+          37.933,
+          -122.415
+        ],
+        [
+          37.933538,
+          -122.414943
+        ],
+        [
+          37.934888,
+          -122.416367
+        ],
+        [
+          37.934663,
+          -122.416937
+        ],
+        [
+          37.944338,
+          -122.427767
+        ],
+        [
+          37.945463,
+          -122.428337
+        ],
+        [
+          37.96,
+          -122.429
+        ],
+        [
+          37.9648,
+          -122.4318
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: east of Castro Rocks, past the Chevron Long Wharf and Point Molate, between East Brother Island and Point San Pablo; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     }
   ],
   "reaches": {
@@ -2286,6 +2483,20 @@
       "options": {
         "smallboat": {
           "label": "Shallow cut-off: straight from G \"9\" to G \"17\" across the bend, north of the Seal Islands shallows"
+        }
+      }
+    },
+    "redrock": {
+      "name": "Red Rock and East Brother (Southampton Shoal to Pt San Pablo)",
+      "from": "southampton",
+      "to": "sanpablo",
+      "default": "channel",
+      "options": {
+        "smallboat": {
+          "label": "Middle: Southampton Shoal Channel, west of Richmond buoy 2 and Castro Rocks, under the bridge east channel span"
+        },
+        "shore": {
+          "label": "Inside: past the Chevron and Point Molate piers, between East Brother Island and Point San Pablo"
         }
       }
     }

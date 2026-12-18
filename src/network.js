@@ -124,8 +124,9 @@ export function routeLine(net, placeA, placeB, prefs, via) {
   const sp = pathVia(net, legNodes(net, placeA, placeB, via), prefs);
   if (!sp) return null;
   let line = [];
-  sp.edges.forEach((e, i) => { let seg = edgeLine(net, e); if (e.from !== sp.nodes[i]) seg = seg.slice().reverse(); line = line.concat(i ? seg.slice(1) : seg); });
-  return {line, length: sp.length, reaches: [...new Set(sp.edges.filter(e => e.reach).map(e => e.reach))]};
+  const parts = sp.edges.map((e, i) => ({e, reversed: e.from !== sp.nodes[i]}));   // each line used, in route order
+  parts.forEach(({e, reversed}, i) => { let seg = edgeLine(net, e); if (reversed) seg = seg.slice().reverse(); line = line.concat(i ? seg.slice(1) : seg); });
+  return {line, length: sp.length, parts, reaches: [...new Set(sp.edges.filter(e => e.reach).map(e => e.reach))]};
 }
 
 // Sideways offset of a polyline by nm to the left or right of its direction (local flat projection,
