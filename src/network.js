@@ -26,6 +26,22 @@ export const isStop = n => !!n && STOP_KINDS.includes(n.kind);
 // the shared lines on the maps.
 export const isAccess = (net, e) => isStop(net.nodes[e.from]) || isStop(net.nodes[e.to]);
 
+// Point types (research/TERMS.md). A stop is a marina, club, anchorage, town or place; a route end is a route
+// waypoint where a stop's route access segment joins the route (routes are named by their route ends); every
+// other node is a route waypoint. Derived from the lines, so it stays right as they change.
+// Returns {role: {id: 'stop' | 'route end' | 'route waypoint'}, endOf: {stopId: [route end ids]}}.
+export function classify(net) {
+  const role = {}, endOf = {};
+  for (const [id, n] of Object.entries(net.nodes)) role[id] = isStop(n) ? 'stop' : 'route waypoint';
+  for (const e of net.edges) {
+    if (!isAccess(net, e)) continue;
+    const [s, r] = isStop(net.nodes[e.from]) ? [e.from, e.to] : [e.to, e.from];
+    if (isStop(net.nodes[r])) continue;
+    role[r] = 'route end'; (endOf[s] = endOf[s] || []).includes(r) || endOf[s].push(r);
+  }
+  return {role, endOf};
+}
+
 // Copy the place library into the network (net.places = {id: {...place, node}}). Places without a node of their
 // own are skipped with a warning in the returned list.
 export function attachPlaces(net, lib) {
