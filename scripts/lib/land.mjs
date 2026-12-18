@@ -87,6 +87,11 @@ export function buildDeep(dir, minM, cover) {
   // 5 cm slack: charted bands are in metres (1.8, 3.6, ...), so "6 ft" (1.83 m) must include the 1.8 m band
   for (const f of load(dir, 'harbour_227')) for (const p of polys(f.geometry)) { fill(HH, p); if (f.properties.DRVAL1 >= minM - 0.05) fill(DH, p); }
   for (const f of load(dir, 'approach_232')) if (f.properties.DRVAL1 >= minM - 0.05) for (const p of polys(f.geometry)) fill(DA, p);
+  // dredged channels (harbour/228, approach/233; DRVAL1 = maintained depth) are not in the depth-area layers
+  for (const [name, mask, any] of [['harbour_228', DH, HH], ['approach_233', DA, null]]) {
+    if (!existsSync(`${dir}/${name}.geojson`)) continue;
+    for (const f of load(dir, name)) for (const p of polys(f.geometry)) { if (any) fill(any, p); if (f.properties.DRVAL1 >= minM - 0.05) fill(mask, p); }
+  }
   // harbour depths where the harbour layer has any (the cached harbour layer has gaps, e.g. the San Joaquin), else approach
   for (let i = 0; i < out.length; i++) out[i] = cover[i] && HH[i] ? DH[i] : DA[i];
   return out;

@@ -68,14 +68,15 @@
     },
     "sanpablo": {
       "name": "Pt San Pablo",
-      "lat": 37.965,
-      "lon": -122.445,
+      "lat": 37.9685,
+      "lon": -122.437,
       "kind": "waypoint",
       "station": "SFB1312/16",
       "confidence": "h",
       "corridor_nm": 0.6,
       "checked": true,
-      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"San Pablo Strait\""
+      "check_note": "confirmed by scripts/audit-nodes.mjs (NOAA ENC): in the charted area \"San Pablo Strait\"",
+      "note": "review 2026-12-17: moved just north of East Brother Island so all three Red Rock lines meet there"
     },
     "pinole": {
       "name": "Pinole Shoal",
@@ -680,13 +681,6 @@
     {
       "from": "treasure",
       "to": "berkeley",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
-    },
-    {
-      "from": "southampton",
-      "to": "sanpablo",
       "via": [],
       "via_source": "straight",
       "via_note": "centerlines do not connect"
@@ -1579,10 +1573,6 @@
       "line": "smallboat",
       "via": [
         [
-          37.96805,
-          -122.44121
-        ],
-        [
           37.97057,
           -122.43643
         ],
@@ -2246,6 +2236,100 @@
       "via": [],
       "via_source": "straight",
       "via_note": "direct line across the strait between the two marinas (2026-12-17)"
+    },
+    {
+      "from": "southampton",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "channel",
+      "via": [
+        [
+          37.901,
+          -122.4385
+        ],
+        [
+          37.9136,
+          -122.4475
+        ],
+        [
+          37.9305,
+          -122.446
+        ],
+        [
+          37.9548,
+          -122.4445
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: San Francisco Bay North Channel west of Red Rock, inside red buoys 10, 12, 14, 16 and 18"
+    },
+    {
+      "from": "southampton",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "smallboat",
+      "via": [
+        [
+          37.9038,
+          -122.4215
+        ],
+        [
+          37.9161,
+          -122.4238
+        ],
+        [
+          37.928,
+          -122.4239
+        ],
+        [
+          37.934,
+          -122.4272
+        ],
+        [
+          37.962,
+          -122.4395
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: Southampton Shoal Channel between buoys 3/4, 5/6 and 7, west of Castro Rocks buoy 2CR and Richmond Harbor Channel buoy 2, west of the bridge east channel buoy 6; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "southampton",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "shore",
+      "via": [
+        [
+          37.915,
+          -122.416
+        ],
+        [
+          37.928138,
+          -122.415798
+        ],
+        [
+          37.933,
+          -122.415
+        ],
+        [
+          37.933538,
+          -122.414943
+        ],
+        [
+          37.945463,
+          -122.428337
+        ],
+        [
+          37.96,
+          -122.429
+        ],
+        [
+          37.9648,
+          -122.4318
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: east of Castro Rocks, past the Chevron Long Wharf and Point Molate, between East Brother Island and Point San Pablo; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     }
   ],
   "reaches": {
@@ -2293,6 +2377,20 @@
       "options": {
         "smallboat": {
           "label": "Shallow cut-off: straight from G \"9\" to G \"17\" across the bend, north of the Seal Islands shallows"
+        }
+      }
+    },
+    "redrock": {
+      "name": "Red Rock and East Brother (Southampton Shoal to Pt San Pablo)",
+      "from": "southampton",
+      "to": "sanpablo",
+      "default": "channel",
+      "options": {
+        "smallboat": {
+          "label": "Middle: Southampton Shoal Channel, west of Richmond buoy 2 and Castro Rocks, under the bridge east channel span"
+        },
+        "shore": {
+          "label": "Inside: past the Chevron and Point Molate piers, between East Brother Island and Point San Pablo"
         }
       }
     }

@@ -1,5 +1,5 @@
-// Charted depth at a point from NOAA ENC depth areas (fetched by scripts/fetch-enc.mjs: harbour/227,
-// approach/232, coverage_4). Each depth area gives a band, DRVAL1–DRVAL2 metres below chart datum (MLLW).
+// Charted depth at a point from NOAA ENC depth areas and dredged areas (fetched by scripts/fetch-enc.mjs:
+// harbour/227 harbour/228 approach/232 approach/233, coverage_4). Each depth area gives a band, DRVAL1–DRVAL2 metres below chart datum (MLLW).
 // Harbour scale where a harbour chart covers the spot and has a depth area there, approach scale otherwise
 // (the cached harbour layer has gaps, e.g. the San Joaquin). Used by route-facts.mjs and depth-profiles.mjs.
 import {readFileSync, existsSync} from 'node:fs';
@@ -24,9 +24,12 @@ function index(features) {
 
 export function depthSampler(dir) {
   const load = n => { const f = `${dir}/${n}.geojson`; if (!existsSync(f)) throw new Error(`missing ${f}: run scripts/fetch-enc.mjs <cache> harbour/227 approach/232 first`); return JSON.parse(readFileSync(f, 'utf8')).features; };
+  const opt = n => existsSync(`${dir}/${n}.geojson`) ? load(n) : (console.error(`note: ${n} not fetched; dredged channels will show as not charted`), []);
   const cover = index(load('coverage_4')), H = index(load('harbour_227')), A = index(load('approach_232'));
+  // dredged channels are charted as dredged areas (DRVAL1 = maintained depth), not depth areas
+  const DH = index(opt('harbour_228')), DA = index(opt('approach_233'));
   // q = [lon, lat]; returns {min, max} in metres (max may be null) or null where no depth area is charted
-  return q => { const a = cover(q) ? H(q) || A(q) : A(q) || H(q); return a ? {min: a.p.DRVAL1, max: a.p.DRVAL2 ?? null} : null; };
+  return q => { const a = cover(q) ? DH(q) || H(q) || DA(q) || A(q) : DA(q) || A(q) || DH(q) || H(q); return a ? {min: a.p.DRVAL1, max: a.p.DRVAL2 ?? null} : null; };
 }
 
 // Depth along a [lat, lon] line, sampled every stepM metres and merged into runs of the same band:
