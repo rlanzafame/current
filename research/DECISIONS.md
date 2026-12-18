@@ -122,6 +122,12 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
     - A trip is stored as one JSON with a section per part.
     - Monte Carlo uses a fixed seed (common random numbers).
     - **Deferred:** the next round's focus (to be answered shortly); the planner map (current vs NOAA outline); the Richmond Yacht Club position; the Monte Carlo questions on spread meaning, departure slip, default outputs, heatmap, speed variation and arrive-by probability.
+  - **Round 6 lines (branch `round6-lines`), done from the evening answers:**
+    - Depth profiles for every network line in `data/depths.json`, shown on the map (shallowest charted stretch, a depth chart, length by depth band) and on the review page. Dredged channels count as their maintained depth.
+    - Red Rock reach (Southampton Shoal → Pt San Pablo): ship channel (default), the Southampton Shoal Channel west of Castro Rocks, and an inside line past the piers between East Brother Island and Pt San Pablo.
+    - Carquinez: the ship channel line runs down the middle of water charted 30 ft or deeper; every Carquinez line keeps clear of charted rocks and obstructions (the ENC rock layers), including the rocks off the Benicia waterfront.
+    - Benicia Marina: the stop sits inside the basin, and its lines leave through the entrance channel between the entrance lights. A direct Benicia–Martinez line was added.
+    - Waypoint audit: all 38 "look" nodes are in charted water at least 6 ft deep, except Berkeley Marina (inside the marina) and the point southwest of Chain Island (6–12 ft, in the slough). One clear error was fixed: St. Francis Yacht Club was 1 km out in the bay and now sits just outside the yacht harbor entrance.
   - **Line editing tool, when it becomes one:** review a whole area at once, with each line switched on or off and every option of a reach visible together. Show summary facts (length, depth profile along the line from the ENC depth areas). Drag points to move them, and add or remove points on a line. Comments and edits still apply to one line at a time. Not now: other parts of the app come first.
 
 ## Trip library (community)

@@ -2,16 +2,20 @@
 // lines that cross land, piers or breakwaters. With --fix, each stretch of a line that touches land is replaced
 // by a path through water (A*, keeping clear of shore), the rest of the line is kept, and the result is
 // simplified while staying in water.
-//   node scripts/check-land.mjs <enc-cache-dir> [--fix] [--only from>to,...]
+//   node scripts/check-land.mjs <enc-cache-dir> [--fix] [--only from>to,...] [--hazards]
+// --hazards also treats charted rocks, snags and obstruction areas as land (see addHazards in lib/land.mjs).
 // Lines changed by --fix get via_source "routed" (if they were straight) and a note; check them on the map.
 import {readFileSync, writeFileSync} from 'node:fs';
-import {buildLand, clearance, segClear, waterPath, simplifyWater, NX, cx, cy, CELL_NM} from './lib/land.mjs';
+import {buildLand, addHazards, clearance, segClear, waterPath, simplifyWater, NX, cx, cy, CELL_NM} from './lib/land.mjs';
 import {edgeLine, haversineNm} from '../src/network.js';
 
 const args = process.argv.slice(2), dir = args[0], fix = args.includes('--fix');
 const only = args.includes('--only') ? new Set(args[args.indexOf('--only') + 1].split(',')) : null;
 const NET = new URL('../data/network.draft.json', import.meta.url), net = JSON.parse(readFileSync(NET, 'utf8'));
-const {land} = buildLand(dir), clr = clearance(land);
+const {land} = buildLand(dir);
+// --hazards: rocks, snags and obstruction areas count as land too (harbour/34 harbour/33 harbour/156)
+if (args.includes('--hazards')) console.log(`hazards drawn: ${addHazards(dir, land)}`);
+const clr = clearance(land);
 const at = p => { const x = cx(p[1]), y = cy(p[0]); return clr[y * NX + x]; };
 const r5 = x => Math.round(x * 1e6) / 1e6;   // 0.1 m: coarser rounding can nudge a point onto land in narrow water
 // add this script's note once; drop its old warnings (the latest run decides whether one still applies)
@@ -33,6 +37,8 @@ for (const e of net.edges) {
   if (only && !only.has(key) && !only.has(key + '/' + (e.line || 'channel'))) continue;
   const hits = line.slice(1).map((p, i) => segClear(clr, line[i], p)).filter(c => c === 0).length;
   if (!hits) continue;
+  // lines through water narrower than the grid (a marina entrance channel) are checked by the exact shoreline test only
+  if (e.narrow) { console.log(`skipped (narrow water, exact shoreline test only): ${key}`); continue; }
   bad++;
   console.log(`crosses land: ${key}${e.line ? ' (' + e.reach + '/' + e.line + ')' : ''}  ${hits} of ${line.length - 1} segments  [${e.via_source}]`);
   if (!fix) continue;
