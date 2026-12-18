@@ -1,0 +1,164 @@
+// Browser smoke tests: loads each page in headless Edge (or Chrome) through the DevTools protocol and checks
+// that it runs without script errors and that the main interactions work: route map (library route, save a
+// route file), wind page (range select, fine turn, typed values, save a wind file, phone table), line review
+// page, planner with the NOAA map. Local only (CI has no browser): npm run smoke
+// Set BROWSER to the browser's path if it is not in the usual place.
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:http';
+import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {extname, join, normalize} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const BROWSER = process.env.BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
+if (!BROWSER) { console.log('smoke: no Edge or Chrome found; set BROWSER. Skipped.'); process.exit(0); }
+
+// ---------- static server for the repo ----------
+const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml'};
+const server = createServer(async (q, r) => {
+  try { const p = normalize(join(root, decodeURIComponent(q.url.split('?')[0]))); if (!p.startsWith(normalize(root))) throw 0; const b = await readFile(p); r.writeHead(200, {'content-type': TYPES[extname(p)] || 'application/octet-stream'}); r.end(b); }
+  catch { r.writeHead(404); r.end(); }
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+// ---------- browser and DevTools protocol ----------
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const prof = await mkdtemp(join(tmpdir(), 'smoke-'));
+const port = 9400 + Math.floor(Math.random() * 400);
+const proc = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--no-first-run', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--window-size=1400,1000', 'about:blank'], {stdio: 'ignore'});
+let targets; for (let k = 0; k < 60 && !targets; k++) { await sleep(250); try { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch {} }
+const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+let id = 0; const pend = new Map(), errors = [];
+ws.onmessage = m => {
+  const d = JSON.parse(m.data);
+  if (pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); }
+  if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+  if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push(d.params.args.map(a => a.value ?? a.description).join(' '));
+};
+const send = (method, params = {}) => new Promise(r => { const i = ++id; pend.set(i, r); ws.send(JSON.stringify({id: i, method, params})); });
+const ev = async expr => { const r = await send('Runtime.evaluate', {expression: expr, returnByValue: true, awaitPromise: true}); if (r.result.exceptionDetails) throw new Error(r.result.exceptionDetails.exception?.description || 'evaluate failed'); return r.result.result.value; };
+await send('Runtime.enable'); await send('Page.enable');
+async function open(path, {width = 1400, height = 1000, wait = 'true'} = {}) {
+  await send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor: 1, mobile: width < 700});
+  errors.length = 0; await send('Page.navigate', {url: base + path});
+  for (let k = 0; k < 80; k++) { await sleep(150); try { if (await ev(`document.readyState === 'complete' && !!(${wait})`)) break; } catch {} }
+  await sleep(300);
+}
+const key = async (k, {code, vk, shift} = {}) => {
+  const mods = shift ? 8 : 0;
+  await send('Input.dispatchKeyEvent', {type: 'keyDown', key: k, code: code || k, windowsVirtualKeyCode: vk, modifiers: mods, text: k.length === 1 ? k : undefined});
+  await send('Input.dispatchKeyEvent', {type: 'keyUp', key: k, code: code || k, windowsVirtualKeyCode: vk, modifiers: mods}); await sleep(60);
+};
+// answer the metadata dialog (src/appfile.js) with a name
+const fillDialog = async name => { for (let k = 0; k < 20 && !(await ev(`!!document.querySelector('dialog.meta-dialog[open]')`)); k++) await sleep(50);
+  await ev(`(() => { const d = document.querySelector('dialog.meta-dialog'); d.querySelector('[name=name]').value = ${JSON.stringify(name)}; d.querySelector('[name=notes]').value = 'smoke test'; d.querySelector('button[value=ok]').click(); })()`); await sleep(150); };
+
+// ---------- checks ----------
+let pass = 0, fail = 0;
+async function check(name, fn) {
+  try { const r = await fn(); if (r !== true && r !== undefined) throw new Error(String(r)); pass++; console.log('ok  ', name); }
+  catch (e) { fail++; console.log('FAIL', name, '\n     ', e.message); }
+}
+const noErrors = () => errors.length ? 'script errors: ' + errors.slice(0, 3).join(' | ') : true;
+const tilesOnly = () => { errors.splice(0, errors.length, ...errors.filter(e => !/Failed to load resource|net::ERR/.test(e))); return noErrors(); };
+
+// route map
+await open('mockups/map.html?libroute=pittsburg_montezuma&base=Shoreline%20(NOAA%20ENC)', {wait: `document.getElementById('len').textContent.includes('nm')`});
+await check('map: loads without script errors', tilesOnly);
+await check('map: Montezuma library route has a length and its limits', async () => {
+  const t = await ev(`document.getElementById('len').textContent + ' | ' + document.getElementById('route-notes').innerText`);
+  return /\d+\.\d nm/.test(t) && /21 ft/.test(t) || t; });
+await check('map: the route shows its shallowest charted depth and a depth profile', async () =>
+  (await ev(`/Shallowest charted/.test(document.getElementById('depth').innerText) && !!document.querySelector('#depth svg.depth-profile')`)) || 'no depth block');
+await check('map: shoreline base map is drawn', async () => (await ev(`document.querySelector('#map').classList.contains('shoreline-base') && document.querySelectorAll('#map canvas').length > 0`)) || 'no shoreline canvas');
+await check('map: saving a route file stores it with metadata', async () => {
+  await ev(`document.getElementById('save').click()`); await fillDialog('Smoke route');
+  const f = await ev(`JSON.stringify(Object.values(JSON.parse(localStorage.getItem('bay-delta-files-route') || '{}')))`);
+  const st = await ev(`document.getElementById('save-status').textContent`);
+  return /Smoke route/.test(f) && /pittsburg/.test(f) && /"via":\["chain_w"/.test(f) && /Saved/.test(st) || f + ' / ' + st; });
+
+// wind page
+await open('mockups/wind-segments.html', {wait: `window.__wind && document.querySelector('#summary b')`});
+await check('wind: loads without script errors, with a summary', async () => noErrors() === true && /nm/.test(await ev(`document.getElementById('summary').innerText`)) || noErrors());
+await check('wind: Shift-click selects the run of segments between', async () => {
+  await ev(`document.querySelector('tr[data-i="2"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))`); await sleep(100);
+  await ev(`document.querySelector('tr[data-i="6"]').dispatchEvent(new MouseEvent('click', {bubbles: true, shiftKey: true}))`); await sleep(100);
+  const s = await ev(`[...window.__wind.sel].sort((a,b)=>a-b).join()`); return s === '2,3,4,5,6' || 'selected ' + s; });
+await check('wind: Shift+→ extends the run by one', async () => {
+  await ev(`document.getElementById('map').focus()`); await key('ArrowRight', {code: 'ArrowRight', vk: 39, shift: true});
+  const s = await ev(`[...window.__wind.sel].sort((a,b)=>a-b).join()`); return s === '2,3,4,5,6,7' || 'selected ' + s; });
+await check('wind: Shift+] turns 1°, ] turns 5°', async () => {
+  const dir = () => ev(`(() => { const s = window.__wind; return Math.round(((window.__wind.g.dir + (s.store[s.a+'>'+s.b][s.focus]?.dd ?? 0)) % 360 + 360) % 360); })()`);
+  const d0 = await dir(); await key('}', {code: 'BracketRight', vk: 221, shift: true}); const d1 = await dir(); await key(']', {code: 'BracketRight', vk: 221}); const d2 = await dir();
+  return (d1 - d0 + 360) % 360 === 1 && (d2 - d1 + 360) % 360 === 5 || `${d0} → ${d1} → ${d2}`; });
+await check('wind: typed offset and speed apply to the focused segment', async () => {
+  await ev(`(() => { const a = document.getElementById('ddIn'); a.value = 12; a.dispatchEvent(new Event('input')); const b = document.getElementById('spIn'); b.value = 20; b.dispatchEvent(new Event('input')); })()`); await sleep(100);
+  const r = await ev(`(() => { const s = window.__wind, w = s.store[s.a+'>'+s.b][s.focus]; return JSON.stringify(w) + ' g ' + JSON.stringify(s.g); })()`);
+  const w = JSON.parse(r.split(' g ')[0]), g = JSON.parse(r.split(' g ')[1]);
+  return Math.round(w.dd) === 12 && Math.abs(w.k * g.spd - 20) < 0.01 || r; });
+await check('wind: buttons are named Align and Reset', async () => (await ev(`document.getElementById('bAlign').textContent + '/' + document.getElementById('bReset').textContent`)) === 'Align/Reset');
+await check('wind: saving a wind file stores it with metadata and clears the unsaved mark', async () => {
+  const before = await ev(`document.getElementById('save-status').className`);
+  await ev(`document.getElementById('wsave').click()`); await fillDialog('Smoke wind');
+  const f = await ev(`JSON.stringify(Object.values(JSON.parse(localStorage.getItem('bay-delta-files-wind') || '{}')))`);
+  const after = await ev(`document.getElementById('save-status').className`);
+  return /dirty/.test(before) && /Smoke wind/.test(f) && /bay-delta-wind/.test(f) && /saved/.test(after) || `${before} → ${after}: ${f.slice(0, 120)}`; });
+await check('wind: a change shows the small Unsaved tag; saving hides it', async () => {
+  await ev(`document.getElementById('bRev').click()`); await sleep(100);
+  const shown = await ev(`!document.getElementById('unsaved-pin').hidden`);
+  await ev(`document.getElementById('wsave').click()`); await sleep(150);
+  const hidden = await ev(`document.getElementById('unsaved-pin').hidden`);
+  return shown && hidden || `shown ${shown}, hidden after save ${hidden}`; });
+await check('wind: zoom to a segment, step with the side arrows, zoom out', async () => {
+  await ev(`document.querySelector('tr[data-i="3"]').dispatchEvent(new MouseEvent('click', {bubbles: true}))`); await sleep(100);
+  await ev(`document.getElementById('bZoom').click()`); await sleep(100);
+  const z1 = await ev(`window.__wind.zoom + (document.getElementById('cardMap').classList.contains('zoomed') ? 'z' : '')`);
+  await ev(`document.getElementById('zNext').click()`); await sleep(100);
+  const z2 = await ev(`window.__wind.zoom + ',' + [...window.__wind.sel].join()`);
+  await ev(`document.getElementById('zSp').click()`); await sleep(100);
+  const info = await ev(`document.getElementById('zinfo').textContent`);
+  await ev(`document.getElementById('bZoom').click(); document.getElementById('wsave').click()`); await sleep(100);   // saved, so leaving the page does not ask
+  const z3 = await ev(`String(window.__wind.zoom)`);
+  return z1 === '3z' && z2 === '4,4' && /#5 of/.test(info) && z3 === 'null' || `${z1} | ${z2} | ${info} | ${z3}`; });
+await check('wind: boxes fold to their title and the map insets into the side panel', async () => {
+  await ev(`document.querySelector('[data-fold=boat] .fold').click()`); await sleep(50);
+  const folded = await ev(`getComputedStyle(document.getElementById('boat').closest('.row')).display === 'none'`);
+  await ev(`document.getElementById('bInset').click()`); await sleep(50);
+  const inR = await ev(`document.getElementById('colR').firstElementChild.id`);
+  await ev(`document.getElementById('bInset').click(); document.querySelector('[data-fold=boat] .fold').click()`);
+  return folded && inR === 'cardMap' || `folded ${folded}, first in side panel ${inR}`; });
+await open('mockups/wind-segments.html', {width: 390, height: 844, wait: `window.__wind && document.querySelector('#summary b')`});
+await check('wind (phone): simple table by default, full table on toggle', async () => {
+  const simple = await ev(`!document.getElementById('tbl').classList.contains('full') && getComputedStyle(document.querySelector('#tbl th.x')).display === 'none'`);
+  await ev(`document.getElementById('full').click()`); await sleep(100);
+  const full = await ev(`document.getElementById('tbl').classList.contains('full')`);
+  return simple && full || `simple ${simple}, full ${full}`; });
+await check('wind (phone): narrower map, and boxes fold', async () => {
+  const w = await ev(`Math.round(document.querySelector('.mapwrap').getBoundingClientRect().width / document.getElementById('cardMap').clientWidth * 100)`);
+  const n = await ev(`document.querySelectorAll('.card[data-fold] .fold').length`);
+  const sw = await ev(`document.documentElement.scrollWidth - innerWidth`);
+  return w < 95 && n >= 7 && sw <= 1 || `map ${w}% of the box, ${n} fold buttons, page ${sw}px wider than the screen`; });
+
+// line review page
+await open('mockups/review-lines.html', {wait: `window.__review && document.querySelector('.it')`});
+await check('review: loads without script errors and lists every line', async () => {
+  tilesOnly(); const n = await ev(`window.__review.items.length`), edges = (await (await fetch(base + 'data/network.draft.json')).json()).edges.length;
+  return noErrors() === true && n >= edges || `${noErrors()} items ${n} edges ${edges}`; });
+await check('review: key 1 marks OK and moves on; the mark is kept', async () => {
+  await key('1', {code: 'Digit1', vk: 49});
+  const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"status":"ok"/.test(r) || r; });
+
+// planner with the NOAA map
+await open('mockups/planner-v2.html?map=noaa', {wait: `document.querySelector('#map svg')`});
+await sleep(1500);
+await check('planner ?map=noaa: loads without script errors and draws the NOAA outline', async () => {
+  tilesOnly(); const n = await ev(`document.querySelectorAll('#map svg polyline').length`); return noErrors() === true && n > 20 || `${noErrors()} polylines ${n}`; });
+
+ws.close(); proc.kill(); server.close();
+await sleep(300); await rm(prof, {recursive: true, force: true}).catch(() => {});
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

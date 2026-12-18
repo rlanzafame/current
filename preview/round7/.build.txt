@@ -1,0 +1,2 @@
+2026-12-17
+Round 7: route map without the OpenSeaMap base; wind page folds, inset map, zoom to segment, phone layout, unsaved tag
