@@ -21,6 +21,31 @@ export function routeProfile(parts, depths) {
   return out;
 }
 
+// Depth runs for a route with joins (draft, network.js joinedLine): jparts[i] = {head, tail, curve} for parts[i].
+// Each line is cut by head and tail; the curve leading into a line gets the shallower least depth and the deeper
+// greatest depth of the two lines beside it, and counts as dredged channel only if both do. Returns one run list
+// per part, measured from that part's start (its curve first), so callers can join the parts they want.
+export function joinedRuns(parts, jparts, depths) {
+  const own = parts.map(p => routeProfile([p], depths));
+  if (own.some(r => !r)) return null;
+  const kept = own.map((runs, i) => {
+    const nm = runs.length ? runs.at(-1)[1] : 0, a0 = jparts[i].head, a1 = nm - jparts[i].tail;
+    return runs.filter(r => r[1] > a0 && r[0] < a1).map(([a, b, mn, mx, ch]) => [Math.max(a, a0) - a0, Math.min(b, a1) - a0, mn, mx, ch]);
+  });
+  const lo = (x, y) => x == null || y == null ? (x ?? y) : Math.min(x, y), hi = (x, y) => x == null || y == null ? (x ?? y) : Math.max(x, y);
+  const blend = (p, q, a, b) => [a, b, lo(p[2], q[2]), hi(p[3], q[3]), p[4] && q[4] ? 1 : 0];
+  return kept.map((runs, i) => {
+    if (!runs.length) return runs;
+    let out = runs;
+    const c = jparts[i].curve, ca = jparts[i].curveAfter;   // a curve into this line, or (start access) out of it
+    if (c) { const prev = (kept[i - 1] || []).at(-1) || runs[0]; out = [blend(prev, runs[0], 0, c), ...runs.map(([a, b, ...r]) => [a + c, b + c, ...r])]; }
+    if (ca) { const next = (kept[i + 1] || [])[0] || runs.at(-1), end = out.at(-1)[1]; out = [...out, blend(runs.at(-1), next, end, end + ca)]; }
+    return out;
+  });
+}
+// one run list from several, laid end to end
+export const chainRuns = lists => { const out = []; let d = 0; for (const runs of lists) { for (const [a, b, ...r] of runs) out.push([d + a, d + b, ...r]); d += runs.length ? runs.at(-1)[1] : 0; } return out; };
+
 // negative depths are drying heights: the bottom shows at low water
 const bandKey = (mn, mx) => mn == null ? 'not charted' : mn < 0 ? `dries at low water (${Math.round(mn * FT)} to ${mx == null ? '?' : Math.round(mx * FT)} ft)` : `${Math.round(mn * FT)}–${mx == null ? '?' : Math.round(mx * FT)} ft`;
 // {shallowest: {min_ft, max_ft, nm, at_nm}, bands: [{label, min_ft, nm}] shallow first, uncharted_nm}

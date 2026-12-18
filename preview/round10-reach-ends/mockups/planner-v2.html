@@ -123,7 +123,7 @@ tr.hid td.stk{opacity:1}tr.hid td.stk>*{opacity:.45}
 table.cmpt{border-collapse:collapse;font-size:14px;width:100%}table.cmpt td,table.cmpt th{padding:4px 6px;border-bottom:1px solid rgba(127,127,127,.25);text-align:left;vertical-align:middle}
 table.cmpt tr[data-j]{cursor:pointer}table.cmpt tr.on{background:rgba(81,156,237,.14)}
 .xhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.xinfo{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;height:96px;overflow:hidden;border:1px solid var(--mut);border-radius:8px;padding:6px 8px;margin:8px 0}
+.xinfo{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;height:112px;overflow:hidden;border:1px solid var(--mut);border-radius:8px;padding:6px 8px;margin:8px 0}
 @media(max-width:700px){.xinfo{height:128px}}
 .xinfo small{display:block;opacity:.85}.xarr{min-width:40px;height:100%}
 .xbody{overflow:hidden;align-self:start;max-height:100%}.xbody>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
@@ -135,6 +135,7 @@ ul.acc{margin:2px 0;padding-left:1.2rem;font-size:14px}
 .accbox{margin-top:8px;font-size:14px}.accbox summary{cursor:pointer;font-weight:600}.accrow{margin:8px 0 0}
 .acceff{display:flex;flex-direction:column;gap:0;padding-left:8px}.acceff label{margin-top:2px}.acceff input[type=number]{width:4.5em;min-height:32px}
 .routebtn .binbar{display:block;margin-top:4px}
+.joinstag{background:#6a4fa3;color:#fff;font-size:13px;padding:4px 12px;text-align:center}.joinstag a{color:#fff}
 /* Depth information on phones: the "Usually" text moves under the band name, so the preference fits */
 table.cmpt.dtab td{white-space:normal}.dtab .ph{display:none}
 @media(max-width:700px){.dtab th:nth-child(2),.dtab td:nth-child(2){display:none}.dtab .ph{display:block;margin:2px 0 0}.dtab select{font-size:14px;min-height:36px;max-width:9.5em}}
@@ -730,7 +731,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const KEY = 'current-mockup-v2b',VKEY = 'current-vessels-v1';
 const tomorrow = (() => { const t = new Date(); t.setDate(t.getDate() + 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
-const DEF = {rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
+const DEF = {xsort: 'L', rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
   hours: [6, 18], tdX: 'clock',
   motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
   wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa', depth: {draft: null, plan: null, unit: 'ft', pref: {}},
@@ -741,6 +742,9 @@ let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') for (const k in DEF) if (k in o) S[k] = o[k]; } } catch (e) {}
 // Currents always come from NOAA. The synthetic tide is kept only behind ?src=synth, for the offline browser tests.
 S.data = new URLSearchParams(location.search).get('src') === 'synth' ? 'synth' : 'noaa';
+// Draft switch (branch round10-reach-ends): ?joins=1 routes through reach end waypoints with curved joins.
+const JOINS = new URLSearchParams(location.search).get('joins') === '1';
+if (JOINS) addEventListener('load', () => { const t = document.createElement('div'); t.className = 'joinstag'; t.innerHTML = 'Draft: routes use <a href="reach-ends.html">reach ends and curved joins</a> (?joins=1)'; document.body.prepend(t); });
 let SAVED = {};
 try { SAVED = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (e) {}
 if (!S.prefs || typeof S.prefs !== 'object') S.prefs = {};
@@ -779,14 +783,19 @@ function pathFor(a, b, prefs, alt) {
   const N = NET.nw, rl = N.routeLine(NET.net, a, b, prefs), rp = rl && N.routeFromNetwork(NET.net, a, b, prefs);
   if (!rp || rp.length < 2) return null;
   rp.forEach((p, i) => { const pt = rl.parts[i]; if (!pt) return; let l = N.edgeLine(NET.net, pt.e); if (pt.reversed) l = l.slice().reverse(); p.line = l; p.access = N.isAccess(NET.net, pt.e); });
+  // draft (?joins=1): reach ends and access junctions joined by curves (src/network.js joinedLine); each leg's line
+  // starts with the curve into it, and the distances along the route follow the joined line
+  const jl = JOINS ? N.joinedLine(NET.net, rl.parts) : null, jr = jl && NET.dp.joinedRuns(rl.parts, jl.parts, NET.depths);
+  if (jl) rp.forEach((p, i) => { if (i) p.d = rp[i - 1].d + N.lineLength(jl.parts[i - 1].line); if (jl.parts[i]) p.line = jl.parts[i].line; });
   const out = withSynth(rp);
-  out.parts = rl.parts; out.reaches = rl.reaches;
+  out.parts = rl.parts; out.reaches = rl.reaches; out.joins = jl ? jl.joins : null;
   // depth of the route itself; the access segments into the stops are summarized apart (round 9)
   const onRoute = rl.parts.filter(p => !N.isAccess(NET.net, p.e));
-  out.profile = NET.dp.routeProfile(onRoute.length ? onRoute : rl.parts, NET.depths);
+  const keep = rl.parts.map((p, i) => onRoute.length ? !N.isAccess(NET.net, p.e) : true);
+  out.profile = jr ? NET.dp.chainRuns(jr.filter((_, i) => keep[i])) : NET.dp.routeProfile(onRoute.length ? onRoute : rl.parts, NET.depths);
   out.profileStart = onRoute.length && rp[0].access ? rp[1].d : 0;   // where the profile starts along the trip (after the start access)
   out.accessInfo = rl.parts.map((p, i) => ({p, i})).filter(x => N.isAccess(NET.net, x.p.e)).map(({p, i}) => {
-    const stop = [p.e.from, p.e.to].find(id => N.isStop(NET.net.nodes[id])), runs = NET.dp.routeProfile([p], NET.depths);
+    const stop = [p.e.from, p.e.to].find(id => N.isStop(NET.net.nodes[id])), runs = jr ? jr[i] : NET.dp.routeProfile([p], NET.depths);
     return {end: i === 0 ? 'start' : 'finish', name: NET.net.nodes[stop].name, runs, nm: runs && runs.length ? runs.at(-1)[1] : 0};
   });
   routeCache.set(k, out); return out;
@@ -1027,7 +1036,9 @@ function drawMiniMap() {
 /// ---------- comparing routes and alternatives (round 9) ----------
 // Depth preferences (S.depth): boat draft and planning depth in ft ("what depth would I sail into blind"), and
 // avoid / prefer per depth band. They flag routes and rank them ("Best match"); they never change a route alone.
-const TAGS = {shortest: 'Shortest', longest: 'Longest', shallowest: 'Shallowest', deepest: 'Deepest', 'best match': 'Best match'};
+const TAGS = {shortest: 'Shortest', longest: 'Longest', shallowest: 'Shallowest', deepest: 'Deepest', 'best match': 'Best match', fastest: 'Fastest with current'};
+// the explore buttons: "Fastest with current" once there is a reference departure to sail from
+const xTags = () => ['shallowest', 'deepest', 'shortest', 'longest'].concat(hasDepthPrefs() ? ['best match'] : []).concat(NET && refDep() ? ['fastest'] : []);
 const LORDER = ['channel', 'smallboat', 'shore'];
 const reachLines = r => [...new Set(NET.net.edges.filter(e => e.reach === r).map(e => e.line))].sort((x, y) => LORDER.indexOf(x) - LORDER.indexOf(y));
 const draftFt = () => S.depth && S.depth.draft > 0 ? S.depth.draft : null;
@@ -1157,6 +1168,7 @@ function combos(a, b, prefs, reach) {
     pick(c => c.stats.L, -1).tags.push('shortest'); pick(c => c.stats.L, 1).tags.push('longest');
     pick(c => c.stats.st.score_ft ?? 0, -1).tags.push('shallowest'); pick(c => c.stats.st.score_ft ?? 0, 1).tags.push('deepest');
     if (hasDepthPrefs()) pick(c => c.stats.score, -1).tags.push('best match');
+    if (out.every(c => isFinite(c.stats.Tc))) pick(c => c.stats.Tc, -1).tags.push('fastest');
   }
   return out;
 }
@@ -1195,10 +1207,11 @@ function routePopup(o) { if (NET) netRoutePopup(o || {}); else chainRoutePopup()
 // alternatives between the same ends); view = a reach id compares that reach's alternatives. Both are one component.
 function netRoutePopup(o) {
   let sel = [S.a, S.b], stage = 0, all = S.allPlaces, view = o.view || null, xv = 'table', xall = false;
+  let xsort = S.xsort || 'L';   // explorer order: L distance, T still water, Tc with current
   const prefs = JSON.parse(JSON.stringify(S.prefs || {})), drd = S.rmode === 'drd', D = NET.dp, narrow = () => matchMedia('(max-width: 700px)').matches;
   const setPrefs = p => { for (const k in prefs) delete prefs[k]; Object.assign(prefs, JSON.parse(JSON.stringify(p))); };
   if (o.pick) { const c = combos(sel[0], sel[1], prefs, null).find(c => c.tags.includes(o.pick)); if (c) setPrefs(c.prefs); }
-  const xButtons = () => '<div class="xq"><span class="note">Explore every route between these ends:</span>' + ['shallowest', 'deepest', 'shortest', 'longest'].concat(hasDepthPrefs() ? ['best match'] : []).map(t => '<button type="button" class="btn sm" data-x="' + t + '">' + TAGS[t] + '</button>').join('') + '<button type="button" class="btn sm" data-x="">All routes</button></div>';
+  const xButtons = () => '<div class="xq"><span class="note">Explore every route between these ends:</span>' + xTags().map(t => '<button type="button" class="btn sm" data-x="' + t + '">' + TAGS[t] + '</button>').join('') + '<button type="button" class="btn sm" data-x="">All routes</button></div>';
   const pick = body => {
     const pts = pathFor(sel[0], sel[1], prefs), L = pts[pts.length - 1].d, ids = placeIds(sel, all), rs = routeStats(pts);
     const opts = id => ids.map(k => '<option value="' + k + '"' + (k === id ? ' selected' : '') + '>' + esc(placeLabel(k)) + '</option>').join('');
@@ -1238,7 +1251,11 @@ function netRoutePopup(o) {
     const dd = (v, f, lim) => Math.abs(v) < lim ? '' : ' <small>(' + (v > 0 ? '+' : '−') + f(Math.abs(v)) + ')</small>';
     // the table lists the key routes (selected, tagged, all ship channel) unless "Show all"; shortest first
     const key = (c, j) => j === i || c.tags.length || Object.values(c.ch).every(l => l === 'channel');
-    const shown = list.map((c, j) => [c, j]).filter(([c, j]) => xall || list.length <= 8 || key(c, j)).sort((x, y) => x[0].stats.L - y[0].stats.L);
+    const srt = xsort === 'Tc' && !dep ? 'L' : xsort, sk = c => srt === 'Tc' ? (isFinite(c.stats.Tc) ? c.stats.Tc : Infinity) : c.stats[srt];
+    const order = list.map((c, j) => j).sort((x, y) => sk(list[x]) - sk(list[y])), pos = order.indexOf(i);
+    const shown = order.map(j => [list[j], j]).filter(([c, j]) => xall || list.length <= 8 || key(c, j));
+    const sortBar = '<p class="note" style="margin:6px 0">Sort by <span class="seg" id="xsort">' + [['L', 'Distance'], ['T', 'Still water']].concat(dep ? [['Tc', 'With current']] : []).map(([v, t]) =>
+      '<button type="button" data-s="' + v + '" aria-pressed="' + (srt === v) + '">' + t + '</button>').join('') + '</span>' + (dep ? '' : ' <span class="note">(with current once you have a candidate departure)</span>') + '</p>';
     const rows = shown.map(([c, j]) => { const s = c.stats;
       return '<tr data-j="' + j + '"' + (j === i ? ' class="on"' : '') + '><td><input type="radio" name="xsel"' + (j === i ? ' checked' : '') + ' aria-label="Choose this route"></td><td>' + esc(comboName(c.ch, reach)) + '</td>' +
         '<td>' + s.L.toFixed(1) + ' nm' + dd(s.L - cs.L, x => x.toFixed(1) + ' nm', 0.05) + '</td><td>' + fmtDur(s.T) + dd(s.T - cs.T, x => Math.round(x * 60) + ' min', 0.75 / 60) + '</td>' +
@@ -1250,7 +1267,7 @@ function netRoutePopup(o) {
     const side = '<div><p style="margin:0 0 4px"><b>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</b></p>' + D.binBarSVG(cs.st, {width: 300, height: 14}) + binLegend(cs.st) +
       '<p class="note" style="margin:4px 0">' + D.pct(cs.st.channel_nm, cs.st.nm) + ' in dredged ship channel · least charted ' + (cs.st.shallowest ? esc(D.shallowText({shallowest: cs.st.shallowest})) : '—') + '</p>' + flagsHTML(cs.flags) +
       D.profileSVG(cs.runs, {width: 300, height: 100}) + (reach ? '' : accessHTML(cur.pts)) + '</div>';
-    const info = '<div class="xinfo"><button type="button" class="btn xarr" data-step="-1" aria-label="Previous">◀</button><div class="xbody"><b>' + esc(comboName(cur.ch, reach)) + '</b> <small style="display:inline">' + (i + 1) + ' of ' + list.length + '</small><div>' + tagsHTML(cur) + '</div>' +
+    const info = '<div class="xinfo"><button type="button" class="btn xarr" data-step="-1" aria-label="Previous">◀</button><div class="xbody"><b>' + esc(comboName(cur.ch, reach)) + '</b> <small style="display:inline">' + (pos + 1) + ' of ' + list.length + '</small><div>' + tagsHTML(cur) + '</div>' +
       '<small>' + cs.L.toFixed(1) + ' nm · ' + (dep && isFinite(cs.Tc) ? fmtDur(cs.Tc) + ' with current' : 'about ' + fmtDur(cs.T) + ' in still water') + ' · least ' + leastText(cs.st) + ' · ' + D.pct(cs.st.channel_nm, cs.st.nm) + ' in channel' + (cs.flags.length ? ' · <span class="flagl ' + cs.flags[0].cls + '" style="display:inline">⚠ ' + cs.flags.length + ' depth note' + (cs.flags.length > 1 ? 's' : '') + '</span>' : '') + '</small></div>' +
       '<button type="button" class="btn xarr" data-step="1" aria-label="Next">▶</button></div>';
     const mock = '<details class="mock"><summary><b>＋ New alternative…</b> <span class="tagc">mock-up, not built</span></summary><ol class="note">' +
@@ -1262,11 +1279,12 @@ function netRoutePopup(o) {
       '<p class="note" style="margin:4px 0">' + (reach ? 'Each alternative in this reach, with the rest of the route as chosen. Distance and time are for the whole trip; depth is for this reach.' : 'Every combination of alternatives between these ends. The highlighted one is selected; the others are grey on the map.') +
       ' Times use your boat and the trip\'s general wind: in still water, and ' + (dep ? 'with the predicted current leaving ' + esc(dep.label) + ' (your reference candidate; ≈ where a station is interpolated)' : 'with current once you have a candidate departure') + '. Differences are against the selected one.' + (hasDepthPrefs() ? ' Your depth preferences are applied (Depth information).' : '') + '</p>';
     const strip = reach ? '' : reachStrip(cur.pts) + '<p class="note" style="margin:0 0 6px">Along the route: grey is shared by every option; each reach shows its alternative (blue on the ship channel, pink on another).</p>';
-    body.innerHTML = head + info + strip + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table) + mock;
+    body.innerHTML = head + info + strip + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table).replace('<div style="overflow-x:auto"><table class="cmpt">', sortBar + '<div style="overflow-x:auto"><table class="cmpt">') + mock;
+    body.querySelector('#xsort')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { xsort = S.xsort = b.dataset.s; save(); Popup.rerender(); } });
     const xa = body.querySelector('#xAll'); if (xa) xa.addEventListener('click', () => { xall = !xall; Popup.rerender(); });
     const go = j => { setPrefs(list[(j + list.length) % list.length].prefs); Popup.rerender(); };
     body.querySelector('#xBack').addEventListener('click', () => { view = null; Popup.rerender(); });
-    body.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => go(i + +b.dataset.step)));
+    body.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => go(order[(pos + +b.dataset.step + order.length) % order.length])));   // in the table's order
     body.querySelectorAll('tr[data-j]').forEach(tr => tr.addEventListener('click', () => go(+tr.dataset.j)));
     const xvb = body.querySelector('#xv'); if (xvb) xvb.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { xv = b.dataset.v; Popup.rerender(); } });
   };
@@ -1935,7 +1953,7 @@ function syncUI() {
     (rst ? NET.dp.binBarSVG(rst, {width: 200, height: 8}) : '') + (fl.length ? '<small class="flagl ' + fl[0].cls + '">⚠ ' + esc(fl.map(f => f.text).join('; ')) + '</small>' : '') + '</span><span>Change ›</span>';
   const xq = $('xq'), many = NET && pts.reaches && pts.reaches.length;
   xq.hidden = !many;
-  if (many) xq.innerHTML = '<span class="note">Explore routes between these ends:</span>' + ['shallowest', 'deepest', 'shortest', 'longest'].concat(hasDepthPrefs() ? ['best match'] : []).map(t => '<button type="button" class="btn sm" data-x="' + t + '">' + TAGS[t] + '</button>').join('');
+  if (many) xq.innerHTML = '<span class="note">Explore routes between these ends:</span>' + xTags().map(t => '<button type="button" class="btn sm" data-x="' + t + '">' + TAGS[t] + '</button>').join('');
   $('depthBtn').disabled = !NET; $('depthNote').textContent = NET ? depthNoteText() : 'needs the route network';
   renderAccess(pts);
   drawMiniMap();

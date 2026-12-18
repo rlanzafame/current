@@ -78,3 +78,6 @@ These can't be predicted reliably from first principles at planning scale. Two p
 The hold-out check in [BLEND_VALIDATION.md](BLEND_VALIDATION.md) found that currents around Treasure Island, Emeryville and the Oakland Estuary entrance don't interpolate well between stations. Decision for now: leave it.
 - Later, add more stations to the network where NOAA has them; each Central Bay waypoint keeps its own station rather than a blend.
 - Eddies and other odd local motions may need to be drawn by hand together (see §4), for example as zones on the route map with a note and an optional effect.
+
+## 8. Route creator with a smoothing and refining stage (2026-12-18)
+Two stages in the developer's line editor: sketch the general route, then refine it. The refining tool smooths the line, with the developer steering it while depth areas, shallows and obstructions are shown. It also compares the new line with the routes already defined and with existing reaches and segments: overlaps, near-duplicates, and where it should share a line or a reach end. Details and building blocks: DECISIONS.md, "Line editing tool".

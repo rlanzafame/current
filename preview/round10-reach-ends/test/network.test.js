@@ -223,3 +223,18 @@ test('route access area: the Carquinez bridges area is valid and found from eith
   const errs = n.validate(bad).join('\n');
   assert.match(errs, /carquinez is not a stop/); assert.match(errs, /fortman is not a route waypoint/);
 });
+
+test('joined line per part: the parts meet end to end, add up to the joined line, and their depth runs cover them', async () => {
+  const dp = await import('../src/depths.js');
+  const depths = JSON.parse(readFileSync(new URL('../data/depths.json', import.meta.url), 'utf8'));
+  for (const prefs of [{}, {redrock: 'shore', pinole: 'shore', carquinez: 'smallboat', portchicago: 'smallboat'}]) {
+    const r = n.routeLine(net, 'alameda', 'pittsburg', prefs), j = n.joinedLine(net, r.parts), jr = dp.joinedRuns(r.parts, j.parts, depths);
+    const L = j.parts.map(p => n.lineLength(p.line));
+    assert.ok(Math.abs(L.reduce((a, b) => a + b) - j.length) < 1e-6);
+    for (let i = 1; i < j.parts.length; i++) assert.deepEqual(j.parts[i - 1].line.at(-1), j.parts[i].line[0]);
+    // depth runs within 2% of each part's length (charted lengths and the flat measure differ slightly)
+    jr.forEach((runs, i) => assert.ok(Math.abs(runs.at(-1)[1] - L[i]) <= 0.02 * L[i] + 0.01, `part ${i}: ${runs.at(-1)[1]} vs ${L[i]}`));
+    // both access segments carry their join curve
+    assert.ok(j.parts[0].curveAfter > 0 && j.parts.at(-1).curve > 0);
+  }
+});

@@ -1,2 +1,2 @@
 2026-12-18
-Draft: reach ends as one waypoint per alternative, curved joins at reach ends and access junctions, Carquinez bridges route access area; review page
+Route explorer: sort by distance, still water or with current, arrows follow the order; Fastest with current tag and button; landing page
