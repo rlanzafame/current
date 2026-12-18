@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay–Delta trip planner · mockup v2</title>
+<meta name="claude:search" content="Clickable mockup v2 of a boat trip planner for San Francisco Bay and the Delta. Quick time-and-distance mode or detailed route mode, a route network picker, vessel polars, compass wind, a calendar heatmap of tidal current benefit, and a comparison tray that overlays candidate departures as gain-along-route, current-along-route and time-distance charts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1620);--ink:light-dark(#10202c,#e6edf2);--mut:light-dark(#566874,#93a4b0);
+--line:light-dark(#d6dee3,#223240);--panel:light-dark(#f2f6f8,#112230);
+--sea:light-dark(#0f3b57,#0a2536);--seaink:#eaf4fa;
+--acc:light-dark(#b0127a,#ff5cb8);--fav:light-dark(#1b6aa5,#4aa3e8);--adv:light-dark(#c94a24,#ff7a52);--neu:light-dark(#efefef,#2a3640);
+--night:light-dark(rgba(16,32,44,.10),rgba(0,0,0,.38));--win:light-dark(rgba(176,18,122,.10),rgba(255,92,184,.15));
+--shore:light-dark(#7d8f9b,#5d7383);--gold:light-dark(#d99a00,#ffd23f);--moonlit:light-dark(#d4ad2c,#f2ecd0);--land:light-dark(#f4f1ea,#13202b);
+--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888);--c4:light-dark(#f2a600,#d28e05);
+--c5:light-dark(#ee7fac,#e24d8b);--c6:light-dark(#008a17,#0aac23);--c7:light-dark(#6a4ce2,#9887ef);--c8:light-dark(#ec4647,#eb6263)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:clamp(22px,3vw,28px)}h3{font-size:20px}
+.band{padding-block:clamp(16px,3vw,32px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--sea);color:var(--seaink)}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.note{font-size:13px;color:var(--mut);margin:.4rem 0 0}
+header .note,.ctl .note{color:var(--seaink);opacity:.72}
+.ctl{background:var(--sea);color:var(--seaink);padding-top:0;color-scheme:dark}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.grid>.stack{display:grid;gap:12px;align-content:start}
+fieldset{border:1px solid rgba(234,244,250,.25);border-radius:10px;margin:0;padding:10px 12px 12px}
+fieldset.wide{grid-column:1/-1}
+legend{font-weight:600;padding:0 4px;font-size:14px}
+label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;margin-top:6px}
+input,select,button{font:inherit;font-size:16px}
+input[type=number],input[type=date],input[type=time],input[type=text],select{min-height:40px;border-radius:7px;border:1px solid rgba(234,244,250,.35);background:rgba(255,255,255,.08);color:inherit;padding:4px 8px}
+select option{background-color:light-dark(#ffffff,#10202c);color:light-dark(#10202c,#eaf4fa)}
+.ctl select option{background-color:#0f2a3d;color:#eaf4fa}
+.ctl select:disabled,.ctl input:disabled{color:rgba(234,244,250,.75)}
+input[type=number]{width:5.2em}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--acc)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.seg{display:inline-flex;border:1px solid currentColor;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:inherit;padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.seg.big button{padding:10px 16px;font-weight:600}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;min-height:40px}
+.ctl .btn{border-color:rgba(234,244,250,.35);background:rgba(255,255,255,.1);color:inherit}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.off{opacity:.42}
+fieldset:disabled .why,.why{font-size:13px;opacity:.85}
+/* explanations keep their space when hidden, so boxes do not change size as inputs grey out */
+.why{visibility:hidden;margin:6px 0 0}fieldset:disabled .why,.off .why{visibility:visible}
+#vWhy{min-height:4.6em;margin:6px 0 0;visibility:visible}
+#rmodeNote,#dataNote{min-height:3em}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:10px}
+main .seg{color:var(--ink)}
+canvas{display:block;width:100%;touch-action:manipulation}
+.legend{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--mut)}
+.lgbar{flex:1;height:12px;border-radius:6px}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:7px;display:none;z-index:50;max-width:280px;white-space:pre-line}
+.windframe{display:block;width:100%;height:min(72vh,820px);border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.mapbox{background:var(--land);border-radius:8px;overflow:hidden;margin-top:6px;color:var(--ink)}
+.routebtn{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;margin-top:8px}
+.routebtn b{display:block}.routebtn small{opacity:.75;font-size:13px}
+svg{display:block;width:100%}
+/* tray */
+.tray{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mut);font-size:13px;background:var(--panel)}
+tr:last-child td{border-bottom:0}
+tr.hid td{opacity:.45}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
+.acts{display:flex;gap:4px}
+.acts button{min-height:34px;padding:2px 8px}
+.best{color:var(--mut)}
+.flag{color:var(--adv);font-weight:600}
+.empty{color:var(--mut);padding:14px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 10px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;color:var(--mut);padding:10px 12px;border-bottom:3px solid transparent;font-weight:600;white-space:nowrap;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.chart{position:relative}
+.hmctl{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:8px}
+.hmctl label{margin:0}
+.hmctl select{min-height:40px;border-radius:7px;border:1px solid light-dark(#b9c6ce,#5d7383);background:var(--panel);color:light-dark(#10202c,#f3f7fa);padding:4px 8px;font-weight:600}
+.nightkey{font-size:13px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.nightkey i{display:inline-block;width:22px;height:14px;border-radius:3px;background:repeating-linear-gradient(135deg,#3d4a55 0 3px,#1c262e 3px 6px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chips button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 12px 4px 8px;min-height:36px;font-size:14px}
+.chips button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
+#toast{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));max-width:320px;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:30;display:none}
+#toast.show{display:block;cursor:pointer}
+#toast small{display:block;opacity:.7;margin-top:2px}
+/* highlights: magenta = fastest shown candidate (t_b); gold = fastest on any day shown; both = two-tone */
+.hl{display:inline-block;padding:0 6px;border-radius:6px;border:2px solid transparent}
+.hl.tb{border-color:var(--acc)}
+.hl.tg{border-color:var(--gold)}
+.hl.tb.tg{border-width:3px;border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,repeating-linear-gradient(45deg,var(--acc) 0 5px,var(--gold) 5px 10px) border-box}
+/* candidate column stays put while the table scrolls sideways on phones */
+.tray .stk{position:sticky;left:0;z-index:1;background:var(--bg)}.tray th.stk{background:var(--panel)}
+tr.hid td.stk{opacity:1}tr.hid td.stk>*{opacity:.45}
+/* wind-by-segment table: segment names wrap so the inputs fit on a phone */
+.segtab td:first-child{white-space:normal;min-width:8em;max-width:14em}
+.segtab input[type=number]{width:4.2em}
+.ti{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-left:4px}
+.ti.sun{color:var(--gold)}.ti.moon{color:var(--mut)}
+.tbline{font-size:14px;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
+.metricnote{font-size:13px;color:var(--mut);margin:0 0 8px;max-width:95ch}
+.lgbtn{min-height:36px;padding:4px 12px}
+.lgpop h4{margin:14px 0 4px;font-size:15px}.lgpop h4:first-child{margin-top:0}
+.lgpop p,.lgpop li{font-size:15px;margin:4px 0}.lgpop ul{padding-left:1.2rem;margin:4px 0}
+.lgpop .k{display:inline-block;width:22px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.loading canvas,.loading .tray,.loading .chart{opacity:.35;pointer-events:none;transition:opacity .2s}
+header .seg{color:var(--seaink)}
+#toast.flash{outline:3px solid var(--acc)}
+.cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+/* timeline */
+.axis{position:relative;height:22px;font-size:13px;color:var(--mut)}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 14px;padding:8px 0;border-top:1px solid var(--line)}
+.rl b{display:block;font-size:15px}.rl small{color:var(--mut);font-size:13px}
+.trk{position:relative;height:38px;background:var(--panel);border-radius:6px;cursor:ew-resize;touch-action:none;overflow:hidden}
+.trk div{position:absolute;top:0;bottom:0}
+.nt{background:var(--night)}.wn{background:var(--win);border-left:1px dashed var(--acc);border-right:1px dashed var(--acc)}
+.trip{top:11px!important;bottom:11px!important;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.bz{top:6px!important;bottom:6px!important;border:2px solid var(--ink);border-radius:5px;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--night) 4px 8px)}
+.hd{position:absolute;top:2px;bottom:2px;width:6px;margin-left:-3px;border-radius:3px}
+.sens{display:inline-flex;align-items:center;gap:2px;height:22px;vertical-align:middle}
+.sens i{display:block;width:7px;border-radius:2px}
+/* popup viewer */
+.pop-back{position:fixed;inset:0;background:rgba(5,15,22,.55);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.pop{background:var(--bg);color:var(--ink);border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column;max-height:calc(100vh - 32px);width:100%;color-scheme:inherit}
+.pop-sm{max-width:460px}.pop-md{max-width:760px}.pop-lg{max-width:1100px}
+.pop.full{max-width:none;max-height:none;height:100%;border-radius:0}
+.pop-back.full{padding:0}
+.pop-h{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.pop-tools{display:flex;gap:6px}
+.pop .tabs{margin:0;padding:0 10px}
+.pop-b{padding:14px;overflow:auto;flex:1}
+.pop-f{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 14px;border-top:1px solid var(--line)}
+.pop input[type=number],.pop input[type=text],.pop select{border-color:var(--line);background:var(--panel);color:var(--ink)}
+.pop input[type=number],.pop input[type=text],.pop select{border-color:light-dark(#b9c6ce,#5d7383)}
+.pick{display:grid;gap:8px;margin-top:10px}
+.card{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;margin:0}
+.card:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.card small{color:var(--mut);display:block}
+.ptab input{width:3.6em;min-height:32px;padding:2px 4px;font-size:14px;text-align:right}
+.ptab td,.ptab th{padding:3px 4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:start}
+.node{cursor:pointer}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
+@media(max-width:640px){.row{grid-template-columns:minmax(0,1fr)}.pop-back{padding:0}.pop{max-width:none!important;max-height:none;height:100%;border-radius:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap hrow">
+<div><h1>Trip planner</h1>
+<p class="note">Clickable mockup v2. Not for navigation.</p>
+<label style="margin-top:8px">Currents <span class="seg" id="dsrc" role="group" aria-label="Current data source"><button type="button" data-v="noaa">NOAA predictions</button><button type="button" data-v="synth">Synthetic</button></span></label>
+<p class="note" id="dataNote" aria-live="polite"></p></div>
+<div><span class="seg big" id="rmode" role="group" aria-label="Planning mode"><button type="button" data-v="qtd">Quick time &amp; distance</button><button type="button" data-v="drd">Detailed route</button></span>
+<p class="note" id="rmodeNote"></p></div>
+</div></header>
+
+<section class="band ctl"><div class="wrap grid">
+<fieldset><legend>Route</legend>
+<div class="mapbox" id="map" aria-label="Route map"></div>
+<button type="button" class="btn routebtn" id="routeBtn"></button>
+<label>Plan by <span class="seg" id="pmode"><button type="button" data-v="dep">Departure</button><button type="button" data-v="arr">Arrival</button></span></label>
+</fieldset>
+
+<div class="stack">
+<fieldset><legend>Days</legend>
+<label>From <input type="date" id="from"></label>
+<label>for <input type="range" id="days" min="1" max="60" step="1"><output id="daysOut"></output> days</label>
+<p class="note">Choose the hours of the day to show on the plot below.</p>
+</fieldset>
+<fieldset><legend>Prediction uncertainty</legend>
+<label>Current timing error ± <input type="number" id="terr" min="0" max="90" step="5"> min</label>
+<p class="note">How far the real slack and peak current may be from NOAA's predicted times. It widens the arrival spread. Defaults for now; calibrated against observations later.</p>
+</fieldset>
+</div>
+
+<div class="stack">
+<fieldset id="fsV"><legend>Vessel</legend>
+<label id="motorL"><input type="checkbox" id="motor"> Motor boat</label>
+<div id="srcBox"><label>Speed from <span class="seg" id="src"><button type="button" data-v="avg">Average speed</button><button type="button" data-v="polar">Polar</button></span></label></div>
+<label id="avgL">Average speed <input type="number" id="avg" min="1" max="20" step="0.1"> kt ± <input type="number" id="spr" min="0" max="5" step="0.1"> kt</label>
+<label id="angL">Tack <input type="number" id="tack" min="60" max="140" step="1">° Gybe <input type="number" id="gybe" min="0" max="120" step="1">°</label>
+<div id="polBox">
+<label>Boat <select id="boat"></select><button type="button" class="btn" id="polarBtn">Polar…</button></label>
+<label id="effL">Efficiency upwind <input type="number" id="effUp" min="30" max="110" step="5" aria-label="Upwind efficiency %">% downwind <input type="number" id="effDn" min="30" max="110" step="5" aria-label="Downwind efficiency %">%</label>
+</div>
+<p class="why" id="vWhy"></p>
+</fieldset>
+
+<fieldset id="fsW"><legend>Wind (true, for the whole trip)</legend>
+<label>From <input type="number" id="wdir" min="0" max="359" step="5">° at <input type="number" id="wspd" min="0" max="40" step="1"> kt</label>
+<label><button type="button" class="btn" id="segBtn">Define by segment…</button><span class="note" id="segNote" style="margin:0"></span></label>
+<p class="why">Wind is not used in quick mode or for a motor boat.</p>
+</fieldset>
+</div>
+</div></section>
+
+<main>
+<section class="band" id="ov"><div class="wrap">
+<div class="head"><div><h2 id="ovTitle">Every day, every departure time</h2><p class="note" id="ovSub"></p></div>
+<span class="seg" id="metric"><button type="button" data-m="ben">Net current</button><button type="button" data-m="T">Travel time</button><button type="button" data-m="minU">Worst current</button><button type="button" data-m="maxU">Best current</button></span></div>
+<p class="metricnote" id="metricNote"></p>
+<div class="hmctl"><label>Show <select id="hA" aria-label="Plot start hour"></select> to <select id="hB" aria-label="Plot end hour"></select></label><button type="button" class="btn lgbtn" data-legend="hm">Legend</button><span class="nightkey"><i></i> night</span><span class="nightkey" id="moonNote"></span></div>
+<canvas id="hm" height="300" aria-label="Heatmap of days by time"></canvas>
+<div class="legend"><span id="lgLo"></span><div class="lgbar" id="lgBar"></div><span id="lgHi"></span><button type="button" class="btn" id="refit">Refit scales</button></div>
+<p class="note">Click a cell to add that day and time as a candidate; click a ring to remove it. Click a day label to add that day's best time, or remove it again. Press Legend for what each mark means.</p>
+</div></section>
+
+<section class="band" id="cmp"><div class="wrap">
+<div class="head"><div><h2>Compare candidates</h2></div><button type="button" class="btn lgbtn" data-legend="tab">Legend</button></div>
+<div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" data-t="table">Table</button><button type="button" role="tab" data-t="tl">Timeline</button><button type="button" role="tab" data-t="gain">Gain along route</button><button type="button" role="tab" data-t="cur">Current along route</button><button type="button" role="tab" data-t="td">Time–distance</button></div>
+<div id="chips" class="chips"></div>
+<div id="tabNote" class="note" style="margin:0 0 8px"></div>
+<div class="tray" id="tray"></div>
+<div class="chart" id="chart"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">
+<b>About this mockup</b>
+<ul>
+<li><b>Quick time &amp; distance</b> uses a stored minimum-distance line along the navigable channels between two places, the average speed ± spread, and the current interpolated along that line. Wind, polars and tack angles are not used.</li>
+<li><b>Detailed route</b> uses a route file from the library: a line plus a corridor width. The wind is a true compass direction and speed, converted to an angle off the course on each segment. Inside the no-go zone or near dead downwind the boat tacks or gybes; the extra distance is cos α / cos β. The corridor only bounds where current is sampled; it adds no distance.</li>
+<li><b>Average speed</b>: average speed ± spread, plus your tack and gybe angles. <b>Speed from polar</b>: speed = polar speed × efficiency, interpolated from the upwind efficiency (at the tacking angle) to the downwind efficiency (at the gybing angle). Tack and gybe angles come from the polar's best VMG. Polars are generic placeholders.</li>
+<li>The arrival spread is quick runs of speed ± spread (average-speed modes) and current timing ± error, not Monte Carlo; that is Stage 2. Net current is the trip-average current along the route; positive pushes you along.</li>
+<li>Moon phases are computed in the page (Meeus' mean lunation plus the main correction terms, accurate to about an hour).</li>
+<li><b>Currents:</b> NOAA CO-OPS current predictions (shallowest bin) are fetched in your browser, one station-month at a time, and cached in local storage. Only max and slack times are fetched: the curve between them is rebuilt with quarter-sine and cosine shapes, which matches NOAA's own 30-minute predictions to about 0.05 kt (RMS). Between two stations, the current is a distance-weighted blend, time-shifted by the lag between them (found by cross-correlation), and projected onto the route direction using each station's flood and ebb direction. Stretches with no nearby station (Jersey Point to Prisoners Point, and Stockton) are low confidence. Small squares on the maps mark the stations used.</li>
+<li>The shoreline is a rough sketch until chart data (NOAA ENC) is wired in.</li>
+</ul>
+</div></footer>
+<div id="tip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script id="model">
+// ===== Generated from src/model.js by scripts/build-mockup.mjs. Edit src/model.js, not this block. =====
+// Bay–Delta trip planner model: pure functions, no DOM. ES module, tested with node --test.
+// The mockup gets a copy inlined by scripts/build-mockup.mjs (exports removed), so keep it free of imports.
+var EPOCH = Date.UTC(2026, 0, 1);
+var LAT = 37.95, LNG = -122.2, RAD = Math.PI / 180;
+var CONST = [
+  {w: 2*Math.PI/12.4206012, a: 1.00, p: 0.0},
+  {w: 2*Math.PI/12.0,       a: 0.30, p: 1.1},
+  {w: 2*Math.PI/12.6583475, a: 0.20, p: 2.3},
+  {w: 2*Math.PI/23.9344721, a: 0.40, p: 0.7},
+  {w: 2*Math.PI/25.8193387, a: 0.25, p: 3.9}
+];
+function tide(tu) { var s = 0; for (var i = 0; i < CONST.length; i++) { var c = CONST[i]; s += c.a * Math.cos(c.w * tu - c.p); } return s / 1.3; }
+
+// Main channel chain, upstream from Alameda.
+// [name, chain distance nm, synthetic flood amplitude kt, synthetic lag h, synthetic river ebb kt,
+//  NOAA station 'id/bin' (null = none), confidence, lat, lon, corridor width nm]
+// confidence: h = harmonic station nearby, s = subordinate station nearby,
+//             i = no station: interpolated between neighbours (time-shifted), n = nearest station only (low confidence)
+var WP = {
+  fortman:    ['Fortman Marina', 0, -0.5, 0.7, 0.0, 'SFB1215/8', 'h', 37.7790, -122.2470, 0.08],
+  brooklyn:   ['Brooklyn Basin', 2.0, -0.7, 0.6, 0.0, 'SFB1215/8', 'h', 37.7880, -122.2600, 0.10],
+  estuary:    ['Estuary entrance', 4.5, -0.9, 0.45, 0.02, 'SFB1213/12', 'h', 37.7960, -122.3250, 0.15],
+  treasure:   ['Treasure Is. (east)', 7.0, -0.4, 0.35, 0.05, 'PCT0336/1', 'h', 37.8170, -122.3500, 0.8],
+  berkeley:   ['Berkeley flats', 10.5, 0.3, 0.4, 0.06, 'SFB1218/1', 'h', 37.8620, -122.3450, 1.2],
+  southampton:['Southampton Shoal', 14.0, 1.0, 0.5, 0.08, 'SFB1309/11', 'h', 37.8900, -122.4000, 1.0],
+  sanpablo:   ['Pt San Pablo', 18.0, 2.0, 0.6, 0.12, 'SFB1312/16', 'h', 37.9650, -122.4450, 0.6],
+  pinole:     ['Pinole Shoal', 22.5, 1.5, 0.9, 0.15, 'SFB1315/6', 'h', 38.0200, -122.3400, 1.4],
+  davis:      ['Davis Point', 27.0, 1.8, 1.2, 0.2, 'SFB1316/9', 'h', 38.0550, -122.2650, 0.6],
+  carquinez:  ['Carquinez Bridge', 29.0, 2.6, 1.4, 0.28, 'SFB1318/9', 'h', 38.0610, -122.2270, 0.4],
+  benicia:    ['Benicia Bridge', 34.0, 2.2, 1.7, 0.3, 's06010/16', 'h', 38.0420, -122.1250, 0.5],
+  roe:        ['Roe Island', 39.0, 1.6, 2.1, 0.33, 'SFB1323/8', 'h', 38.0640, -122.0300, 0.9],
+  middle:     ['Middle Point', 43.0, 1.5, 2.4, 0.35, 'SFB1324/8', 'h', 38.0520, -121.9600, 0.8],
+  simmons:    ['Simmons Point', 46.0, 1.4, 2.6, 0.37, 'SFB1325/9', 'h', 38.0500, -121.9300, 0.6],
+  pittsburg:  ['Pittsburg', 48.5, 1.1, 2.9, 0.4, 'SFB1326/9', 'h', 38.0440, -121.8850, 0.4],
+  antioch:    ['Antioch Point', 52.0, 1.1, 3.1, 0.35, 'SFB1327/13', 'h', 38.0280, -121.8200, 0.4],
+  sherman:    ['Sherman Is. east', 55.5, 1.0, 3.3, 0.33, 'SFB1329/8', 'h', 38.0420, -121.7500, 0.4],
+  jersey:     ['Jersey Point', 59.0, 0.9, 3.7, 0.3, null, 'i', 38.0450, -121.6950, 0.2],
+  prisoners:  ['Prisoners Point', 66.0, 0.8, 4.3, 0.26, null, 'i', 38.0600, -121.5600, 0.15],
+  vulcan:     ['Vulcan Island', 76.0, 0.6, 5.1, 0.22, 'PCT0936/1', 's', 37.9900, -121.4000, 0.15],
+  ssc:        ['Stockton Sailing Club', 79.0, 0.5, 5.3, 0.2, 'PCT0936/1', 'n', 37.9700, -121.3350, 0.08]
+};
+// NOAA CO-OPS current stations used (shallowest bin): [name, lat, lon, type H/S, bin depth ft]
+var STATIONS = {
+  'SFB1215/8': ['Brooklyn Basin', 37.7852, -122.2605, 'H', 5.0],
+  'SFB1213/12': ['Oakland Inner Harbor Channel', 37.7950, -122.3183, 'H', 4.0],
+  'PCT0336/1': ['Oakland, Yerba Buena Island', 37.8098, -122.3507, 'H', 13.0],
+  'SFB1218/1': ['Emeryville Marina', 37.8433, -122.3254, 'H', 5.0],
+  'PCT0596/1': ['Fleming Point, 1.72 nmi. SW of', 37.8770, -122.3588, 'S', 3.0],
+  'SFB1309/11': ['Point Chauncey, 1.3 miles east of', 37.8908, -122.4188, 'H', 7.0],
+  'PCT0661/1': ['Point Richmond, 0.8 nmi. NNW of', 37.9208, -122.3967, 'S', 4.0],
+  'SFB1312/16': ['Point San Pablo, midchannel', 37.9689, -122.4391, 'H', 11.0],
+  'SFB1315/6': ['Pinole Shoal', 38.0476, -122.3341, 'H', 6.0],
+  'SFB1316/9': ['Davis Point, 1.0 nmi. NW of', 38.0619, -122.2767, 'H', 7.0],
+  'SFB1318/9': ['Carquinez Bridge, I-80', 38.0624, -122.2275, 'H', 20.0],
+  's06010/16': ['Benicia Bridge', 38.0346, -122.1252, 'H', 15.0],
+  'SFB1323/8': ['Roe Island Channel', 38.0651, -122.0345, 'H', 6.0],
+  'SFB1324/8': ['Middle Point Lt., 0.18 nmi. NNW of', 38.0575, -121.9930, 'H', 7.0],
+  'SFB1325/9': ['Simmons Point, 0.6nm ESE of', 38.0481, -121.9225, 'H', 6.0],
+  'SFB1326/9': ['New York Slough, 0.6miles E of Pt. Emmet', 38.0325, -121.8691, 'H', 5.0],
+  'SFB1327/13': ['Antioch Point', 38.0239, -121.8226, 'H', 9.0],
+  'SFB1329/8': ['Antioch, Route 160 bridge', 38.0270, -121.7531, 'H', 7.0],
+  'PCT0936/1': ['Vulcan Island, 0.5 mile east of', 37.9853, -121.3908, 'S', 17.0]
+};
+
+// ---- NOAA predictions: max/slack events -> continuous curves ----
+// Events: [[tu (hours since EPOCH, UTC), v (kt, + flood), type 0 slack / 1 max]] sorted by time.
+// Slack -> max follows a quarter sine, max -> slack a quarter cosine, max -> max a half cosine.
+function eventValue(e0, e1, tu) {
+  var f = (tu - e0[0]) / (e1[0] - e0[0] || 1);
+  if (e0[2] === 0 && e1[2] === 1) return e1[1] * Math.sin(Math.PI / 2 * f);
+  if (e0[2] === 1 && e1[2] === 0) return e0[1] * Math.cos(Math.PI / 2 * f);
+  return e0[1] + (e1[1] - e0[1]) * (1 - Math.cos(Math.PI * f)) / 2;
+}
+// Sample events onto a regular grid (step h) from tuA; NaN outside the events.
+function eventsToGrid(ev, tuA, n, step) {
+  var g = new Float32Array(n), j = 0;
+  for (var i = 0; i < n; i++) {
+    var t = tuA + i * step;
+    while (j < ev.length - 2 && ev[j + 1][0] <= t) j++;
+    g[i] = (t < ev[0][0] || t > ev[ev.length - 1][0]) ? NaN : eventValue(ev[j], ev[j + 1], t);
+  }
+  return g;
+}
+// Parse a datagetter JSON (time_zone=gmt) into {flood, ebb, ev}
+function parseNoaa(js) {
+  var cp = js && js.current_predictions && js.current_predictions.cp;
+  if (!cp || !cp.length) throw new Error(js && js.error ? js.error.message : 'no predictions');
+  var f = +cp[0].meanFloodDir, e = cp[0].meanEbbDir == null ? (f + 180) % 360 : +cp[0].meanEbbDir;
+  var ev = cp.map(function (c) { var p = c.Time.split(/[- :]/); return [(Date.UTC(+p[0], +p[1] - 1, +p[2], +p[3], +p[4]) - EPOCH) / 3.6e6, +c.Velocity_Major, c.Type === 'slack' ? 0 : 1]; });
+  return {flood: f, ebb: e, ev: ev};
+}
+var CHAIN = ['fortman','brooklyn','estuary','treasure','berkeley','southampton','sanpablo','pinole','davis','carquinez','benicia','roe','middle','simmons','pittsburg','antioch','sherman','jersey','prisoners','vulcan','ssc'];
+// Places a trip can start or end. "row" = an off-chain marina joined to the chain at distance d.
+var PORTS = {
+  alameda:  {name: 'Fortman Marina, Alameda', short: 'Alameda', wp: 'fortman'},
+  berkeley: {name: 'Berkeley Marina', short: 'Berkeley', row: ['Berkeley Marina', 9.0, 0.2, 0.4, 0.05, 'SFB1218/1', 'h', 37.8660, -122.3180, 0.3]},
+  richmond: {name: 'Richmond (Marina Bay)', short: 'Richmond', row: ['Richmond (Marina Bay)', 12.5, 0.6, 0.5, 0.06, 'PCT0661/1', 's', 37.9120, -122.3520, 0.3]},
+  benicia:  {name: 'Benicia', short: 'Benicia', wp: 'benicia'},
+  pittsburg:{name: 'Pittsburg', short: 'Pittsburg', wp: 'pittsburg'},
+  antioch:  {name: 'Antioch', short: 'Antioch', wp: 'antioch'},
+  stockton: {name: 'Stockton Sailing Club', short: 'Stockton', wp: 'ssc'}
+};
+function portRow(id) { var p = PORTS[id]; return p.row || WP[p.wp]; }
+
+// Route files for detailed mode. Every pair gets a channel centreline; some pairs get alternatives.
+// mod: segments (chain distance range) where amplitude is scaled and distance stretched, with a lateral shift for drawing.
+var ALT = [{id: 'shoal', name: 'San Pablo Bay shoal edge', ver: 'v1', by: 'developer', d0: 14, d1: 27, amp: 0.8, stretch: 1.04, dlat: 0.018, note: 'Stays north of the ship channel to cut the flood; about 0.5 nm longer.'}];
+
+function routePath(a, b, alt) {
+  var ra = portRow(a), rb = portRow(b), da = ra[1], db = rb[1], dir = db >= da ? 1 : -1;
+  var mid = CHAIN.map(function (k) { return WP[k]; }).filter(function (p) { return (p[1] - da) * dir > 0.05 && (db - p[1]) * dir > 0.05; });
+  if (dir < 0) mid.reverse();
+  var rows = [ra].concat(mid, [rb]), out = [], acc = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var p = rows[i], inAlt = alt && p[1] >= alt.d0 && p[1] <= alt.d1;
+    if (i > 0) { var q = rows[i - 1], seg = Math.abs(p[1] - q[1]), m = alt && Math.min(p[1], q[1]) >= alt.d0 - 0.01 && Math.max(p[1], q[1]) <= alt.d1 + 0.01; acc += seg * (m ? alt.stretch : 1); }
+    out.push({name: p[0], d: acc, amp: dir * p[2] * (inAlt ? alt.amp : 1), lag: p[3], riv: dir * p[4], sta: p[5], conf: p[6],
+      lat: p[7] + (inAlt && p[1] > alt.d0 && p[1] < alt.d1 ? alt.dlat : 0), lon: p[8], w: p[9]});
+  }
+  return out;
+}
+// ---- Routes from the route network (round 8) ----
+// Network routes come as points {name, d, lat, lon, sta, conf, w, line} (src/network.js routeFromNetwork, with
+// line = the leg's polyline to the next point). The synthetic tide needs amp, lag and riv at each point: they
+// are taken from the old chain at the nearest chain position, and signed by the direction of travel along it.
+function chainPos(lat, lon) {
+  var kx = Math.cos(lat * RAD), best = null;
+  for (var i = 0; i < CHAIN.length - 1; i++) {
+    var A = WP[CHAIN[i]], B = WP[CHAIN[i + 1]], ax = A[8] * kx, ay = A[7], dx = B[8] * kx - ax, dy = B[7] - ay;
+    var L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((lon * kx - ax) * dx + (lat - ay) * dy) / L2)) : 0;
+    var ex = ax + t * dx - lon * kx, ey = ay + t * dy - lat, e2 = ex * ex + ey * ey;
+    if (!best || e2 < best.e2) best = {e2: e2, i: i, t: t, d: A[1] + t * (B[1] - A[1])};
+  }
+  return best;
+}
+function withSynth(pts) {
+  var pos = pts.map(function (p) { return chainPos(p.lat, p.lon); }), n = pts.length;
+  var whole = pos[n - 1].d - pos[0].d;
+  return pts.map(function (p, k) {
+    var b = pos[k], A = WP[CHAIN[b.i]], B = WP[CHAIN[b.i + 1]], f = b.t;
+    var step = k < n - 1 ? pos[k + 1].d - pos[k].d : pos[k].d - pos[k - 1].d;
+    var dir = Math.abs(step) > 0.05 ? Math.sign(step) : (whole < 0 ? -1 : 1);
+    return Object.assign({}, p, {amp: dir * (A[2] + f * (B[2] - A[2])), lag: A[3] + f * (B[3] - A[3]), riv: dir * (A[4] + f * (B[4] - A[4]))});
+  });
+}
+// flat-earth distance in nm between {lat, lon} points (short pieces of a line)
+function flatNm(p, q) { var k = Math.cos((p.lat + q.lat) / 2 * RAD); return 60 * Math.hypot(q.lat - p.lat, (q.lon - p.lon) * k); }
+// Point of sail over a leg with bends ([lat, lon] polyline), all in the leg's one wind: each straight piece is
+// sailed on its own course; the result has the longest piece's description and angles, the distance-weighted
+// extra-distance factor, and a speed such that v / fac is the leg's average speed made good.
+function legState(cfg, dir, spd, line) {
+  var P = line.map(function (x) { return {lat: x[0], lon: x[1]}; }), L = 0, T = 0, F = 0, longest = null, lmax = -1;
+  for (var i = 1; i < P.length; i++) {
+    var l = flatNm(P[i - 1], P[i]); if (!(l > 0)) continue;
+    var st = sailState(cfg, dir, spd, bearing(P[i - 1], P[i]));
+    L += l; T += l * st.fac / Math.max(0.05, st.v); F += l * st.fac;
+    if (l > lmax) { lmax = l; longest = st; }
+  }
+  var hd = bearing(P[0], P[P.length - 1]);
+  if (!longest) return sailState(cfg, dir, spd, hd);
+  var fac = F / L;
+  return Object.assign({}, longest, {fac: fac, v: fac * L / T, legHd: hd});
+}
+function bearing(p, q) {
+  var y = Math.sin((q.lon - p.lon) * RAD) * Math.cos(q.lat * RAD);
+  var x = Math.cos(p.lat * RAD) * Math.sin(q.lat * RAD) - Math.sin(p.lat * RAD) * Math.cos(q.lat * RAD) * Math.cos((q.lon - p.lon) * RAD);
+  return (Math.atan2(y, x) / RAD + 360) % 360;
+}
+function angDiff(a, b) { var d = Math.abs(((a - b) % 360 + 360) % 360); return d > 180 ? 360 - d : d; }
+
+// ---- Polars ----
+var PTWS = [6, 8, 10, 12, 14, 16, 20], PTWA = [40, 52, 60, 75, 90, 110, 120, 135, 150, 165, 180];
+var GW = [0.70, 0.86, 0.92, 0.98, 1.00, 1.01, 0.99, 0.93, 0.82, 0.72, 0.66];   // white sails
+var GS = [0.70, 0.86, 0.92, 0.98, 1.02, 1.06, 1.07, 1.04, 0.92, 0.78, 0.70];   // spinnaker
+var BOATS = {
+  disp30: {name: '30 ft displacement keelboat', vh: 6.7, plane: 0},
+  disp36: {name: '36 ft cruising keelboat', vh: 7.4, plane: 0},
+  perf40: {name: '40 ft performance keelboat', vh: 8.2, plane: 0.25},
+  sport25:{name: '25 ft sport boat (planing)', vh: 6.2, plane: 1}
+};
+function genTable(b, spin) {
+  return PTWA.map(function (a, i) {
+    return PTWS.map(function (w) {
+      var f = 1 - Math.exp(-w / 6.5), v = b.vh * f * (spin ? GS : GW)[i] * (a < 60 ? 0.9 + 0.1 * Math.min(1, w / 12) : 1);
+      if (spin && b.plane && a >= 100) v *= 1 + b.plane * 0.7 * Math.max(0, Math.min(1, (w - 9) / 10)) * Math.sin(Math.PI * (a - 95) / 90);
+      if (!b.plane) v = Math.min(v, b.vh * 1.1);
+      return Math.round(v * 10) / 10;
+    });
+  });
+}
+function genPolar(id) { var b = BOATS[id]; return {name: b.name, base: id, tws: PTWS.slice(), twa: PTWA.slice(), v: genTable(b, false), vs: genTable(b, true)}; }
+function interp1(xs, x) { if (x <= xs[0]) return [0, 0]; if (x >= xs[xs.length - 1]) return [xs.length - 2, 1]; var i = 0; while (x > xs[i + 1]) i++; return [i, (x - xs[i]) / (xs[i + 1] - xs[i])]; }
+function polarAt(P, spin, tws, twa) {
+  var T = spin ? P.vs : P.v, a = interp1(P.twa, twa), w = interp1(P.tws, tws);
+  var r0 = T[a[0]], r1 = T[Math.min(a[0] + 1, T.length - 1)], j = w[0], f = w[1];
+  var v0 = r0[j] + f * (r0[j + 1] - r0[j]), v1 = r1[j] + f * (r1[j + 1] - r1[j]), v = v0 + a[1] * (v1 - v0);
+  if (twa < P.twa[0]) v *= Math.max(0, (twa - 25) / (P.twa[0] - 25));
+  if (tws < P.tws[0]) v *= tws / P.tws[0];
+  return v;
+}
+function vmgAngles(P, spin, tws) {
+  var bu = 45, vu = -1, bd = 150, vd = -1;
+  for (var a = 30; a <= 80; a++) { var x = polarAt(P, spin, tws, a) * Math.cos(a * RAD); if (x > vu) { vu = x; bu = a; } }
+  for (a = 100; a <= 180; a++) { x = -polarAt(P, spin, tws, a) * Math.cos(a * RAD); if (x > vd + 1e-9) { vd = x; bd = a; } }
+  return {tack: 2 * bu, gybe: 2 * (180 - bd)};
+}
+function windFactor(alpha, tack, gybe) {
+  var a = angDiff(alpha, 0), b = tack / 2, g = 180 - a, dl = gybe / 2;
+  if (a < b) return Math.cos(a * RAD) / Math.cos(b * RAD);
+  if (dl > 0 && g < dl) return Math.cos(g * RAD) / Math.cos(dl * RAD);
+  return 1;
+}
+
+// Point of sail on one segment. Returns course-relative wind angle (alpha), the angle actually sailed (twa),
+// distance factor, boat speed through the water (v), apparent wind angle (awa, polar mode only) and a description.
+function sailState(cfg, dir, spd, hd) {
+  var alpha = angDiff(dir, hd), st = {hd: hd, dir: dir, spd: spd, alpha: alpha, twa: alpha, fac: 1, v: cfg.avg, awa: null};
+  if (cfg.quick || cfg.motor) { st.desc = cfg.motor ? 'motoring' : '—'; return st; }
+  var polar = cfg.src === 'polar', ang = polar ? vmgAngles(cfg.P, cfg.spin, spd) : {tack: cfg.tack, gybe: cfg.gybe};
+  var b = ang.tack / 2, dl = ang.gybe / 2;
+  st.tack = ang.tack; st.gybe = ang.gybe;
+  st.twa = alpha < b ? b : (dl > 0 && 180 - alpha < dl ? 180 - dl : alpha);
+  st.fac = windFactor(alpha, ang.tack, ang.gybe);
+  st.desc = alpha < b ? 'beating (tacking)' : dl > 0 && 180 - alpha < dl ? 'running (gybing)' : st.twa < 60 ? 'close-hauled / close reach' : st.twa < 80 ? 'close reach' : st.twa < 110 ? 'beam reach' : st.twa < 150 ? 'broad reach' : 'run';
+  if (polar) {
+    var e = Math.max(0, Math.min(1, (st.twa - b) / Math.max(1, (180 - dl) - b)));
+    st.v = polarAt(cfg.P, cfg.spin, spd, st.twa) * (cfg.effUp + e * (cfg.effDn - cfg.effUp)) / 100;
+    var ax = spd * Math.cos(st.twa * RAD) + st.v, ay = spd * Math.sin(st.twa * RAD);
+    st.awa = Math.atan2(ay, ax) / RAD; st.aws = Math.hypot(ax, ay);
+  }
+  return st;
+}
+// cfg: {pts, quick, motor, src:'avg'|'polar', avg, P, spin, effUp, effDn, tack, gybe, wdir, wspd, segWind:[{dir,spd}]}
+// A point with a line (network routes) is sailed along every bend of that line to the next point (legState).
+function buildModel(cfg) {
+  var pts = cfg.pts, L = pts[pts.length - 1].d, ds = 0.25, n = Math.ceil(L / ds) + 1;
+  var M = {pts: pts, L: L, ds: ds, n: n, amp: [], lag: [], riv: [], conf: [], vk: [], seg: [], segInfo: []};
+  for (var j = 0; j < pts.length - 1; j++) {
+    var sw = cfg.segWind && cfg.segWind[j] || {}, wd = sw.dir != null ? sw.dir : cfg.wdir, ws = sw.spd != null ? sw.spd : cfg.wspd;
+    M.segInfo.push(pts[j].line && pts[j].line.length > 2 ? legState(cfg, wd, ws, pts[j].line) : sailState(cfg, wd, ws, bearing(pts[j], pts[j + 1])));
+  }
+  for (var k = 0, js = 0; k < n; k++) {
+    var s = Math.min(k * ds, L);
+    while (js < pts.length - 2 && s > pts[js + 1].d) js++;
+    var p = pts[js], q = pts[js + 1], f = (s - p.d) / (q.d - p.d || 1), I = M.segInfo[js];
+    M.amp.push(p.amp + f * (q.amp - p.amp)); M.lag.push(p.lag + f * (q.lag - p.lag)); M.riv.push(p.riv + f * (q.riv - p.riv));
+    var good = function (c) { return c === 'h' || c === 's'; };
+    M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
+  }
+  if (cfg.noaa) attachNoaa(M, cfg.noaa);
+  return M;
+}
+
+// NOAA mode: each 0.25 nm cell blends the two nearest stations along the route (A behind, B ahead),
+// weighted by distance and time-shifted by the A->B lag, each projected onto the route direction at its waypoint.
+function attachNoaa(M, store) {
+  var pts = M.pts, anchors = [];
+  pts.forEach(function (p, i) {
+    if (!p.sta || !store.st[p.sta]) return;
+    var hs = [];
+    if (i > 0) hs.push(bearing(pts[i - 1], p));
+    if (i < pts.length - 1) hs.push(bearing(p, pts[i + 1]));
+    var x = 0, y = 0; hs.forEach(function (h) { x += Math.cos(h * RAD); y += Math.sin(h * RAD); });
+    var hd = Math.atan2(y, x) / RAD, st = store.st[p.sta];
+    anchors.push({d: p.d, key: p.sta, G: st, c: Math.cos((st.flood - hd) * RAD)});
+  });
+  if (!anchors.length) return;
+  // waypoints whose station could not be loaded: the stretch around them becomes interpolated (low confidence)
+  var gaps = pts.filter(function (p) { return p.sta && !store.st[p.sta]; }).map(function (p) { return p.d; });
+  M.noaa = true; M.anchors = anchors; M.ga = []; M.gb = []; M.ca = []; M.cb = []; M.f = []; M.lg = [];
+  for (var k = 0, ai = 0; k < M.n; k++) {
+    var s = Math.min(k * M.ds, M.L);
+    while (ai < anchors.length - 2 && s >= anchors[ai + 1].d) ai++;
+    var A = anchors[ai], B = anchors[Math.min(ai + 1, anchors.length - 1)], f;
+    var lo = Math.min(A.d, s), hi = Math.max(B.d, s);
+    if (gaps.some(function (d) { return d >= lo - 0.01 && d <= hi + 0.01; })) M.conf[k] = 'i';
+    if (s <= A.d || A === B) { f = 0; B = A; } else if (s >= B.d) f = 1; else f = (s - A.d) / (B.d - A.d);
+    M.ga.push(A.G); M.gb.push(B.G); M.ca.push(A.c); M.cb.push(B.c); M.f.push(f);
+    M.lg.push(A === B ? 0 : store.lag(A.key, B.key, A.c * B.c < 0 ? -1 : 1));
+  }
+}
+function gridV(G, t) {
+  var x = (t - G.a) / G.step, i = Math.floor(x);
+  if (i < 0) return G.g[0]; if (i >= G.n - 1) return G.g[G.n - 1];
+  return G.g[i] + (x - i) * (G.g[i + 1] - G.g[i]);
+}
+// lag (h) of B behind A: maximises the correlation of A(t) and sgn·B(t + lag) over three days, within ±3 h.
+// sgn = -1 when the two stations' flood directions point opposite ways along the route.
+function stationLag(GA, GB, sgn) {
+  var t0 = Math.max(GA.a, GB.a) + 24, best = 0, bc = -2;
+  for (var L = -3; L <= 3.001; L += 0.1) {
+    var sab = 0, saa = 0, sbb = 0;
+    for (var t = t0; t < t0 + 72; t += 0.1) { var a = gridV(GA, t), b = gridV(GB, t + L); sab += a * b; saa += a * a; sbb += b * b; }
+    var c = (sgn || 1) * sab / Math.sqrt(saa * sbb || 1);
+    if (c > bc) { bc = c; best = L; }
+  }
+  if (Math.abs(best) > 2.9 || bc < 0.5) return 0; // no clear match: blend without a time shift
+  return Math.round(best * 10) / 10;
+}
+
+// Precomputed tide table (1-min steps)
+var TT = {a: 0, n: 0, tab: null};
+function prepTide(tuA, tuB) {
+  if (TT.tab && tuA >= TT.a && tuB <= TT.a + (TT.n - 2) / 60) return;
+  TT.a = Math.floor(tuA); TT.n = Math.ceil((tuB - TT.a) * 60) + 2; TT.tab = new Float64Array(TT.n);
+  for (var i = 0; i < TT.n; i++) TT.tab[i] = tide(TT.a + i / 60);
+}
+function tideF(tu) {
+  var x = (tu - TT.a) * 60, i = Math.floor(x);
+  if (!TT.tab || i < 0 || i >= TT.n - 1) return tide(tu);
+  var f = x - i; return TT.tab[i] + f * (TT.tab[i + 1] - TT.tab[i]);
+}
+function uAt(M, k, tu, shift) {
+  if (!M.noaa) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
+  var t = tu - shift, f = M.f[k], L = M.lg[k];
+  return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
+}
+
+// One trip. vm = speed multiplier (spread).
+// Returns T, ben (trip-average current), minU / maxU (most adverse / most favourable current met, with where (s nm)
+// and when (hours after departure) each happens), stall, tr = [[tRel, s, u]]
+function transit(M, tu0, vm, shift, rec) {
+  var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
+  shift = shift || 0; vm = vm || 1;
+  while (true) {
+    var k = Math.min(M.n - 1, Math.round(s / M.ds));
+    var u = uAt(M, k, t, shift), sog = M.vk[k] * vm + u;
+    if (sog < 0.2) { sog = 0.2; stall += h; }
+    if (rec) tr.push([t - tu0, s, u]);
+    var step = sog * h;
+    if (u < minU) { minU = u; minS = s; minT = t - tu0; }
+    if (u > maxU) { maxU = u; maxS = s; maxT = t - tu0; }
+    if (s + step >= M.L) { var f = (M.L - s) / step; t += h * f; sumU += u * h * f; break; }
+    s += step; t += h; sumU += u * h;
+    if (t - tu0 > 48) break;
+  }
+  var T = t - tu0;
+  if (rec) tr.push([T, M.L, tr.length ? tr[tr.length - 1][2] : 0]);
+  return {T: T, ben: sumU / T, minU: minU, maxU: maxU, minS: minS, minT: minT, maxS: maxS, maxT: maxT, stall: stall, tr: tr};
+}
+function solveDep(M, tuA, vm, shift) {
+  var lo = tuA - 48, hi = tuA;
+  for (var i = 0; i < 24; i++) { var mid = (lo + hi) / 2, r = transit(M, mid, vm, shift); if (mid + r.T > tuA) hi = mid; else lo = mid; if (hi - lo < 1 / 60) break; }
+  return lo;
+}
+// elapsed time at distance s along a recorded track
+function timeAt(tr, s) {
+  var lo = 0, hi = tr.length - 1;
+  if (s <= tr[0][1]) return tr[0][0];
+  if (s >= tr[hi][1]) return tr[hi][0];
+  while (hi - lo > 1) { var m = (lo + hi) >> 1; if (tr[m][1] < s) lo = m; else hi = m; }
+  var a = tr[lo], b = tr[hi]; return a[0] + (s - a[1]) / ((b[1] - a[1]) || 1) * (b[0] - a[0]);
+}
+
+// ---- Time and sun (Pacific time, US DST rules) ----
+function isDST(y, m, d) {
+  if (m < 3 || m > 11) return false; if (m > 3 && m < 11) return true;
+  var first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), firstSun = 1 + ((7 - first) % 7);
+  return m === 3 ? d >= firstSun + 7 : d < firstSun;
+}
+function sun(y, m, d, off) {
+  var N = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1, g = 2 * Math.PI / 365 * (N - 1);
+  var eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  var dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  var HA = function (zen) { return Math.acos(Math.cos(zen * RAD) / (Math.cos(LAT * RAD) * Math.cos(dec)) - Math.tan(LAT * RAD) * Math.tan(dec)) / RAD; };
+  var ha = HA(90.833), hn = HA(102); // sunrise/sunset; nautical twilight (sun 12° below the horizon)
+  var loc = function (min) { return min / 60 - off; };
+  return {rise: loc(720 - 4 * (LNG + ha) - eq), noon: loc(720 - 4 * LNG - eq), set: loc(720 - 4 * (LNG - ha) - eq),
+    ndawn: loc(720 - 4 * (LNG + hn) - eq), ndusk: loc(720 - 4 * (LNG - hn) - eq)};
+}
+var DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dayInfo(y, m, d) {
+  var dt = new Date(Date.UTC(y, m - 1, d)); y = dt.getUTCFullYear(); m = dt.getUTCMonth() + 1; d = dt.getUTCDate();
+  var off = isDST(y, m, d) ? 7 : 8, s = sun(y, m, d, off);
+  return {y: y, m: m, d: d, off: off, t0: (Date.UTC(y, m - 1, d) - EPOCH) / 3.6e6 + off, rise: s.rise, noon: s.noon, set: s.set, ndawn: s.ndawn, ndusk: s.ndusk,
+    key: y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'),
+    short: DOW[dt.getUTCDay()] + ' ' + d, long: DOW[dt.getUTCDay()] + ' ' + MON[m - 1] + ' ' + d};
+}
+// ---- Moon phase (Meeus, ch. 49: mean lunation + main periodic terms; about ±1 h) ----
+var JD0 = 2461041.5; // JD of EPOCH (2026-01-01 00:00 UTC)
+function moonEvent(k, full) { // k = lunation number from 2000-01-06; returns tu (hours since EPOCH, UTC)
+  var kk = k + (full ? 0.5 : 0), T = kk / 1236.85, jd = 2451550.09766 + 29.530588861 * kk + 0.00015437 * T * T;
+  var Ms = (2.5534 + 29.10535670 * kk) * RAD, Mm = (201.5643 + 385.81693528 * kk) * RAD;
+  jd += full ? -0.40614 * Math.sin(Mm) + 0.17302 * Math.sin(Ms) + 0.01614 * Math.sin(2 * Mm) : -0.40720 * Math.sin(Mm) + 0.17241 * Math.sin(Ms) + 0.01608 * Math.sin(2 * Mm);
+  return (jd - JD0) * 24;
+}
+function moonAt(tu) { // p: 0 new, 0.5 full
+  var k = Math.floor((tu / 24 + JD0 - 2451550.09766) / 29.530588861), a = moonEvent(k, false);
+  if (a > tu) { k--; a = moonEvent(k, false); }
+  var b = moonEvent(k + 1, false); if (b <= tu) { k++; a = b; b = moonEvent(k + 1, false); }
+  var f = moonEvent(k, true), p = tu < f ? 0.5 * (tu - a) / (f - a) : 0.5 + 0.5 * (tu - f) / (b - f);
+  return {p: p, illum: (1 - Math.cos(2 * Math.PI * p)) / 2, k: k};
+}
+function moonName(p) { return p < 0.03 || p > 0.97 ? 'New moon' : p < 0.22 ? 'Waxing crescent' : p < 0.28 ? 'First quarter' : p < 0.47 ? 'Waxing gibbous' : p < 0.53 ? 'Full moon' : p < 0.72 ? 'Waning gibbous' : p < 0.78 ? 'Last quarter' : 'Waning crescent'; }
+// new and full moons between tuA and tuB, plus the nearest of each type outside the range
+function moonEvents(tuA, tuB) {
+  var k0 = moonAt(tuA).k - 1, out = [];
+  for (var k = k0; k < k0 + 6; k++) for (var full = 0; full < 2; full++) out.push({tu: moonEvent(k, !!full), full: !!full});
+  return out.sort(function (a, b) { return a.tu - b.tu; });
+}
+function fmtT(h) {
+  var dd = Math.floor(h / 24), x = Math.round((h - dd * 24) * 60); if (x === 1440) { x = 0; dd++; }
+  var s = String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+  return dd > 0 ? s + ' +' + dd + 'd' : dd < 0 ? s + ' −' + (-dd) + 'd' : s;
+}
+function fmtDur(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0'); }
+function fmtKt(u) { return (u > 0.005 ? '+' : u < -0.005 ? '−' : '') + Math.abs(u).toFixed(1) + ' kt'; }
+function fmtMin(h) { var m = Math.round(h * 60); return m === 0 ? '0' : (m > 0 ? '+' : '−') + Math.abs(m) + ' min'; }
+// signed H:MM from minutes; zero -> '0:00' (or dash when asked)
+function fmtHMm(m, dash) { m = Math.round(m); if (m === 0) return dash ? '—' : '0:00'; var a = Math.abs(m); return (m > 0 ? '+' : '−') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); }
+// light at a local hour h of a day (h may run past 24): 'rise' / 'set' within one nautical-twilight length of
+// sunrise or sunset, 'night' otherwise in the dark, '' in daylight
+function lightAt(day, h) {
+  var sh = Math.floor(h / 24) * 24, x = h - sh, tr = day.rise - day.ndawn, ts = day.ndusk - day.set;
+  if (Math.abs(x - day.rise) <= tr) return 'rise';
+  if (Math.abs(x - day.set) <= ts) return 'set';
+  return x < day.rise || x > day.set ? 'night' : '';
+}
+
+// ---- Rough shoreline sketch [lon, lat] (placeholder until ENC data) ----
+var SHORE = [
+  [[-122.48,37.81],[-122.45,37.806],[-122.42,37.808],[-122.40,37.806],[-122.388,37.79],[-122.385,37.77],[-122.383,37.75],[-122.37,37.73],[-122.36,37.715],[-122.38,37.70]],
+  [[-122.48,37.83],[-122.475,37.855],[-122.48,37.87],[-122.455,37.875],[-122.45,37.89],[-122.47,37.905],[-122.49,37.935],[-122.48,37.96],[-122.47,37.99],[-122.455,38.01],[-122.49,38.04],[-122.50,38.08],[-122.48,38.11],[-122.43,38.13],[-122.36,38.14],[-122.30,38.12],[-122.27,38.09],[-122.255,38.072],[-122.23,38.068],[-122.20,38.062],[-122.16,38.05],[-122.12,38.05],[-122.08,38.065],[-122.05,38.09],[-122.00,38.11],[-121.95,38.12],[-121.90,38.10],[-121.86,38.075],[-121.80,38.068],[-121.76,38.072],[-121.72,38.07],[-121.70,38.10],[-121.69,38.155]],
+  [[-122.445,37.865],[-122.43,37.875],[-122.415,37.865],[-122.425,37.85],[-122.44,37.852],[-122.445,37.865]],
+  [[-122.375,37.832],[-122.364,37.83],[-122.36,37.815],[-122.37,37.808],[-122.376,37.82],[-122.375,37.832]],
+  [[-122.23,37.758],[-122.28,37.765],[-122.31,37.772],[-122.335,37.78],[-122.32,37.79],[-122.28,37.791],[-122.26,37.784],[-122.245,37.774],[-122.23,37.766]],
+  [[-122.23,37.774],[-122.25,37.784],[-122.27,37.796],[-122.30,37.80],[-122.32,37.802],[-122.335,37.81],[-122.325,37.825],[-122.305,37.83],[-122.31,37.85],[-122.315,37.87],[-122.32,37.89],[-122.34,37.905],[-122.37,37.91],[-122.39,37.915],[-122.395,37.93],[-122.42,37.95],[-122.432,37.965],[-122.41,37.98],[-122.36,38.0],[-122.33,38.01],[-122.29,38.035],[-122.26,38.05],[-122.225,38.057],[-122.19,38.05],[-122.15,38.03],[-122.12,38.03],[-122.09,38.035],[-122.05,38.045],[-122.0,38.04],[-121.95,38.037],[-121.90,38.036],[-121.86,38.03],[-121.82,38.019],[-121.77,38.017],[-121.72,38.03],[-121.70,38.035]]
+];
+var RIVER = [[-121.70,38.04],[-121.66,38.05],[-121.60,38.068],[-121.56,38.06],[-121.52,38.042],[-121.47,38.02],[-121.43,38.0],[-121.40,37.99],[-121.36,37.976],[-121.335,37.97]];
+var SACR = [[-121.715,38.07],[-121.70,38.10],[-121.69,38.155]];
+</script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const KEY = 'current-mockup-v2b',VKEY = 'current-vessels-v1';
+const tomorrow = (() => { const t = new Date(); t.setDate(t.getDate() + 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
+const DEF = {rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
+  hours: [6, 18], tdX: 'clock',
+  motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
+  wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa',
+  prefs: {}, allPlaces: false};
+const MAXC = 8;
+let S = JSON.parse(JSON.stringify(DEF));
+try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') for (const k in DEF) if (k in o) S[k] = o[k]; } } catch (e) {}
+let SAVED = {};
+try { SAVED = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (e) {}
+if (!S.prefs || typeof S.prefs !== 'object') S.prefs = {};
+if (!Array.isArray(S.hours)) S.hours = (S.hours && Array.isArray(S.hours.dep)) ? S.hours.dep.slice() : DEF.hours.slice(); // older saves kept hours per mode
+if (!BOATS[S.boat] && !SAVED[S.boat]) S.boat = DEF.boat;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const saveVessels = () => { try { localStorage.setItem(VKEY, JSON.stringify(SAVED)); } catch (e) {} };
+const vessel = id => SAVED[id] || genPolar(id);
+// ---------- route network (round 8) ----------
+// Routes come from the route network (data/network.draft.json), the places library (data/places.json) and the
+// depth profiles (data/depths.json), through src/network.js and src/depths.js. Each route point is a network node
+// with the line of its leg to the next node; wind segments are those legs. If the network cannot be loaded (for
+// example from file://), the planner keeps the old hand-drawn chain (routePath in the model).
+let NET = null;
+const routeCache = new Map();
+const netReady = (async () => {
+  try {
+    const get = async p => { const r = await fetch(p); if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + p); return r.json(); };
+    const [nw, dp, net, lib, depths] = await Promise.all([import('../src/network.js'), import('../src/depths.js'),
+      get('../data/network.draft.json'), get('../data/places.json'), get('../data/depths.json')]);
+    NET = {nw, dp, net: nw.attachPlaces(net, lib).net, depths};
+  } catch (e) { NET = null; console.warn('Route network not loaded; using the old channel chain.', e); }
+  const ok = id => NET ? !!NET.net.places[id] : !!PORTS[id];
+  if (!ok(S.a) || !ok(S.b) || S.a === S.b) { S.a = DEF.a; S.b = DEF.b; }
+})();
+const placeLabel = (id, short) => {
+  if (NET) { const p = NET.net.places[id]; return p ? (short ? p.short || p.name : p.name) : id; }
+  return PORTS[id] ? (short ? PORTS[id].short : PORTS[id].name) : id;
+};
+// the places offered as start and finish: the library's defaults (or all), plus the current pair
+const placeIds = (extra = [], all = S.allPlaces) => NET ? Object.keys(NET.net.places).filter(id => all || NET.net.places[id].default || extra.includes(id)) : Object.keys(PORTS);
+// route points from a to b with the line choices prefs ({reach: line}); the old chain (with alt) without the network
+function pathFor(a, b, prefs, alt) {
+  if (!NET) return routePath(a, b, alt);
+  const k = a + '>' + b + JSON.stringify(prefs || {}); if (routeCache.has(k)) return routeCache.get(k);
+  const N = NET.nw, rl = N.routeLine(NET.net, a, b, prefs), rp = rl && N.routeFromNetwork(NET.net, a, b, prefs);
+  if (!rp || rp.length < 2) return null;
+  rp.forEach((p, i) => { const pt = rl.parts[i]; if (!pt) return; let l = N.edgeLine(NET.net, pt.e); if (pt.reversed) l = l.slice().reverse(); p.line = l; p.access = N.isAccess(NET.net, pt.e); });
+  const out = withSynth(rp);
+  out.parts = rl.parts; out.reaches = rl.reaches;
+  out.profile = NET.dp.routeProfile(rl.parts, NET.depths);
+  routeCache.set(k, out); return out;
+}
+const routePts = () => pathFor(S.a, S.b, S.prefs, altFor());
+// one line on the line choices of a route: "Ship channel lines" or the reaches that use another line
+const linesText = pts => {
+  const ch = Object.entries(routeChoices(pts, S.prefs)), off = ch.filter(([, l]) => l !== 'channel');
+  return !ch.length ? 'No line choices on this route' : !off.length ? 'Ship channel lines' : off.map(([r, l]) => NET.net.reaches[r].name + ': ' + lineLabel(r, l).split(/[:(]/)[0].trim()).join(' · ');
+};
+// which line each reach on the route uses (network only), e.g. {pinole: 'channel', carquinez: 'smallboat'}
+const routeChoices = (pts, prefs) => { if (!NET || !pts.reaches) return {}; const ch = NET.nw.reachChoice(NET.net, prefs); return Object.fromEntries(pts.reaches.map(r => [r, ch[r]])); };
+const lineLabel = (r, line) => { const R = NET.net.reaches[r]; return line === 'channel' ? 'Ship channel (deepest water)' : (R.options && R.options[line] && R.options[line].label) || NET.nw.LINES[line] || line; };
+// wind by segment is stored per route; with the network, per route and line choices (the legs differ)
+const routeKey = () => NET ? 'net:' + S.a + '>' + S.b + '|' + Object.entries(routeChoices(routePts(), S.prefs)).map(e => e.join('=')).join(',') : S.a + '>' + S.b + (S.rmode === 'drd' ? '#' + S.file : '');
+const altFor = () => !NET && S.rmode === 'drd' && S.file !== 'centre' ? ALT.find(x => x.id === S.file) : null;
+const altOK = (alt, a, b) => { const da = portRow(a)[1], db = portRow(b)[1]; return Math.min(da, db) <= alt.d0 && Math.max(da, db) >= alt.d1; };
+
+let M, R = null, axis = null, scale = null, colors = {}, evals = {};
+
+// ---------- NOAA predictions: fetch by station and calendar month, cache in localStorage ----------
+const NOAA = (() => {
+  const API = 'https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=currents_predictions&units=english&time_zone=gmt&format=json&interval=MAX_SLACK&application=bay_delta_trip_planner';
+  const CK = 'noaa1:';
+  const raw = {};           // key -> {flood, ebb, months: {ym: ev}}
+  const store = {st: {}, lagC: {}, lag(a, b, sgn) { const k = a + '>' + b + (sgn < 0 ? '-' : ''); if (!(k in this.lagC)) this.lagC[k] = stationLag(this.st[a], this.st[b], sgn); return this.lagC[k]; }};
+  let pending = null, pendingSig = '';
+  const monthsOf = (tuA, tuB) => { const out = [], d = new Date(EPOCH + tuA * 3.6e6), end = new Date(EPOCH + tuB * 3.6e6); let y = d.getUTCFullYear(), m = d.getUTCMonth(); while (y < end.getUTCFullYear() || (y === end.getUTCFullYear() && m <= end.getUTCMonth())) { out.push(y * 100 + m + 1); if (++m === 12) { m = 0; y++; } } return out; };
+  const have = (key, ym) => raw[key] && raw[key].months[ym];
+  function fromCache(key, ym) {
+    try { const o = JSON.parse(localStorage.getItem(CK + key + ':' + ym) || 'null'); if (!o) return false;
+      put(key, ym, {flood: o.f, ebb: o.e, ev: o.ev.map(r => [r[0] / 60, r[1] / 100, r[2]])}); return true; } catch (e) { return false; }
+  }
+  function put(key, ym, p) { const r = raw[key] = raw[key] || {months: {}}; r.flood = p.flood; r.ebb = p.ebb; r.months[ym] = p.ev; delete store.st[key]; for (const k in store.lagC) if (k.indexOf(key) >= 0) delete store.lagC[k]; }
+  async function fetchMonth(key, ym) {
+    const [id, bin] = key.split('/'), y = Math.floor(ym / 100), m = ym % 100, last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const url = API + '&station=' + id + '&bin=' + bin + '&begin_date=' + ym + '01&end_date=' + ym + String(last).padStart(2, '0');
+    let p, err;
+    // 20 s timeout per try, 4 tries, pausing 1.5, 4 and 10 s: NOAA sometimes answers "no predictions" for data it has
+    for (let attempt = 0; attempt < 4 && !p; attempt++) {
+      if (attempt) await new Promise(r => setTimeout(r, [0, 1500, 4000, 10000][attempt]));
+      const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 20000);
+      try { const res = await fetch(url, {signal: ac.signal}); if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + key); p = parseNoaa(await res.json()); }
+      catch (e) { err = e.name === 'AbortError' ? new Error('timeout for ' + key) : e; }
+      finally { clearTimeout(tm); }
+    }
+    if (!p) throw err;
+    put(key, ym, p);
+    try { localStorage.setItem(CK + key + ':' + ym, JSON.stringify({f: p.flood, e: p.ebb, ev: p.ev.map(r => [Math.round(r[0] * 60), Math.round(r[1] * 100), r[2]])})); } catch (e) {}
+  }
+  function build(key) {
+    const r = raw[key], ev = Object.keys(r.months).sort().flatMap(ym => r.months[ym]).sort((a, b) => a[0] - b[0]).filter((e, i, a) => !i || e[0] - a[i - 1][0] > 1e-6);
+    const a = Math.floor(ev[0][0]), step = 1 / 60, n = Math.ceil((ev[ev.length - 1][0] - a) / step) + 1;
+    store.st[key] = {a, step, n, g: eventsToGrid(ev, a, n, step), flood: r.flood, ebb: r.ebb, events: ev.length};
+  }
+  // Failed station-months are remembered (so the page does not refetch on every change) until retry().
+  const failed = {};        // 'key@ym' -> message
+  // A station is usable only when every month in the range loaded; otherwise it is left out of the blend
+  // (its stretch is then interpolated between its neighbours) rather than drawn from a grid with a gap.
+  function finish(keys, months) {
+    for (const k of keys) {
+      const ok = months.every(ym => have(k, ym));
+      if (!ok) { delete store.st[k]; continue; }
+      const st = store.st[k], a = months[0], z = months[months.length - 1];
+      if (!st || st.ymA > a || st.ymZ < z) { build(k); store.st[k].ymA = Math.min(...Object.keys(raw[k].months).map(Number)); store.st[k].ymZ = Math.max(...Object.keys(raw[k].months).map(Number)); }
+    }
+  }
+  // ensure(keys, tuA, tuB): true when every station-month is loaded or known to have failed; otherwise starts
+  // loading and returns a promise that resolves (never rejects) when done. missing(keys) lists unusable stations.
+  function ensure(keys, tuA, tuB, onProgress) {
+    const months = monthsOf(tuA, tuB), todo = [];
+    for (const k of keys) for (const ym of months) if (!have(k, ym) && !failed[k + '@' + ym] && !fromCache(k, ym)) todo.push([k, ym]);
+    if (!todo.length) { finish(keys, months); return true; }
+    const sig = todo.map(t => t.join('@')).join(',');
+    if (pending && sig === pendingSig) return pending;
+    let done = 0; pendingSig = sig;
+    const queue = todo.slice(), worker = async () => { while (queue.length) { const [k, ym] = queue.shift(); try { await fetchMonth(k, ym); } catch (e) { failed[k + '@' + ym] = e.message; } done++; onProgress && onProgress(done, todo.length); } };
+    pending = Promise.all([worker(), worker(), worker(), worker(), worker()]).then(() => { pending = null; finish(keys, months); });
+    return pending;
+  }
+  const missing = keys => keys.filter(k => !store.st[k]);
+  const errors = keys => [...new Set(Object.keys(failed).filter(f => keys.includes(f.split('@')[0])).map(f => failed[f]))];
+  const retry = () => { for (const f in failed) delete failed[f]; };
+  return {store, ensure, missing, errors, retry, info: () => Object.keys(store.st).length};
+})();
+
+// ---------- colors ----------
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+function cssColor(v) { probe.style.color = 'var(' + v + ')'; const m = getComputedStyle(probe).color.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(Number); }
+const CV = ['--fav', '--adv', '--neu', '--ink', '--mut', '--acc', '--gold', '--moonlit', '--bg', '--line', '--panel', '--c1', '--c2', '--c3', '--c4', '--c5', '--c6', '--c7', '--c8'];
+function readColors() { for (const v of CV) colors[v] = cssColor(v); }
+const mix = (a, b, f) => a.map((x, i) => Math.round(x + (b[i] - x) * f));
+const rgb = c => 'rgb(' + c.join(',') + ')';
+const slotVar = i => 'var(--c' + (i + 1) + ')';
+function colorFor(metric, val, sc) {
+  sc = sc || scale;
+  if (!isFinite(val)) return colors['--line'];
+  if (metric === 'T') { const f = Math.max(0, Math.min(1, (val - sc.lo) / ((sc.hi - sc.lo) || 1))); return f < 0.5 ? mix(colors['--fav'], colors['--neu'], f * 2) : mix(colors['--neu'], colors['--adv'], (f - 0.5) * 2); }
+  const f = Math.max(-1, Math.min(1, val / (sc.abs || 1)));
+  return f >= 0 ? mix(colors['--neu'], colors['--fav'], f) : mix(colors['--neu'], colors['--adv'], -f);
+}
+
+// ---------- popup viewer (reusable) ----------
+// Popup.open({title, size:'sm'|'md'|'lg', expandable, tabs:[{id,label,render(body)}], tab, render(body), actions:[{label, primary, onClick(close)}], onClose})
+const Popup = (() => {
+  let cur = null;
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  function close() {
+    if (!cur) return; const c = cur; cur = null; c.el.remove(); document.removeEventListener('keydown', onKey);
+    if (c.opts.onClose) c.opts.onClose(); if (c.prev && c.prev.focus) c.prev.focus();
+  }
+  function showTab(id) {
+    const was = cur.tab && cur.opts.tabs.find(x => x.id === cur.tab);
+    if (was && was.leave) was.leave(cur.body);   // a tab may read its state back before it is replaced
+    const t = cur.opts.tabs.find(x => x.id === id) || cur.opts.tabs[0]; cur.tab = t.id;
+    cur.el.querySelectorAll('.pop .tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t.id));
+    cur.body.innerHTML = ''; t.render(cur.body);
+  }
+  function open(opts) {
+    close();
+    const el = document.createElement('div'); el.className = 'pop-back';
+    el.innerHTML = '<div class="pop pop-' + (opts.size || 'md') + '" role="dialog" aria-modal="true" aria-labelledby="popT"><div class="pop-h"><h3 id="popT">' + esc(opts.title) + '</h3><span class="pop-tools">' +
+      (opts.expandable !== false ? '<button type="button" class="btn" data-p="full" aria-label="Toggle full screen" title="Full screen">⤢</button>' : '') +
+      '<button type="button" class="btn" data-p="close" aria-label="Close">✕</button></span></div>' +
+      (opts.tabs ? '<div class="tabs" role="tablist">' + opts.tabs.map(t => '<button type="button" role="tab" data-t="' + t.id + '">' + esc(t.label) + '</button>').join('') + '</div>' : '') +
+      '<div class="pop-b"></div>' + (opts.actions ? '<div class="pop-f">' + opts.actions.map((a, i) => '<button type="button" class="btn' + (a.primary ? ' pri' : '') + '" data-i="' + i + '">' + esc(a.label) + '</button>').join('') + '</div>' : '') + '</div>';
+    document.body.appendChild(el);
+    cur = {el, opts, body: el.querySelector('.pop-b'), prev: document.activeElement};
+    el.addEventListener('click', e => {
+      if (e.target === el) return close();
+      const p = e.target.closest('[data-p]'); if (p) { if (p.dataset.p === 'close') close(); else { el.classList.toggle('full'); el.firstChild.classList.toggle('full'); if (opts.onResize) opts.onResize(cur.body); } return; }
+      const t = e.target.closest('.pop .tabs button'); if (t) return showTab(t.dataset.t);
+      const a = e.target.closest('.pop-f button'); if (a) opts.actions[+a.dataset.i].onClick(close);
+    });
+    document.addEventListener('keydown', onKey);
+    if (opts.tabs) showTab(opts.tab); else if (opts.render) opts.render(cur.body);
+    el.querySelector('[data-p="close"]').focus();
+    return cur;
+  }
+  return {open, close, rerender: () => { if (!cur) return; if (cur.opts.tabs) showTab(cur.tab); else { cur.body.innerHTML = ''; cur.opts.render(cur.body); } }};
+})();
+
+// ---------- map ----------
+function project(bb, W, H) {
+  const kx = Math.cos(38 * RAD), w = (bb[2] - bb[0]) * kx, h = bb[3] - bb[1], sc = Math.min(W / w, H / h);
+  const ox = (W - w * sc) / 2, oy = (H - h * sc) / 2;
+  return {x: lon => ox + (lon - bb[0]) * kx * sc, y: lat => oy + (bb[3] - lat) * sc, pxPerNm: sc / 60};
+}
+const pl = (pr, arr) => arr.map(p => pr.x(p[0]).toFixed(1) + ',' + pr.y(p[1]).toFixed(1)).join(' ');
+function offsetLine(arr, d) {
+  return arr.map((p, i) => { const a = arr[Math.max(0, i - 1)], b = arr[Math.min(arr.length - 1, i + 1)], dx = (b[0] - a[0]) * Math.cos(38 * RAD), dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * d / Math.cos(38 * RAD), p[1] + dx / L * d]; });
+}
+// Map: the shoreline from NOAA charts (data/shoreline-coarse.json, made by scripts/build-shoreline.mjs), chosen in
+// round 7 over the hand-drawn sketch. ?map=sketch shows the sketch; from file:// (no fetch) the sketch stays.
+const NOAA_MAP = new URLSearchParams(location.search).get('map') !== 'sketch';
+let NOAA_LINES = null, started = false;
+if (NOAA_MAP) fetch('../data/shoreline-coarse.json').then(r => r.json()).then(j => {
+  NOAA_LINES = j.features.map(f => f.geometry.coordinates.map(l => {
+    let b = [1e9, 1e9, -1e9, -1e9]; for (const p of l) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }
+    return {kind: f.properties.kind, l, b};
+  })).flat();
+  if (started) syncUI();
+}).catch(() => {});
+// the whole drawn line of a route as [lon, lat]: every bend with the network, node to node with the old chain
+const routeLonLat = pts => !pts[0].line ? pts.map(p => [p.lon, p.lat]) :
+  pts.slice(0, -1).flatMap((p, i) => (i ? p.line.slice(1) : p.line).map(q => [q[1], q[0]]));
+function shoreSVG(pr, bb, W) {
+  if (!NOAA_LINES) return '';
+  // drop detail smaller than about a pixel at this scale, and lines outside the frame
+  const minDeg = (bb[2] - bb[0]) / W * 1.5; let s = '';
+  for (const x of NOAA_LINES) {
+    if (x.b[2] < bb[0] || x.b[0] > bb[2] || x.b[3] < bb[1] || x.b[1] > bb[3]) continue;
+    if (Math.max(x.b[2] - x.b[0], x.b[3] - x.b[1]) < minDeg * 3) continue;
+    s += '<polyline points="' + pl(pr, x.l) + '" fill="none" stroke="var(--shore)" stroke-width="' + (x.kind === 'coast' ? 1 : 1.4) + '"' + (x.kind === 'submerged' ? ' stroke-dasharray="3 3"' : '') + ' stroke-linejoin="round"/>';
+  }
+  return s;
+}
+// opts: {W, H, bb, pts, corridor, network, sel:[a,b], interactive}
+function mapSVG(o) {
+  const pr = project(o.bb, o.W, o.H); let s = '';
+  if (NOAA_MAP && NOAA_LINES) s += shoreSVG(pr, o.bb, o.W);
+  else {
+    for (const line of SHORE) s += '<polyline points="' + pl(pr, line) + '" fill="none" stroke="var(--shore)" stroke-width="1.2" stroke-linejoin="round"/>';
+    for (const riv of [RIVER, SACR]) for (const d of [-0.004, 0.004]) s += '<polyline points="' + pl(pr, offsetLine(riv, d)) + '" fill="none" stroke="var(--shore)" stroke-width="1"/>';
+  }
+  if (o.network && NET) {
+    // every line of the network, dotted; access lines to marinas and clubs fainter
+    for (const e of NET.net.edges) {
+      const acc = NET.nw.isAccess(NET.net, e);
+      s += '<polyline points="' + pl(pr, NET.nw.edgeLine(NET.net, e).map(q => [q[1], q[0]])) + '" fill="none" stroke="var(--mut)" stroke-opacity="' + (acc ? 0.45 : 0.8) + '" stroke-width="' + (acc ? 2 : 3) + '" stroke-dasharray="1 5" stroke-linecap="round"/>';
+    }
+  } else if (o.network) {
+    const chain = CHAIN.map(k => [WP[k][8], WP[k][7]]);
+    s += '<polyline points="' + pl(pr, chain) + '" fill="none" stroke="var(--mut)" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/>';
+    for (const id of ['berkeley', 'richmond']) { const r = PORTS[id].row; const near = CHAIN.map(k => WP[k]).reduce((m, p) => Math.abs(p[1] - r[1]) < Math.abs(m[1] - r[1]) ? p : m); s += '<line x1="' + pr.x(r[8]) + '" y1="' + pr.y(r[7]) + '" x2="' + pr.x(near[8]) + '" y2="' + pr.y(near[7]) + '" stroke="var(--mut)" stroke-width="3" stroke-dasharray="1 5" stroke-linecap="round"/>'; }
+  }
+  if (o.pts) {
+    const P = routeLonLat(o.pts);
+    if (o.corridor) for (let i = 0; i < o.pts.length - 1; i++) {
+      const w = Math.max(3, (o.pts[i].w + o.pts[i + 1].w) / 2 * pr.pxPerNm), leg = o.pts[i].line ? o.pts[i].line.map(q => [q[1], q[0]]) : [[o.pts[i].lon, o.pts[i].lat], [o.pts[i + 1].lon, o.pts[i + 1].lat]];
+      s += '<polyline points="' + pl(pr, leg) + '" fill="none" stroke="var(--acc)" stroke-opacity=".22" stroke-width="' + w.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    s += '<polyline points="' + pl(pr, P) + '" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>';
+    // NOAA stations used by this route: small squares
+    for (const k of new Set(o.pts.map(p => p.sta).filter(Boolean))) { const st = STATIONS[k]; if (!st) continue; const x = pr.x(st[2]), y = pr.y(st[1]); s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"><title>NOAA ' + k + ' · ' + esc(st[0]) + (st[3] === 'S' ? ' (subordinate)' : '') + '</title></rect>'; }
+    for (const [i, lab] of [[0, 'start'], [P.length - 1, 'finish']]) s += '<circle cx="' + pr.x(P[i][0]) + '" cy="' + pr.y(P[i][1]) + '" r="5" fill="' + (i ? 'var(--acc)' : 'var(--bg)') + '" stroke="var(--acc)" stroke-width="2.5"><title>' + lab + '</title></circle>';
+  }
+  if (o.network && NET) {
+    // places: selected ones first so their labels win; other labels are left out where they would overlap
+    const ids = placeIds(o.sel || [], o.all).sort((a, b) => ((o.sel || []).includes(b) ? 1 : 0) - ((o.sel || []).includes(a) ? 1 : 0)), boxes = [];
+    let marks = '', labels = '';
+    for (const id of ids) {
+      const p = NET.net.places[id], n = NET.net.nodes[p.node], x = pr.x(n.lon), y = pr.y(n.lat), on = !!o.sel && o.sel.includes(id), isA = !!o.sel && o.sel[0] === id;
+      const text = (p.short || p.name) + (on ? (isA ? ' · start' : ' · finish') : ''), w = text.length * (on ? 7.6 : 6.4) + 4, left = x + 10 + w > o.W;
+      const bx = left ? x - 10 - w : x + 10, box = [bx, y - 16, bx + w, y + 2];
+      const free = on || !boxes.some(b => b[0] < box[2] && box[0] < b[2] && b[1] < box[3] && box[1] < b[3]);
+      if (free) boxes.push(box);
+      marks += '<g class="node" data-port="' + id + '" role="button" tabindex="0" aria-label="' + esc(p.name) + '"><title>' + esc(p.name) + '</title><circle cx="' + x + '" cy="' + y + '" r="14" fill="transparent"/>' +
+        '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 7 : 5) + '" fill="' + (on ? (isA ? 'var(--bg)' : 'var(--acc)') : 'var(--ink)') + '" stroke="' + (on ? 'var(--acc)' : 'var(--bg)') + '" stroke-width="2.5"/></g>';
+      if (free) labels += '<text x="' + (left ? x - 10 : x + 10) + '" y="' + (y - 4) + '" text-anchor="' + (left ? 'end' : 'start') + '" font-size="' + (on ? 13 : 11) + '" font-weight="' + (on ? 700 : 500) + '" fill="var(--ink)" stroke="var(--land)" stroke-width="3" paint-order="stroke" pointer-events="none">' + esc(text) + '</text>';
+    }
+    s += marks + labels;
+  } else if (o.network) for (const id in PORTS) {
+    const r = portRow(id), x = pr.x(r[8]), y = pr.y(r[7]), on = o.sel && o.sel.indexOf(id) >= 0, isA = o.sel && o.sel[0] === id;
+    const right = id === 'stockton' || id === 'antioch' ? -1 : 1, above = id === 'richmond' || id === 'benicia' || id === 'pittsburg' ? -1 : 1;
+    s += '<g class="node" data-port="' + id + '" role="button" tabindex="0" aria-label="' + esc(PORTS[id].name) + '"><circle cx="' + x + '" cy="' + y + '" r="16" fill="transparent"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="' + (on ? 8 : 6) + '" fill="' + (on ? (isA ? 'var(--bg)' : 'var(--acc)') : 'var(--ink)') + '" stroke="' + (on ? 'var(--acc)' : 'var(--bg)') + '" stroke-width="3"/>' +
+      '<text x="' + (x + right * 11) + '" y="' + (y + above * 18) + '" text-anchor="' + (right > 0 ? 'start' : 'end') + '" font-size="14" font-weight="' + (on ? 700 : 500) + '" fill="var(--ink)">' + esc(PORTS[id].short) + (on ? (isA ? ' · start' : ' · finish') : '') + '</text></g>';
+  }
+  return '<svg viewBox="0 0 ' + o.W + ' ' + o.H + '" role="img" aria-label="Map">' + s + '</svg>';
+}
+function bboxOf(pts, pad) {
+  let b = [1e9, 1e9, -1e9, -1e9]; for (const p of pts) { b[0] = Math.min(b[0], p.lon); b[1] = Math.min(b[1], p.lat); b[2] = Math.max(b[2], p.lon); b[3] = Math.max(b[3], p.lat); }
+  const dx = (b[2] - b[0]) * pad + 0.01, dy = (b[3] - b[1]) * pad + 0.01; return [b[0] - dx, b[1] - dy, b[2] + dx, b[3] + dy];
+}
+const REGION = [-122.52, 37.74, -121.30, 38.16];
+function drawMiniMap() {
+  const pts = routePts();
+  $('map').innerHTML = mapSVG({W: 360, H: 170, bb: bboxOf(pts, 0.08), pts, corridor: S.rmode === 'drd'});
+}
+
+// ---------- route picker ----------
+function routePopup() { if (NET) netRoutePopup(); else chainRoutePopup(); }
+// with the route network: places from the library, a line choice for each reach on the route, charted depth
+function netRoutePopup() {
+  let sel = [S.a, S.b], stage = 0, all = S.allPlaces;
+  const prefs = JSON.parse(JSON.stringify(S.prefs || {})), drd = S.rmode === 'drd', ORDER = ['channel', 'smallboat', 'shore'];
+  const render = body => {
+    const pts = pathFor(sel[0], sel[1], prefs), L = pts[pts.length - 1].d, ids = placeIds(sel, all), dp = NET.dp;
+    const opts = id => ids.map(k => '<option value="' + k + '"' + (k === id ? ' selected' : '') + '>' + esc(placeLabel(k)) + '</option>').join('');
+    const ch = routeChoices(pts, prefs);
+    const choices = Object.keys(ch).map(r => {
+      const lines = [...new Set(NET.net.edges.filter(e => e.reach === r).map(e => e.line))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+      return '<b>' + esc(NET.net.reaches[r].name) + '</b><div class="pick">' + lines.map(l => '<label class="card"><input type="radio" name="lc-' + r + '" data-reach="' + r + '" value="' + l + '"' + (l === ch[r] ? ' checked' : '') + '><span>' + esc(lineLabel(r, l)) + '</span></label>').join('') + '</div>';
+    }).join('');
+    const sum = pts.profile && dp.summarize(pts.profile);
+    body.innerHTML = '<div class="two"><div><div class="mapbox">' + mapSVG({W: 640, H: 330, bb: REGION, pts, corridor: drd, network: true, sel, all}) + '</div>' +
+      '<p class="note">' + (stage === 0 ? 'Tap a place to set the <b>start</b>, then tap another for the <b>finish</b>.' : 'Now tap the <b>finish</b>.') + ' Dotted lines are the route network (fainter dots lead into marinas and clubs); the highlighted line is this route' + (drd ? ' with its corridor' : '') + '. Squares are the NOAA current stations it uses.</p>' +
+      (sum ? '<p style="margin:8px 0 2px"><b>Shallowest charted:</b> ' + esc(dp.shallowText(sum)) + '</p><div style="max-width:640px">' + dp.profileSVG(pts.profile, {width: 640, height: 110}) + '</div><p class="note">Charted depth along the route at low water (MLLW), from NOAA charts: pale is the charted range, blue the least depth. Not for navigation.</p>' : '') +
+      '</div><div>' +
+      '<label>Start <select id="pkA">' + opts(sel[0]) + '</select></label><label>Finish <select id="pkB">' + opts(sel[1]) + '</select></label>' +
+      '<label><input type="checkbox" id="pkAll"' + (all ? ' checked' : '') + '> List every place in the library</label>' +
+      '<label><button type="button" class="btn" id="pkSwap">⇅ Swap direction</button></label>' +
+      '<p><b>' + L.toFixed(1) + ' nm</b> · ' + (pts.length - 1) + ' legs · ' + (pts.some(p => p.conf !== 'h' && p.conf !== 's') ? '<span class="flag">partly interpolated currents</span>' : 'all legs near NOAA stations') + '</p>' +
+      (choices ? '<p class="note" style="margin-bottom:4px">Line choices on this route (default: ship channel).</p>' + choices : '<p class="note">No line choices on this route.</p>') +
+      '</div></div>';
+    body.querySelectorAll('.node').forEach(n => { const go = () => { const id = n.dataset.port; if (stage === 0) { sel = [id, sel[1] === id ? sel[0] : sel[1]]; stage = 1; } else if (id !== sel[0]) { sel = [sel[0], id]; stage = 0; } Popup.rerender(); }; n.addEventListener('click', go); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+    const other = x => ids.find(k => k !== x);
+    body.querySelector('#pkA').addEventListener('change', e => { sel[0] = e.target.value; if (sel[0] === sel[1]) sel[1] = other(sel[0]); Popup.rerender(); });
+    body.querySelector('#pkB').addEventListener('change', e => { sel[1] = e.target.value; if (sel[0] === sel[1]) sel[0] = other(sel[1]); Popup.rerender(); });
+    body.querySelector('#pkAll').addEventListener('change', e => { all = e.target.checked; Popup.rerender(); });
+    body.querySelector('#pkSwap').addEventListener('click', () => { sel = [sel[1], sel[0]]; Popup.rerender(); });
+    body.querySelectorAll('input[data-reach]').forEach(r => r.addEventListener('change', () => { prefs[r.dataset.reach] = r.value; Popup.rerender(); }));
+  };
+  Popup.open({title: 'Choose a route', size: 'lg', render,
+    actions: [{label: 'Cancel', onClick: c => c()}, {label: 'Use this route', primary: true, onClick: c => { S.a = sel[0]; S.b = sel[1]; S.prefs = prefs; S.allPlaces = all; S.cands = null; c(); syncUI(); recompute({resetScale: true, resetAxis: true}); }}]});
+}
+// without the network (file://): the old channel chain and its route files
+function chainRoutePopup() {
+  let sel = [S.a, S.b], file = S.file, stage = 0;
+  const drd = S.rmode === 'drd';
+  const render = body => {
+    const pts = routePath(sel[0], sel[1], drd && file !== 'centre' ? ALT.find(x => x.id === file) : null), L = pts[pts.length - 1].d;
+    const opts = id => Object.keys(PORTS).map(k => '<option value="' + k + '"' + (k === id ? ' selected' : '') + '>' + esc(PORTS[k].name) + '</option>').join('');
+    const files = [{id: 'centre', name: 'Channel centreline', ver: 'v1', by: 'developer', note: 'Minimum distance along the navigable channels, with corridor widths from the base map.'}].concat(ALT.filter(a => altOK(a, sel[0], sel[1])));
+    if (!files.find(f => f.id === file)) file = 'centre';
+    body.innerHTML = '<div class="two"><div><div class="mapbox">' + mapSVG({W: 640, H: 330, bb: REGION, pts, corridor: drd, network: true, sel}) + '</div>' +
+      '<p class="note">' + (stage === 0 ? 'Tap a place to set the <b>start</b>, then tap another for the <b>finish</b>.' : 'Now tap the <b>finish</b>.') + ' Dotted lines are the channels the app knows; the highlighted line is the ' + (drd ? 'route file and its corridor.' : 'minimum-distance route.') + '</p></div><div>' +
+      '<label>Start <select id="pkA">' + opts(sel[0]) + '</select></label><label>Finish <select id="pkB">' + opts(sel[1]) + '</select></label>' +
+      '<label><button type="button" class="btn" id="pkSwap">⇅ Swap direction</button></label>' +
+      '<p><b>' + L.toFixed(1) + ' nm</b> · ' + (pts.length - 2) + ' waypoints · ' + (pts.some(p => p.conf !== 'h') ? '<span class="flag">partly interpolated currents</span>' : 'all segments near NOAA stations') + '</p>' +
+      (drd ? '<b>Route files for this pair</b><div class="pick">' + files.map(f => '<label class="card"><input type="radio" name="pkF" value="' + f.id + '"' + (f.id === file ? ' checked' : '') + '><span><b>' + esc(f.name) + '</b> <small>' + esc(f.ver + ' · by ' + f.by) + '</small><small>' + esc(f.note) + '</small></span></label>').join('') + '</div><p class="note">Later: search the community library, and open a file in the route editor (desktop).</p>' : '<p class="note">Quick mode always uses the minimum-distance line. Switch to Detailed route for corridor widths and alternative route files.</p>') +
+      '</div></div>';
+    body.querySelectorAll('.node').forEach(n => { const go = () => { const id = n.dataset.port; if (stage === 0) { sel = [id, sel[1] === id ? sel[0] : sel[1]]; stage = 1; } else if (id !== sel[0]) { sel = [sel[0], id]; stage = 0; } Popup.rerender(); }; n.addEventListener('click', go); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
+    body.querySelector('#pkA').addEventListener('change', e => { sel[0] = e.target.value; if (sel[0] === sel[1]) sel[1] = Object.keys(PORTS).find(k => k !== sel[0]); Popup.rerender(); });
+    body.querySelector('#pkB').addEventListener('change', e => { sel[1] = e.target.value; if (sel[0] === sel[1]) sel[0] = Object.keys(PORTS).find(k => k !== sel[1]); Popup.rerender(); });
+    body.querySelector('#pkSwap').addEventListener('click', () => { sel = [sel[1], sel[0]]; Popup.rerender(); });
+    body.querySelectorAll('input[name=pkF]').forEach(r => r.addEventListener('change', () => { file = r.value; Popup.rerender(); }));
+  };
+  Popup.open({title: drd ? 'Choose a detailed route' : 'Choose a route (quick mode)', size: 'lg', render,
+    actions: [{label: 'Cancel', onClick: c => c()}, {label: 'Use this route', primary: true, onClick: c => { S.a = sel[0]; S.b = sel[1]; S.file = file; S.cands = null; c(); syncUI(); recompute({resetScale: true, resetAxis: true}); }}]});
+}
+
+// ---------- polar viewer / editor ----------
+function polarSVG(P, spin, W) {
+  const H = W * 0.95, cx = W * 0.12, cy = H / 2, vmax = Math.ceil(Math.max(...P.vs.flat(), ...P.v.flat()) + 0.5) /* same scale with or without spinnaker */, r = Math.min(W - cx - 20, H / 2 - 16) / vmax;
+  let s = '';
+  for (let v = 2; v <= vmax; v += 2) s += '<path d="M' + cx + ',' + (cy - v * r) + ' A' + v * r + ',' + v * r + ' 0 0 1 ' + cx + ',' + (cy + v * r) + '" fill="none" stroke="var(--line)"/><text x="' + (cx - 4) + '" y="' + (cy - v * r + 4) + '" text-anchor="end" font-size="12" fill="var(--mut)">' + v + '</text>';
+  for (let a = 0; a <= 180; a += 30) { const x = cx + Math.sin(a * RAD) * vmax * r, y = cy - Math.cos(a * RAD) * vmax * r; s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + x + '" y2="' + y + '" stroke="var(--line)"/><text x="' + (cx + Math.sin(a * RAD) * (vmax * r + 12)) + '" y="' + (cy - Math.cos(a * RAD) * (vmax * r + 12) + 4) + '" text-anchor="middle" font-size="12" fill="var(--mut)">' + a + '°</text>'; }
+  const show = [6, 10, 14, 20];
+  show.forEach((w, i) => {
+    let d = '';
+    for (let a = 34; a <= 180; a += 2) { const v = polarAt(P, spin, w, a); d += (a === 34 ? 'M' : 'L') + (cx + Math.sin(a * RAD) * v * r).toFixed(1) + ',' + (cy - Math.cos(a * RAD) * v * r).toFixed(1); }
+    const ang = vmgAngles(P, spin, w);
+    s += '<path d="' + d + '" fill="none" stroke="' + slotVar(i) + '" stroke-width="2"/>';
+    for (const a of [ang.tack / 2, 180 - ang.gybe / 2]) { const v = polarAt(P, spin, w, a); s += '<circle cx="' + (cx + Math.sin(a * RAD) * v * r) + '" cy="' + (cy - Math.cos(a * RAD) * v * r) + '" r="4" fill="' + slotVar(i) + '" stroke="var(--bg)" stroke-width="2"><title>' + w + ' kt: best VMG at ' + a + '°</title></circle>'; }
+  });
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Polar diagram">' + s + '</svg><div class="cleg">' + show.map((w, i) => '<span><span class="sw" style="background:' + slotVar(i) + '"></span>' + w + ' kt true wind</span>').join('') + '<span>Wind from the top; rings are boat speed in kt; dots are best-VMG angles.</span></div>';
+}
+function polarPopup() {
+  let id = S.boat, P = JSON.parse(JSON.stringify(vessel(id))), spin = S.spin, dirty = false, msg = '';
+  const list = () => Object.keys(BOATS).map(k => '<option value="' + k + '">' + esc(BOATS[k].name) + ' (generic)</option>').join('') + Object.keys(SAVED).map(k => '<option value="' + k + '">' + esc(SAVED[k].name) + '</option>').join('');
+  const render = body => {
+    const T = spin ? P.vs : P.v, ang = vmgAngles(P, spin, S.wspd);
+    body.innerHTML = '<div class="two"><div><label>Vessel <select id="pvSel">' + list() + '</select></label>' +
+      '<label><input type="checkbox" id="pvSpin"' + (spin ? ' checked' : '') + '> Use spinnaker / gennaker downwind</label>' +
+      '<div style="max-width:440px;margin-top:8px">' + polarSVG(P, spin, 440) + '</div>' +
+      '<p class="note">At ' + S.wspd + ' kt: tack ' + ang.tack + '°, gybe ' + ang.gybe + '° (best VMG).</p></div><div>' +
+      '<b>Boat speed (kt) by true wind angle and speed</b> <span class="note">' + (spin ? 'spinnaker table' : 'white-sail table') + '</span>' +
+      '<div style="overflow-x:auto"><table class="ptab"><tr><th>TWA \\ TWS</th>' + P.tws.map(w => '<th>' + w + '</th>').join('') + '</tr>' +
+      P.twa.map((a, i) => '<tr><th>' + a + '°</th>' + T[i].map((v, j) => '<td><input type="number" step="0.1" min="0" max="30" data-i="' + i + '" data-j="' + j + '" value="' + v + '" aria-label="' + a + '° at ' + P.tws[j] + ' kt"></td>').join('') + '</tr>').join('') + '</table></div>' +
+      '<label>Save as <input type="text" id="pvName" placeholder="My boat" value="' + (SAVED[id] ? esc(SAVED[id].name) : '') + '"></label>' +
+      '<p class="note">' + (msg || (dirty ? 'Edited. Save as a new vessel to keep it.' : BOATS[id] ? 'Generic placeholder polar. Edit any cell, then save as a new vessel.' : 'Your saved vessel.')) + '</p></div></div>';
+    body.querySelector('#pvSel').value = id;
+    body.querySelector('#pvSel').addEventListener('change', e => { id = e.target.value; P = JSON.parse(JSON.stringify(vessel(id))); dirty = false; msg = ''; Popup.rerender(); });
+    body.querySelector('#pvSpin').addEventListener('change', e => { spin = e.target.checked; Popup.rerender(); });
+    body.querySelector('.ptab').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const v = parseFloat(e.target.value); if (!isFinite(v)) return; (spin ? P.vs : P.v)[+i][+e.target.dataset.j] = Math.max(0, v); dirty = true; msg = ''; Popup.rerender(); });
+  };
+  Popup.open({title: 'Vessel polar', size: 'lg', render, actions: [
+    {label: 'Cancel', onClick: c => c()},
+    {label: 'Save as new vessel', onClick: () => { const n = (document.getElementById('pvName').value || '').trim() || 'My boat'; const nid = 'v' + Date.now().toString(36); SAVED[nid] = Object.assign(JSON.parse(JSON.stringify(P)), {name: n}); saveVessels(); id = nid; dirty = false; msg = 'Saved as "' + n + '" in this browser.'; Popup.rerender(); }},
+    {label: 'Use this vessel', primary: true, onClick: c => { if (dirty) { const nid = 'v' + Date.now().toString(36); SAVED[nid] = Object.assign(JSON.parse(JSON.stringify(P)), {name: P.name.replace(/ \(edited\)$/, '') + ' (edited)'}); saveVessels(); id = nid; } S.boat = id; S.spin = spin; c(); syncUI(); recompute(); }}
+  ]});
+}
+
+// ---------- wind by segment ----------
+// Two tabs: a table of typed values, and "Detailed wind": the wind-by-segment page (wind-segments.html?embed=1)
+// on this route's legs, with barbs to drag. Both edit the same copy; Apply keeps it, Cancel drops it.
+function segPopup() {
+  const pts = routePts(), key = routeKey(), sw = JSON.parse(JSON.stringify(S.segWind[key] || [])), g = {dir: S.wdir, spd: S.wspd};
+  // read the detailed tab's result back into the shared copy (when that tab is showing)
+  const pull = body => {
+    const f = body && body.querySelector('iframe.windframe'), out = f && f.contentWindow && f.contentWindow.__windOut && f.contentWindow.__windOut();
+    if (!out) return; g.dir = out.g.dir; g.spd = out.g.spd; sw.length = 0; out.sw.forEach((x, i) => { sw[i] = x; });
+  };
+  const detail = body => {
+    window.__windHandoff = {pts: pts.map(p => ({name: p.name, lat: p.lat, lon: p.lon, line: p.line})), g: {...g}, sw: JSON.parse(JSON.stringify(sw))};
+    body.innerHTML = '<iframe class="windframe" src="wind-segments.html?embed=1" title="Detailed wind: drag the barbs on the map"></iframe>' +
+      '<p class="note">Changes here and in the table are the same wind; Apply keeps them. The general wind set here becomes the trip\'s wind.</p>';
+  };
+  const render = body => {
+    const cf = cfg(), polar = cf.src === 'polar', awaCls = polar ? '' : ' class="off" title="Needs boat speed from a polar"';
+    const S = {wdir: g.dir, wspd: g.spd};   // the table shows this popup's general wind
+    body.innerHTML = '<p class="note" style="margin-top:0">Blank cells use the main wind (' + S.wdir + '° at ' + S.wspd + ' kt). Direction is where the wind blows from, in degrees true. TWA is the true wind angle actually sailed (the tacking or gybing angle when beating or running). AWA is the apparent wind angle' + (polar ? '.' : ', shown only with speed from a polar.') + '</p><div style="overflow-x:auto"><table class="segtab"><tr><th>Segment</th><th>Course</th><th>From °</th><th>kt</th><th>Point of sail</th><th>TWA</th><th' + awaCls + '>AWA</th></tr>' +
+      pts.slice(0, -1).map((p, i) => { const c = sw[i] || {}, wd = c.dir != null ? c.dir : S.wdir, ws = c.spd != null ? c.spd : S.wspd;
+        const st = p.line && p.line.length > 2 ? Object.assign({}, legState(cf, wd, ws, p.line), {hd: bearing(p, pts[i + 1])}) : sailState(cf, wd, ws, bearing(p, pts[i + 1]));
+        return '<tr><td>' + esc(p.name) + ' → ' + esc(pts[i + 1].name) + '</td><td>' + Math.round(st.hd) + '°</td><td><input type="number" min="0" max="359" step="5" data-i="' + i + '" data-f="dir" value="' + (c.dir != null ? c.dir : '') + '" placeholder="' + S.wdir + '"></td><td><input type="number" min="0" max="40" step="1" data-i="' + i + '" data-f="spd" value="' + (c.spd != null ? c.spd : '') + '" placeholder="' + S.wspd + '"></td><td>' + st.desc + '</td><td>' + Math.round(st.twa) + '°</td><td' + awaCls + '>' + (st.awa != null ? Math.round(st.awa) + '°' : '—') + '</td></tr>'; }).join('') + '</table></div>';
+    body.querySelector('table').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const v = parseFloat(e.target.value); sw[+i] = sw[+i] || {}; sw[+i][e.target.dataset.f] = isFinite(v) ? v : null; Popup.rerender(); });
+  };
+  const body = () => document.querySelector('.pop-b');
+  Popup.open({title: 'Wind by segment', size: 'lg', tab: 'table',
+    tabs: [{id: 'table', label: 'Table', render}, {id: 'detail', label: 'Detailed wind', render: detail, leave: pull}], actions: [
+    {label: 'Clear all', onClick: () => { pull(body()); sw.length = 0; Popup.rerender(); }},
+    {label: 'Cancel', onClick: c => c()},
+    {label: 'Apply', primary: true, onClick: c => { pull(body()); S.segWind[key] = sw; S.wdir = g.dir; S.wspd = g.spd; c(); syncUI(); recompute(); }}]});
+}
+
+// ---------- compute overview ----------
+function daysList() { const [y, m, d] = (S.from || tomorrow).split('-').map(Number); return Array.from({length: S.days}, (_, i) => dayInfo(y, m, d + i)); }
+const HRS = () => { const h = S.hours; return h[1] > h[0] ? h : [h[0], h[0] + 3]; };
+const metricVal = c => S.metric === 'T' ? c.T : c[S.metric];
+const METRIC = {
+  ben: ['net current over the trip', 'Net current: the average current along the route over the whole trip, as you meet it. Positive pushes you along.'],
+  T: ['travel time', 'Travel time: hours from start to finish, including the current\'s effect.'],
+  minU: ['worst current met', 'Worst current: the most adverse current met at any moment of the trip (the strongest foul current, or the weakest push if it is with you the whole way). Hover a cell to see where and when.'],
+  maxU: ['best current met', 'Best current: the strongest favourable current met at any moment of the trip. Hover a cell to see where and when.']
+};
+const nearName = s => M.pts.reduce((m, p) => Math.abs(p.d - s) < Math.abs(m.d - s) ? p : m).name;
+// small inline symbols for light conditions at a time
+const TI = {
+  rise: '<svg class="ti sun" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 13h13M4.5 13a3.5 3.5 0 0 1 7 0M8 7.5V2.5M5.8 4.7 8 2.5l2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  set: '<svg class="ti sun" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 13h13M4.5 13a3.5 3.5 0 0 1 7 0M8 2.5v5M5.8 5.3 8 7.5l2.2-2.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  night: '<svg class="ti moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.8 2.2A6 6 0 1 0 13.8 11.6 4.8 4.8 0 0 1 10.8 2.2Z" fill="currentColor"/></svg>'
+};
+const TIT = {rise: 'Within nautical twilight of sunrise', set: 'Within nautical twilight of sunset', night: 'Night'};
+const timeIcon = (day, h) => { const k = lightAt(day, h); return k ? '<span title="' + TIT[k] + '" role="img" aria-label="' + TIT[k] + '">' + TI[k] + '</span>' : ''; };
+const timeWithIcon = (day, h) => fmtT(h) + timeIcon(day, h);
+const isNight = (day, x) => x < day.rise || (x > day.set && x < day.rise + 24) || x > day.set + 24;
+function computeAll() {
+  const days = daysList(), step = 0.25, dep = S.pmode === 'dep';
+  const [X0, X1] = HRS(), wmin = X0, wmax = X1, nc = Math.round((X1 - X0) / step);
+  days.forEach(d => { d.win = [X0, X1]; });
+  prepTide(days[0].t0 + X0 - 56, days[days.length - 1].t0 + X1 + 56);
+  let TmaxWin = 0;
+  const Tstill = M.L * M.vk.reduce((a, v) => a + 1 / v, 0) / M.n;
+  days.forEach(day => {
+    day.cells = [];
+    // cell: x = clock hour (departure or arrival), T, ben, minU/maxU with where (s) and clock time (h) of each
+    const cell = (x, d0, r) => ({x, T: r.T, ben: r.ben, minU: r.minU, maxU: r.maxU, minS: r.minS, minH: d0 + r.minT, maxS: r.maxS, maxH: d0 + r.maxT});
+    if (dep) for (let c = 0; c < nc; c++) { const x = X0 + (c + 0.5) * step, r = transit(M, day.t0 + x, 1, 0); day.cells.push(cell(x, x, r)); }
+    else {
+      const est = Math.min(40, 2.2 * Tstill + 3), g = [];
+      for (let x = X0 - est; ; x += step) { const r = transit(M, day.t0 + x, 1, 0); g.push({dep: x, arr: x + r.T, r}); if (x + r.T > X1 + step || g.length > 400) break; }
+      for (let c = 0; c < nc; c++) {
+        const x = X0 + (c + 0.5) * step; let j = 0; while (j < g.length - 2 && g[j + 1].arr < x) j++;
+        if (x < g[0].arr) { day.cells.push({x, T: NaN, ben: NaN, minU: NaN, maxU: NaN}); continue; }
+        const a = g[j], b = g[j + 1] || a, f = b.arr > a.arr ? Math.max(0, Math.min(1, (x - a.arr) / (b.arr - a.arr))) : 0, L = (p, q) => p + f * (q - p);
+        const nr = f < 0.5 ? a : b, o = cell(x, nr.dep, nr.r);
+        o.T = L(a.r.T, b.r.T); o.ben = L(a.r.ben, b.r.ben); o.minU = L(a.r.minU, b.r.minU); o.maxU = L(a.r.maxU, b.r.maxU);
+        day.cells.push(o);
+      }
+    }
+    let best = -1, bv = -1e9, fast = -1;
+    day.cells.forEach((c, i) => {
+      c.night = isNight(day, c.x);
+      if (!isFinite(c.T)) return;
+      TmaxWin = Math.max(TmaxWin, c.T);
+      const v = S.metric === 'T' ? -c.T : metricVal(c);
+      if (v > bv) { bv = v; best = i; }
+      if (fast < 0 || c.T < day.cells[fast].T) fast = i;
+    });
+    day.best = best; day.fast = fast;
+  });
+  // fastest cell on any day shown (each day's fastest, compared across days)
+  let gbest = null;
+  days.forEach((day, i) => { if (day.fast >= 0 && (!gbest || day.cells[day.fast].T < gbest.T)) gbest = {i, j: day.fast, T: day.cells[day.fast].T, day}; });
+  return {days, X0, X1, step, nc, TmaxWin, wmin, wmax, gbest};
+}
+function updateScale(reset) {
+  const all = R.days.flatMap(d => d.cells.filter(c => isFinite(c.T)));
+  const absB = Math.max(0.3, ...all.map(c => Math.abs(S.metric === 'T' ? c.ben : metricVal(c))));
+  const lo = Math.min(...all.map(c => c.T)), hi = Math.max(...all.map(c => c.T));
+  if (reset || !scale || scale.metric !== S.metric) scale = {metric: S.metric, abs: absB, lo, hi};
+  else { scale.abs = Math.max(scale.abs, absB); scale.lo = Math.min(scale.lo, lo); scale.hi = Math.max(scale.hi, hi); }
+}
+
+// ---------- heatmap ----------
+const cv = $('hm'), tip = $('tip');
+let geo = null;
+function drawHM() {
+  if (!R) return;
+  const W = cv.clientWidth || 600, n = R.days.length, rh = n <= 10 ? 28 : n <= 20 ? 20 : n <= 40 ? 13 : 9;
+  const top = 22, left = W < 480 ? 68 : 86, H = top + n * rh + 4, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const cw = (W - left) / R.nc, X = x => left + (x - R.X0) / (R.X1 - R.X0) * (W - left);
+  geo = {top, left, rh, cw, W, H};
+  g.font = '13px Barlow, sans-serif'; g.textBaseline = 'middle';
+  g.fillStyle = rgb(colors['--mut']); g.textAlign = 'center';
+  const span = R.X1 - R.X0, every = span > 14 ? 2 : 1;
+  for (let h = Math.ceil(R.X0); h <= R.X1; h += every) if (X(h) > left + 10 && X(h) < W - 10) g.fillText(fmtT(h).slice(0, 2), X(h), 10);
+  const byDay = {}; (S.cands || []).forEach(c => (byDay[c.k] = byDay[c.k] || []).push(c));
+  geo.X = X; geo.ringR = Math.max(4, Math.min(8, rh / 3));
+  const nightInk = [28, 38, 46];
+  R.days.forEach((day, i) => {
+    const y = top + i * rh;
+    day.cells.forEach((c, j) => {
+      const v = metricVal(c);
+      let col = colorFor(S.metric, v); if (c.night) col = mix(col, nightInk, 0.55);
+      g.fillStyle = rgb(col); g.fillRect(left + j * cw, y, Math.ceil(cw), rh - 1);
+    });
+    // night hatch, so night reads as night in both themes
+    g.save(); g.beginPath();
+    for (const [a, b] of [[R.X0, day.rise], [day.set, day.rise + 24], [day.set + 24, R.X1]]) { const xa = X(Math.max(a, R.X0)), xb = X(Math.min(b, R.X1)); if (xb > xa) g.rect(xa, y, xb - xa, rh - 1); }
+    g.clip(); g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1; g.beginPath();
+    for (let x = left - rh; x < W; x += 6) { g.moveTo(x, y + rh); g.lineTo(x + rh, y); } g.stroke(); g.restore();
+    if (day.best >= 0) { g.fillStyle = rgb(colors['--ink']); g.beginPath(); g.arc(left + (day.best + .5) * cw, y + rh / 2 - .5, Math.max(2, Math.min(3.5, rh / 6)), 0, 7); g.fill(); }
+    (byDay[day.key] || []).forEach(c => {
+      const inside = c.t >= R.X0 && c.t <= R.X1, cx = Math.max(left + geo.ringR, Math.min(W - geo.ringR, X(c.t))); // outside the hours shown: drawn faint at the edge
+      g.globalAlpha = inside ? 1 : .45;
+      g.strokeStyle = rgb(colors['--bg']); g.lineWidth = 4; g.beginPath(); g.arc(cx, y + rh / 2 - .5, geo.ringR, 0, 7); g.stroke(); g.strokeStyle = rgb(colors['--c' + (c.slot + 1)]); g.lineWidth = 2.5; g.stroke();
+      g.globalAlpha = 1;
+    });
+    const sel = !!byDay[day.key];
+    g.textAlign = 'left'; g.fillStyle = rgb(sel ? colors['--acc'] : colors['--ink']);
+    g.font = (sel ? '600 ' : '') + (rh < 12 ? '11px' : '13px') + ' Barlow, sans-serif';
+    if (rh >= 9 && (rh >= 12 || i % 2 === 0)) g.fillText((sel && W >= 480 ? '● ' : '') + day.short, 4, y + rh / 2); // phones: colour and weight only, no room for the dot
+    const mo = moonAt(day.t0 + 21); // phase at 21:00 local
+    moonIcon(g, left - 9, y + rh / 2 - .5, Math.max(3, Math.min(6, rh / 2 - 2)), mo.p);
+  });
+  // light hour lines
+  g.strokeStyle = rgb(colors['--bg']); g.globalAlpha = .55; g.lineWidth = 1;
+  for (let h = Math.ceil(R.X0); h <= R.X1; h++) { const x = Math.round(X(h)) + .5; if (x <= left + 1 || x >= W - 1) continue; g.beginPath(); g.moveTo(x, top); g.lineTo(x, top + n * rh - 1); g.stroke(); }
+  g.globalAlpha = 1;
+  for (const k of ['rise', 'set']) {
+    g.beginPath(); let on = false;
+    R.days.forEach((day, i) => { const x = X(day[k]), y = top + i * rh + rh / 2; if (x < left || x > W) { on = false; return; } on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; });
+    g.strokeStyle = rgb(colors['--ink']); g.lineWidth = 1.5; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+  }
+  // highlight borders: gold = fastest cell on any day shown; magenta = the fastest shown candidate (t_b); both = two-tone
+  const cellBox = (i, j) => [left + j * cw, top + i * rh, Math.max(cw, 6), rh - 1];
+  const tb = tbCand(), boxes = [];
+  if (R.gbest) boxes.push({i: R.gbest.i, j: R.gbest.j, g: true});
+  if (tb) { const e = evals[tb.id], i = R.days.indexOf(e.day), j = Math.floor((tb.t - R.X0) / R.step); if (i >= 0 && j >= 0 && j < R.nc) { const o = boxes.find(b => b.i === i && b.j === j); if (o && Math.abs(e.c.r.T - R.gbest.T) < 1 / 60) o.m = true; else boxes.push({i, j, m: true}); } }
+  for (const b of boxes) {
+    const [bx, by, bw, bh] = cellBox(b.i, b.j);
+    if (b.g && b.m) { g.lineWidth = 4; g.strokeStyle = rgb(colors['--gold']); g.strokeRect(bx - 1, by - 1, bw + 2, bh + 2); g.setLineDash([4, 4]); g.strokeStyle = rgb(colors['--acc']); g.strokeRect(bx - 1, by - 1, bw + 2, bh + 2); g.setLineDash([]); }
+    else { g.lineWidth = 2.5; g.strokeStyle = rgb(colors[b.g ? '--gold' : '--acc']); g.strokeRect(bx - .5, by - .5, bw + 1, bh + 1); }
+  }
+  // new moon symbol at the hour it happens (the full-moon symbol was dropped: the day icons already show it)
+  for (const e of moonEvents(R.days[0].t0 - 24 * 20, R.days[0].t0 + 24 * 40)) {
+    if (e.full) continue;
+    const i = R.days.findIndex(d => e.tu >= d.t0 && e.tu < d.t0 + 24); if (i < 0) continue;
+    const day = R.days[i], hr = e.tu - day.t0, inside = hr >= R.X0 && hr <= R.X1, x = X(Math.max(R.X0, Math.min(R.X1, hr))), y = top + i * rh + rh / 2 - .5, r = Math.max(4, Math.min(8, rh / 2 - 1));
+    g.globalAlpha = inside ? 1 : .6;
+    g.beginPath(); g.arc(Math.max(left + r + 1, Math.min(W - r - 1, x)), y, r + 2, 0, 7); g.fillStyle = rgb(colors['--bg']); g.fill();
+    moonIcon(g, Math.max(left + r + 1, Math.min(W - r - 1, x)), y, r, e.full ? 0.5 : 0);
+    g.globalAlpha = 1;
+  }
+  moonNote();
+  const lb = $('lgBar');
+  if (S.metric === 'T') { lb.style.background = 'linear-gradient(90deg,' + rgb(colors['--fav']) + ',' + rgb(colors['--neu']) + ',' + rgb(colors['--adv']) + ')'; $('lgLo').textContent = fmtDur(scale.lo); $('lgHi').textContent = fmtDur(scale.hi); }
+  else { lb.style.background = 'linear-gradient(90deg,' + rgb(colors['--adv']) + ',' + rgb(colors['--neu']) + ',' + rgb(colors['--fav']) + ')'; $('lgLo').textContent = fmtKt(-scale.abs); $('lgHi').textContent = fmtKt(scale.abs); }
+}
+// small moon: dark disc, lit part bounded by the limb and an elliptical terminator (lit on the right when waxing)
+function moonIcon(g, x, y, r, p) {
+  g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fillStyle = 'rgba(120,135,150,.35)'; g.fill();
+  const c = Math.cos(2 * Math.PI * p), rx = Math.max(0.01, r * Math.abs(c)), PI = Math.PI;
+  g.beginPath();
+  if (p < 0.5) { g.arc(x, y, r, -PI / 2, PI / 2, false); g.ellipse(x, y, rx, r, 0, PI / 2, -PI / 2, c > 0); }
+  else { g.arc(x, y, r, PI / 2, 3 * PI / 2, false); g.ellipse(x, y, rx, r, 0, 3 * PI / 2, PI / 2, c > 0); }
+  g.fillStyle = rgb(colors['--moonlit']); g.fill(); // pale in dark mode, golden in light mode so it shows on white
+  g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.strokeStyle = 'rgba(120,135,150,.8)'; g.lineWidth = 0.75; g.stroke();
+}
+// line above the plot: new/full moons in range, or how far the nearest ones are outside it
+function moonNote() {
+  const d0 = R.days[0], d1 = R.days[R.days.length - 1], A = d0.t0, B = d1.t0 + 24, ev = moonEvents(A - 24 * 20, B + 24 * 20);
+  const dayOf = tu => { const d = new Date(EPOCH + (tu - (isDST(d0.y, d0.m, d0.d) ? 7 : 8)) * 3.6e6); return DOW[d.getUTCDay()] + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+  const lab = full => (full ? '○ full moon ' : '● new moon '), inR = ev.filter(e => e.tu >= A && e.tu < B);
+  const parts = inR.map(e => lab(e.full) + dayOf(e.tu));
+  for (const full of [false, true]) {
+    const icon = full ? '○' : '●', nm = full ? 'full moon' : 'new moon';
+    if (!inR.some(e => e.full === full)) {
+      const before = ev.filter(e => e.full === full && e.tu < A).pop(), after = ev.find(e => e.full === full && e.tu >= B);
+      const db = before ? Math.ceil((A - before.tu) / 24) : 99, da = after ? Math.ceil((after.tu - B) / 24) : 99;
+      parts.push(icon + ' ' + nm + ' ' + (da <= db ? dayOf(after.tu) + ', ' + da + ' d after the last day' : dayOf(before.tu) + ', ' + db + ' d before the first day'));
+    }
+  }
+  $('moonNote').textContent = parts.join(' · ') + ' · spring tides (stronger currents) follow new and full moon by 1–2 days';
+}
+function hit(ev) {
+  if (!geo) return null; const b = cv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top;
+  const i = Math.floor((y - geo.top) / geo.rh); if (i < 0 || i >= R.days.length) return null;
+  const j = Math.floor((x - geo.left) / geo.cw); return {i, j: x < geo.left ? -1 : Math.min(R.nc - 1, j)};
+}
+const showTip = (ev, text) => { tip.textContent = text; tip.style.display = 'block'; tip.style.left = Math.min(ev.clientX + 12, innerWidth - 290) + 'px'; tip.style.top = (ev.clientY + 14) + 'px'; };
+cv.addEventListener('mousemove', ev => {
+  const h = hit(ev); if (!h) { tip.style.display = 'none'; return; }
+  if (h.j < 0) { const day = R.days[h.i], mo = moonAt(day.t0 + 21), ev2 = moonEvents(day.t0 - 24 * 20, day.t0 + 24 * 40), nx = ev2.find(e => e.tu > day.t0 + 21);
+    showTip(ev, day.long + '\nsunrise ' + fmtT(day.rise) + ' · sunset ' + fmtT(day.set) + '\n' + moonName(mo.p) + ', ' + Math.round(mo.illum * 100) + '% lit' + (nx ? '\n' + (nx.full ? 'full' : 'new') + ' moon in ' + Math.max(0, Math.round((nx.tu - day.t0 - 12) / 24)) + ' d' : '')); return; }
+  const day = R.days[h.i], c = day.cells[h.j];
+  const tags = [R.gbest && R.gbest.i === h.i && R.gbest.j === h.j ? 'fastest on any day shown' : '', h.j === day.best ? 'best this day (' + METRIC[S.metric][0] + ')' : ''].filter(Boolean);
+  showTip(ev, day.long + ' · ' + (S.pmode === 'dep' ? 'depart ' : 'arrive ') + fmtT(c.x) + (isFinite(c.T) ? '\n' + fmtDur(c.T) + ' · net ' + fmtKt(c.ben) +
+    '\nworst ' + fmtKt(c.minU) + ' near ' + nearName(c.minS) + ' at ' + fmtT(c.minH) + '\nbest ' + fmtKt(c.maxU) + ' near ' + nearName(c.maxS) + ' at ' + fmtT(c.maxH) : '') +
+    (tags.length ? '\n' + tags.join(' · ') : '') + (c.night ? '\n(night)' : ''));
+});
+cv.addEventListener('mouseleave', () => tip.style.display = 'none');
+// candidate whose ring is under the pointer (on that day's row)
+function ringAt(ev, day) {
+  const b = cv.getBoundingClientRect(), x = ev.clientX - b.left;
+  return (S.cands || []).filter(c => c.k === day.key).find(c => { const cx = Math.max(geo.left + geo.ringR, Math.min(geo.W - geo.ringR, geo.X(c.t))); return Math.abs(cx - x) <= geo.ringR + 4; });
+}
+cv.addEventListener('click', ev => {
+  const h = hit(ev); if (!h) return; const day = R.days[h.i]; S.cands = S.cands || [];
+  if (h.j < 0) { const has = S.cands.some(c => c.k === day.key); if (has) S.cands = S.cands.filter(c => c.k !== day.key); else addCand(day); }
+  else { const ring = ringAt(ev, day); if (ring) { S.cands = S.cands.filter(c => c !== ring); if (S.ref === ring.id) S.ref = null; } else addCand(day, day.cells[h.j].x); }
+  sortCands(); save(); renderCompare();
+});
+// returns false (and flashes the warning) when the limit is reached
+function addCand(day, t) {
+  if (S.cands.length >= MAXC) { toast(true); return false; }
+  const used = new Set(S.cands.map(c => c.slot)); let slot = 0; while (used.has(slot)) slot++;
+  S.cands.push({id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), k: day.key, t: t != null ? t : day.best >= 0 ? day.cells[day.best].x : (day.win[0] + day.win[1]) / 2, slot, on: true});
+  return true;
+}
+let toastT = 0, toastOff = false;
+function toast(flash) {
+  const el = $('toast'), full = (S.cands || []).length >= MAXC;
+  if (!full || flash) toastOff = false; // a refused add brings it back after dismissing
+  el.innerHTML = full ? 'Maximum of ' + MAXC + ' candidates selected. Remove one (click its ring, ✕ in the table, or its day label) to add another.<small>Click to dismiss</small>' : '';
+  el.classList.toggle('show', full && !toastOff);
+  if (flash && full) { el.classList.add('flash'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('flash'), 900); }
+}
+$('toast').addEventListener('click', () => { toastOff = true; $('toast').classList.remove('show'); });
+const sortCands = () => S.cands.sort((a, b) => a.k < b.k ? -1 : a.k > b.k ? 1 : a.t - b.t);
+
+// ---------- candidates ----------
+function tripFor(day, t, vm, shift, rec) {
+  const tu = day.t0 + t;
+  if (S.pmode === 'dep') { const r = transit(M, tu, vm, shift, rec); return {dep: t, arr: t + r.T, r}; }
+  const d = solveDep(M, tu, vm, shift), r = transit(M, d, vm, shift, rec); return {dep: d - day.t0, arr: d - day.t0 + r.T, r};
+}
+// speed spread: average-speed modes only; polar mode relies on timing error (and Stage 2 Monte Carlo)
+const sprFrac = () => (S.rmode === 'drd' && !S.motor && S.src === 'polar') ? 0 : S.spr / Math.max(0.5, S.avg);
+function evalCand(c) {
+  const day = R.days.find(d => d.key === c.k); if (!day) return null;
+  const tr = tripFor(day, c.t, 1, 0, true), e = S.terr / 60, f = sprFrac(), ends = [];
+  for (const vm of [1 - f, 1, 1 + f]) for (const sh of [-e, 0, e]) { if (vm <= 0.1) continue; const q = tripFor(day, c.t, vm, sh); ends.push(S.pmode === 'dep' ? q.arr : q.dep); }
+  const sens = [-45, -30, -15, 0, 15, 30, 45].map(o => tripFor(day, c.t + o / 60, 1, 0).r.ben);
+  const fastT = day.fast >= 0 ? day.cells[day.fast].T : NaN;
+  return {day, c: tr, lo: Math.min(...ends), hi: Math.max(...ends), sens, fastT, fastX: day.fast >= 0 ? day.cells[day.fast].x : NaN};
+}
+const shown = () => (S.cands || []).filter(c => c.on && evals[c.id]);
+// t_b: the fastest of the shown candidates
+function tbCand() { const sh = shown(); return sh.length ? sh.reduce((m, c) => evals[c.id].c.r.T < evals[m.id].c.r.T ? c : m) : null; }
+function refCand() { const sh = shown(); if (!sh.length) return null; const r = sh.find(c => c.id === S.ref); return r || tbCand(); }
+// highlight classes for a travel time: tb = equals t_b (shown candidates only), tg = equals the fastest on any day shown
+const hlCls = (T, on) => { const tb = tbCand(), c = []; if (on && tb && Math.round((T - evals[tb.id].c.r.T) * 60) === 0) c.push('tb'); if (R.gbest && Math.round((T - R.gbest.T) * 60) <= 0) c.push('tg'); return c.join(' '); };
+const TB = '<i>t</i><sub>b</sub>', DTBI = 'Δ<i>t</i><sub>b,<i>i</i></sub>', DTB = 'Δ<i>t</i><sub>b</sub>';
+
+function renderTray() {
+  const cs = S.cands || [];
+  if (!cs.length) { $('tray').innerHTML = '<p class="empty">No candidates yet. Click the heatmap above to add days and times.</p>'; return; }
+  const tb = tbCand(), bestShown = tb ? evals[tb.id].c.r.T : NaN, ref = refCand(), dep = S.pmode === 'dep';
+  $('tray').innerHTML = '<table><thead><tr><th rowspan="2" class="stk">Candidate</th><th rowspan="2">' + (dep ? 'Leave' : 'Arrive') + '</th><th rowspan="2">' + (dep ? 'Arrive' : 'Leave') + '</th><th rowspan="2" title="Travel time ± the spread of arrival times"><i>t</i></th><th rowspan="2" title="Difference from the fastest time on this candidate\'s day">' + DTBI + '</th><th rowspan="2" title="Difference from t_b, the fastest of the shown candidates">' + DTB + '</th><th colspan="3" style="text-align:center">Current met</th><th rowspan="2">±45 min</th><th rowspan="2">Ref</th><th rowspan="2"></th></tr>' +
+    '<tr><th title="Trip-average current">Net</th><th title="Most adverse current at any moment">Worst</th><th title="Strongest favourable current at any moment">Best</th></tr></thead><tbody>' +
+    cs.map(c => {
+      const e = evals[c.id]; if (!e) return '';
+      const T = e.c.r.T, dd = T - e.fastT, ds = T - bestShown, nom = dep ? e.c.arr : e.c.dep, pm = Math.max(e.hi - nom, nom - e.lo);
+      const smax = Math.max(0.2, ...e.sens.map(Math.abs)), drop = e.sens[3] - Math.min(e.sens[1], e.sens[5]);
+      const bars = e.sens.map((b, i) => '<i title="' + [-45, -30, -15, 0, 15, 30, 45][i] + ' min: ' + fmtKt(b) + '" style="height:' + (4 + 16 * Math.abs(b) / smax).toFixed(0) + 'px;background:' + rgb(colorFor('ben', b)) + (i === 3 ? ';outline:2px solid var(--ink)' : '') + '"></i>').join('');
+      const hl = hlCls(T, c.on);
+      return '<tr class="' + (c.on ? '' : 'hid') + '" data-id="' + c.id + '">' +
+        '<td class="stk"><span class="sw" style="background:' + slotVar(c.slot) + '"></span><b>' + e.day.long + '</b></td>' +
+        '<td>' + timeWithIcon(e.day, dep ? e.c.dep : e.c.arr) + '</td><td>' + timeWithIcon(e.day, dep ? e.c.arr : e.c.dep) + '</td>' +
+        '<td><span class="hl ' + hl + '">' + fmtDur(T) + '</span> <span class="best">±' + fmtHMm(pm * 60).replace(/^[+−]/, '') + '</span></td>' +
+        '<td>' + fmtHMm(dd * 60, true) + '</td>' +
+        '<td>' + (c.on ? fmtHMm(Math.max(0, ds * 60), true) : '<span class="best">hidden</span>') + '</td>' +
+        '<td><b>' + fmtKt(e.c.r.ben) + '</b></td><td>' + fmtKt(e.c.r.minU) + '</td><td>' + fmtKt(e.c.r.maxU) + '</td>' +
+        '<td><span class="sens">' + bars + '</span> <span class="best">' + (drop < 0.1 ? 'forgiving' : drop < 0.25 ? 'moderate' : 'sensitive') + '</span></td>' +
+        '<td><input type="radio" name="ref" data-a="ref"' + (ref && ref.id === c.id ? ' checked' : '') + (c.on ? '' : ' disabled') + ' aria-label="Use as reference"></td>' +
+        '<td><span class="acts"><button type="button" class="btn" data-a="-15">−15</button><button type="button" class="btn" data-a="15">+15</button><button type="button" class="btn" data-a="best" title="Best time that day">Best</button><button type="button" class="btn" data-a="rm" aria-label="Remove">✕</button></span></td></tr>';
+    }).join('') + '</tbody></table>';
+}
+$('tray').addEventListener('click', ev => {
+  const el = ev.target.closest('[data-a]'); if (!el) return; const tr = el.closest('tr'); const c = (S.cands || []).find(x => x.id === tr.dataset.id); if (!c) return;
+  const a = el.dataset.a;
+  if (a === 'ref') S.ref = c.id;
+  else if (a === 'rm') { S.cands = S.cands.filter(x => x !== c); if (S.ref === c.id) S.ref = null; }
+  else if (a === 'best') { const d = R.days.find(x => x.key === c.k); if (d && d.best >= 0) c.t = d.cells[d.best].x; }
+  else c.t += (+a) / 60;
+  if (a !== 'ref') sortCands();
+  save(); renderCompare();
+});
+
+// ---------- comparison charts ----------
+const chart = $('chart');
+function renderCompare(resetAxis) {
+  if (!R) return;
+  evals = {};
+  (S.cands || []).forEach(c => { const e = evalCand(c); if (e) evals[c.id] = e; });
+  S.cands = (S.cands || []).filter(c => evals[c.id]);
+  renderTray(); toast(false);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === S.tab));
+  updateAxis(resetAxis);
+  renderTab();
+  drawHM(); // after evals: the heatmap marks t_b
+}
+function renderChips() {
+  $('chips').innerHTML = (S.cands || []).map(c => '<button type="button" data-id="' + c.id + '" aria-pressed="' + c.on + '" title="Show or hide"><span class="sw" style="background:' + slotVar(c.slot) + '"></span>' + esc(candLabel(c)) + '</button>').join('');
+}
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const c = S.cands.find(x => x.id === b.dataset.id); if (!c) return; c.on = !c.on; save(); renderTray(); renderTab(); drawHM(); });
+function tbLine() {
+  const tb = tbCand(), g = R.gbest, dep = S.pmode === 'dep', lv = dep ? 'leave ' : 'arrive ';
+  return '<div class="tbline">' + (tb ? '<span><span class="hl tb">' + TB + ' = ' + fmtDur(evals[tb.id].c.r.T) + '</span> fastest of the shown candidates (' + esc(evals[tb.id].day.long) + ', ' + lv + fmtT(tb.t) + ')</span>' : '<span>No candidates shown.</span>') +
+    (g ? '<span><span class="hl tg">' + fmtDur(g.T) + '</span> fastest on any day in the plot (' + esc(g.day.long) + ', ' + lv + fmtT(g.day.cells[g.j].x) + ')</span>' : '') + '</div>';
+}
+function renderTab() {
+  if (!R) return;
+  const t = S.tab, sh = shown(), isTable = t === 'table';
+  $('tray').hidden = !isTable; chart.hidden = isTable; $('chips').hidden = !(S.cands || []).length;
+  renderChips();
+  if (isTable) { $('tabNote').innerHTML = tbLine() + 'Click a chip to hide or show a candidate. ' + DTBI + ' is the difference from the fastest time on that candidate\'s day <i>i</i> (within the hours plotted); ' + DTB + ' is the difference from ' + TB + '. "—" marks the fastest. The reference sets the zero line of the gain chart.'; return; }
+  if (!sh.length && t !== 'tl') { chart.innerHTML = '<p class="empty">Show at least one candidate to compare.</p>'; $('tabNote').textContent = ''; return; }
+  if (t === 'gain') gainChart(sh); else if (t === 'cur') curChart(sh); else if (t === 'td') tdChart(sh); else timeline();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.t; save(); document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); renderTab(); });
+
+// shared distance axis with landmark labels
+function distAxis(W, H, l, r, b) {
+  const X = d => l + d / M.L * (W - l - r); let o = '';
+  const laneEnd = [-1e9, -1e9]; // right edge of the last label in each lane
+  M.pts.forEach((p, i) => {
+    const x = X(p.d), tw = p.name.length * 6 + 8; o += '<line x1="' + x + '" x2="' + x + '" y1="' + (H - b) + '" y2="' + (H - b + 5) + '" stroke="var(--mut)"/>';
+    const an = i === 0 ? 'start' : i === M.pts.length - 1 ? 'end' : 'middle', x0 = an === 'start' ? x : an === 'end' ? x - tw : x - tw / 2;
+    const lane = x0 >= laneEnd[0] ? 0 : x0 >= laneEnd[1] ? 1 : -1;
+    if (lane < 0 && i !== M.pts.length - 1) return;
+    const ln = lane < 0 ? 1 : lane; laneEnd[ln] = x0 + tw;
+    o += '<text x="' + x + '" y="' + (H - b + 19 + ln * 16) + '" text-anchor="' + an + '" font-size="12" fill="var(--mut)">' + esc(p.name) + '</text>';
+  });
+  return o + '<text x="' + (W - 4) + '" y="' + (H - b + 19) + '" text-anchor="end" font-size="12" fill="var(--mut)">' + M.L.toFixed(1) + ' nm</text>';
+}
+function lowConf(X, t, h) {
+  let o = '', k0 = null;
+  for (let k = 0; k <= M.n; k++) { const isI = k < M.n && M.conf[k] === 'i'; if (isI && k0 == null) k0 = k; if (!isI && k0 != null) { o += '<rect x="' + X(k0 * M.ds) + '" y="' + t + '" width="' + (X(k * M.ds) - X(k0 * M.ds)) + '" height="' + h + '" fill="var(--night)"/><text x="' + (X(k0 * M.ds) + 4) + '" y="' + (t + 12) + '" font-size="12" fill="var(--mut)">interpolated</text>'; k0 = null; } }
+  return o;
+}
+function niceStep(range, n) { const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+const candLabel = c => evals[c.id].day.short + ' ' + fmtT(S.pmode === 'dep' ? evals[c.id].c.dep : evals[c.id].c.arr);
+function lineChart(o) {
+  // o: {series:[{c, pts:[[s,y]]}], yFmt, yLabelHi, yLabelLo, note, H}
+  const W = chart.clientWidth || 700, H = o.H || 300, l = 52, r = 96, t = 14, b = 48;
+  const ys = o.series.flatMap(s => s.pts.map(p => p[1])), ymin0 = Math.min(0, ...ys), ymax0 = Math.max(0, ...ys);
+  const st = (o.step || niceStep)((ymax0 - ymin0) || 1, 5), ymin = Math.floor(ymin0 / st) * st, ymax = Math.ceil(ymax0 / st) * st || st;
+  const X = d => l + d / M.L * (W - l - r), Y = v => t + (ymax - v) / ((ymax - ymin) || 1) * (H - t - b);
+  let s = lowConf(X, t, H - t - b);
+  for (let v = ymin; v <= ymax + 1e-9; v += st) s += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="' + (Math.abs(v) < 1e-9 ? 'var(--mut)' : 'var(--line)') + '"' + (Math.abs(v) < 1e-9 ? ' stroke-width="1.5"' : '') + '/><text x="' + (l - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="12" fill="var(--mut)">' + o.yFmt(v) + '</text>';
+  s += '<text x="' + (l + 4) + '" y="' + (t + 12) + '" font-size="12" fill="var(--mut)">' + o.yLabelHi + '</text><text x="' + (l + 4) + '" y="' + (H - b - 6) + '" font-size="12" fill="var(--mut)">' + o.yLabelLo + '</text>';
+  s += distAxis(W, H, l, r, b);
+  const ends = [];
+  o.series.forEach(se => {
+    const d = se.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join('');
+    s += '<path d="' + d + '" fill="none" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="' + slotVar(se.c.slot) + '" stroke-width="2.25" stroke-linejoin="round"' + (se.dash ? ' stroke-dasharray="6 4"' : '') + '/>';
+    const last = se.pts[se.pts.length - 1]; ends.push({y: Y(last[1]), c: se.c, v: last[1]});
+  });
+  if (o.series.length <= 8) { ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 14); ends.forEach(e => s += '<circle cx="' + (W - r + 6) + '" cy="' + e.y + '" r="4" fill="' + slotVar(e.c.slot) + '"/><text x="' + (W - r + 13) + '" y="' + (e.y + 4) + '" font-size="12" fill="var(--ink)">' + esc(candLabel(e.c)) + '</text>'); }
+  s += '<line id="xh" x1="0" x2="0" y1="' + t + '" y2="' + (H - b) + '" stroke="var(--ink)" stroke-opacity=".4" visibility="hidden"/>';
+  chart.innerHTML = '<svg id="lc" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.aria) + '">' + s + '</svg>';
+  const svgEl = $('lc');
+  svgEl.addEventListener('mousemove', ev => {
+    const bb = svgEl.getBoundingClientRect(), x = (ev.clientX - bb.left) / bb.width * W; if (x < l || x > W - r) { tip.style.display = 'none'; $('xh').setAttribute('visibility', 'hidden'); return; }
+    const d = (x - l) / (W - l - r) * M.L; $('xh').setAttribute('x1', x); $('xh').setAttribute('x2', x); $('xh').setAttribute('visibility', 'visible');
+    const near = M.pts.reduce((m, p) => Math.abs(p.d - d) < Math.abs(m.d - d) ? p : m);
+    showTip(ev, d.toFixed(1) + ' nm (near ' + near.name + ')\n' + o.series.map(se => { const p = se.pts.reduce((m, q) => Math.abs(q[0] - d) < Math.abs(m[0] - d) ? q : m); return '● ' + candLabel(se.c) + ': ' + o.yFmt(p[1], true); }).join('\n'));
+  });
+  svgEl.addEventListener('mouseleave', () => { tip.style.display = 'none'; $('xh').setAttribute('visibility', 'hidden'); });
+}
+function gainChart(sh) {
+  const ref = refCand(), rt = evals[ref.id].c.r.tr, n = Math.ceil(M.L / 0.25);
+  const series = sh.map(c => { const tr = evals[c.id].c.r.tr, pts = []; for (let i = 0; i <= n; i++) { const s = Math.min(M.L, i * 0.25); pts.push([s, (timeAt(rt, s) - timeAt(tr, s)) * 60]); } return {c, pts, dash: c.id === ref.id}; });
+  $('tabNote').innerHTML = 'Time ahead (+) or behind (−) of the reference, <b>' + esc(candLabel(ref)) + '</b> (dashed), at each point along the route, in hours and minutes. Where lines separate is where one trip wins. The value at the right edge is the total difference in travel time.';
+  const minStep = range => [5, 10, 15, 30, 60, 90, 120, 180, 240, 360].find(m => range / m <= 6) || 720; // tick steps in minutes
+  lineChart({series, step: minStep, yFmt: v => fmtHMm(v), yLabelHi: 'ahead of reference', yLabelLo: 'behind reference', aria: 'Time gained along the route'});
+}
+function curChart(sh) {
+  // the trip track itself (every 3 min of sailing), so peaks match the "worst" and "best" columns
+  const series = sh.map(c => ({c, pts: evals[c.id].c.r.tr.map(p => [p[1], p[2]])}));
+  $('tabNote').textContent = 'The current each candidate meets where and when it passes. Above zero pushes you along. The lowest and highest points of each line are its worst and best current in the table.';
+  lineChart({series, yFmt: (v, tip) => tip ? fmtKt(v) : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(+v.toFixed(1)), yLabelHi: 'with you', yLabelLo: 'against you', aria: 'Current along the route'});
+}
+function tdChart(sh) {
+  const bg = sh.find(c => c.id === S.tdBg) || sh[0], be = evals[bg.id], day = be.day, rel = S.tdX === 'rel';
+  // rel: time from each trip's own departure (start = 0); the background is then the current met by a trip leaving at the background candidate's time
+  const o0 = rel ? be.c.dep : 0, xOf = e => rel ? 0 : e.c.dep;
+  let x0 = rel ? 0 : Math.floor(Math.min(...sh.map(c => evals[c.id].c.dep)) - 0.5), x1 = Math.ceil(Math.max(...sh.map(c => xOf(evals[c.id]) + evals[c.id].c.r.T)) + (rel ? 0.25 : 0.5));
+  const opt = (v, txt) => '<option value="' + v + '"' + (S.tdX === v ? ' selected' : '') + '>' + txt + '</option>';
+  $('tabNote').innerHTML = 'Distance up the route against <label style="display:inline-flex;margin:0"><select id="tdX" aria-label="Time axis">' + opt('clock', 'clock time') + opt('rel', 'time from each departure (start = 0)') + '</select></label>. Each line is a trip; a steeper line is faster. The background is the current ' + (rel ? 'met by a trip leaving at the time of ' : 'on ') + '<label style="display:inline-flex;margin:0"><select id="tdSel" aria-label="Background">' + sh.map(c => '<option value="' + c.id + '"' + (c.id === bg.id ? ' selected' : '') + '>' + esc(candLabel(c)) + '</option>').join('') + '</select></label>: blue pushes you along, orange is against you. ' +
+    (rel ? 'Only that candidate (thick line) matches the background exactly; the others (dashed) left at other times.' : 'Candidates on other days (dashed) are drawn at their own clock times over this background.');
+  const W = chart.clientWidth || 700, H = Math.max(320, Math.min(520, W * 0.55)), l = W < 480 ? 96 : 130, r = 40, t = 10, b = 30, dpr = window.devicePixelRatio || 1;
+  chart.innerHTML = '<canvas id="tdc" aria-label="Time-distance diagram"></canvas>';
+  $('tdSel').addEventListener('change', e => { S.tdBg = e.target.value; save(); renderTab(); });
+  $('tdX').addEventListener('change', e => { S.tdX = e.target.value; save(); renderTab(); });
+  const c = $('tdc'); c.width = W * dpr; c.height = H * dpr; c.style.height = H + 'px';
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const X = h => l + (h - x0) / (x1 - x0) * (W - l - r), Y = s => H - b - s / M.L * (H - t - b);
+  const sc = {abs: scale && scale.metric !== 'T' ? scale.abs : 2};
+  let umax = 0.5; const nx = Math.ceil((x1 - x0) * 6), ky = Math.max(1, Math.round(1 / M.ds));
+  const grid = [];
+  for (let k = 0; k < M.n; k += ky) { const row = []; for (let i = 0; i < nx; i++) { const u = uAt(M, k, day.t0 + o0 + x0 + (i + 0.5) / 6, 0); row.push(u); umax = Math.max(umax, Math.abs(u)); } grid.push(row); }
+  sc.abs = umax;
+  grid.forEach((row, gi) => { const s0 = gi * ky * M.ds, s1 = Math.min(M.L, s0 + ky * M.ds); row.forEach((u, i) => { g.fillStyle = rgb(mix(colorFor('ben', u, sc), colors['--bg'], 0.35)); g.fillRect(X(x0 + i / 6), Y(s1), (W - l - r) / nx + 1, Y(s0) - Y(s1) + 1); }); });
+  // night (of the background trip, shifted in rel mode)
+  g.fillStyle = 'rgba(0,0,0,.16)';
+  for (const n of [[-48, day.rise], [day.set, day.rise + 24], [day.set + 24, 99]]) { const a = Math.max(n[0] - o0, x0), z = Math.min(n[1] - o0, x1); if (z > a) g.fillRect(X(a), t, X(z) - X(a), H - t - b); }
+  // axes
+  g.font = '12px Barlow, sans-serif'; g.fillStyle = rgb(colors['--mut']); g.textAlign = 'center'; g.textBaseline = 'top';
+  // label spacing from the room per hour (phones get every 2nd or 3rd hour); clock labels are plain hours
+  const pxh = (W - l - r) / (x1 - x0), ev = pxh >= 30 ? 1 : pxh >= 15 ? 2 : 3;
+  for (let h = Math.ceil(x0 / ev) * ev; h <= x1; h += ev) { g.fillText(rel ? h + 'h' : fmtT(h).slice(0, 2), X(h), H - b + 6); g.strokeStyle = rgb(colors['--bg']); g.globalAlpha = .5; g.beginPath(); g.moveTo(X(h), t); g.lineTo(X(h), H - b); g.stroke(); g.globalAlpha = 1; }
+  g.textAlign = 'right'; g.textBaseline = 'middle'; let lastY = 1e9;
+  const fit = s => { if (g.measureText(s).width <= l - 10) return s; while (s.length > 3 && g.measureText(s + '…').width > l - 10) s = s.slice(0, -1); return s.trimEnd() + '…'; };
+  M.pts.forEach(p => { const y = Y(p.d); if (lastY - y >= 14) { g.fillStyle = rgb(colors['--ink']); g.fillText(fit(p.name), l - 6, y); lastY = y; } g.strokeStyle = rgb(colors['--mut']); g.beginPath(); g.moveTo(l - 3, y); g.lineTo(l, y); g.stroke(); });
+  // right axis: distance in nm
+  g.textAlign = 'left'; g.fillStyle = rgb(colors['--mut']); const ns = niceStep(M.L, 6);
+  for (let s = 0; s <= M.L + 1e-9; s += ns) { const y = Y(s); g.strokeStyle = rgb(colors['--mut']); g.beginPath(); g.moveTo(W - r, y); g.lineTo(W - r + 4, y); g.stroke(); g.fillText(+s.toFixed(1) + (s + ns > M.L + 1e-9 ? ' nm' : ''), W - r + 6, y); }
+  // trips
+  sh.forEach(cn => {
+    const e = evals[cn.id], x00 = xOf(e); g.beginPath(); e.c.r.tr.forEach((p, i) => { const x = X(x00 + p[0]), y = Y(p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.lineJoin = 'round'; g.strokeStyle = rgb(colors['--bg']); g.lineWidth = 5; g.stroke(); g.strokeStyle = rgb(colors['--c' + (cn.slot + 1)]); g.lineWidth = cn.id === bg.id ? 3 : 2.25;
+    g.setLineDash((rel ? cn.id === bg.id : cn.k === day.key) ? [] : [6, 4]); g.stroke(); g.setLineDash([]);
+  });
+  c.addEventListener('mousemove', ev => {
+    const bb = c.getBoundingClientRect(), x = ev.clientX - bb.left, y = ev.clientY - bb.top; if (x < l || x > W - r || y < t || y > H - b) { tip.style.display = 'none'; return; }
+    const h = x0 + (x - l) / (W - l - r) * (x1 - x0), s = (H - b - y) / (H - t - b) * M.L, k = Math.min(M.n - 1, Math.round(s / M.ds));
+    showTip(ev, (rel ? fmtDur(h) + ' after leaving (' + day.long + ' ' + fmtT(o0 + h) + ' for the background trip)' : day.long + ' ' + fmtT(h)) + '\n' + s.toFixed(1) + ' nm, near ' + nearName(s) + '\ncurrent ' + fmtKt(uAt(M, k, day.t0 + o0 + h, 0)));
+  });
+  c.addEventListener('mouseleave', () => tip.style.display = 'none');
+}
+
+// ---------- timeline (trip bars, drag to change time) ----------
+function updateAxis(reset) {
+  const pad = 1.5, dep = S.pmode === 'dep';
+  let a0 = dep ? R.wmin - 0.5 : R.wmin - R.TmaxWin - pad, a1 = dep ? R.wmax + R.TmaxWin + pad : R.wmax + 0.5;
+  (S.cands || []).forEach(c => { const e = evals[c.id]; if (!e) return; a0 = Math.min(a0, e.c.dep - 0.25, e.lo - 0.25); a1 = Math.max(a1, e.c.arr + 0.25, e.hi + 0.25); });
+  a0 = Math.floor(a0); a1 = Math.ceil(a1);
+  if (reset || !axis) axis = [a0, a1]; else axis = [Math.min(axis[0], a0), Math.max(axis[1], a1)];
+}
+const P = x => ((x - axis[0]) / (axis[1] - axis[0]) * 100).toFixed(3) + '%';
+function trkHTML(c, e) {
+  const day = e.day, tr = e.c;
+  const nights = [[-48, day.rise], [day.set, day.rise + 24], [day.set + 24, day.rise + 48]].filter(n => n[1] > axis[0] && n[0] < axis[1])
+    .map(n => '<div class="nt" style="left:' + P(Math.max(n[0], axis[0])) + ';width:calc(' + P(Math.min(n[1], axis[1])) + ' - ' + P(Math.max(n[0], axis[0])) + ')"></div>').join('');
+  const pts = tr.r.tr, stops = pts.filter((_, i) => i % Math.max(1, Math.floor(pts.length / 40)) === 0).map(p => rgb(colorFor('ben', p[2])) + ' ' + (p[0] / tr.r.T * 100).toFixed(1) + '%').join(',');
+  return nights + '<div class="trip" style="left:' + P(tr.dep) + ';width:calc(' + P(tr.arr) + ' - ' + P(tr.dep) + ');background:linear-gradient(90deg,' + stops + ')"></div>' +
+    '<div class="bz" style="left:' + P(e.lo) + ';width:calc(' + P(e.hi) + ' - ' + P(e.lo) + ')"></div>' +
+    '<div class="hd" style="left:' + P(c.t) + ';background:' + slotVar(c.slot) + '"></div>';
+}
+function timeline() {
+  $('tabNote').innerHTML = tbLine() + 'Drag along a bar to change that candidate\'s time; the table and charts follow. The bar is coloured by the current met; the hatched box is the arrival spread; shading is night.';
+  const cs = S.cands || [];
+  const span = axis[1] - axis[0], every = span > 18 ? 3 : span > 10 ? 2 : 1, ticks = [];
+  for (let h = Math.ceil(axis[0] / every) * every; h <= axis[1]; h += every) { const p = (h - axis[0]) / span * 100; if (p > 2 && p < 98) ticks.push('<span style="left:' + p + '%">' + fmtT(h).replace(':00', '') + '</span>'); }
+  chart.innerHTML = '<div class="row" style="border:0;padding:0"><div></div><div class="axis">' + ticks.join('') + '</div></div>' + (cs.length ? cs.map(c => { const e = evals[c.id]; return '<div class="row' + (c.on ? '' : ' off') + '" data-id="' + c.id + '"><div class="rl"><b><span class="sw" style="background:' + slotVar(c.slot) + '"></span>' + e.day.long + '</b><small>' + rlText(c, e) + '</small></div><div class="trk" data-id="' + c.id + '">' + trkHTML(c, e) + '</div></div>'; }).join('') : '<p class="empty">No candidates.</p>');
+}
+const rlText = (c, e) => timeWithIcon(e.day, e.c.dep) + ' → ' + timeWithIcon(e.day, e.c.arr) + ' · <span class="hl ' + hlCls(e.c.r.T, c.on) + '">' + fmtDur(e.c.r.T) + '</span>';
+let drag = null;
+chart.addEventListener('pointerdown', ev => { const t = ev.target.closest('.trk'); if (!t) return; drag = t.dataset.id; t.setPointerCapture?.(ev.pointerId); moveTo(ev, t); });
+addEventListener('pointermove', ev => { if (!drag) return; const t = chart.querySelector('.trk[data-id="' + drag + '"]'); if (t) moveTo(ev, t); });
+const endDrag = () => { if (!drag) return; drag = null; sortCands(); save(); renderCompare(); };
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+function moveTo(ev, t) {
+  const b = t.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width));
+  const c = S.cands.find(x => x.id === drag); if (!c) return;
+  const nt = Math.round((axis[0] + f * (axis[1] - axis[0])) * 12) / 12; if (nt === c.t) return;
+  c.t = nt; evals[c.id] = evalCand(c);
+  t.innerHTML = trkHTML(c, evals[c.id]);
+  const sm = t.parentNode.querySelector('.rl small'), e = evals[c.id]; if (sm) sm.innerHTML = rlText(c, e);
+  renderTray();
+}
+
+// ---------- legend popup: easy to open, scroll and close on desktop or phone (no hover needed) ----------
+function legendPopup(start) {
+  const k = v => '<span class="k" style="background:' + v + '"></span>', dep = S.pmode === 'dep';
+  const ring = c => '<svg class="ti" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="' + c + '" stroke-width="2.5"/></svg>';
+  const box = cls => '<span class="hl ' + cls + '">&nbsp;&nbsp;&nbsp;</span>';
+  const P = {
+    hm: '<h4>Colours</h4><p>Each cell is one ' + (dep ? 'departure' : 'arrival') + ' time (columns, every 15 min) on one day (rows). It is coloured by the selected measure:</p><ul>' +
+      '<li><b>Net current</b>: ' + METRIC.ben[1].replace(/^[^:]+: /, '') + '</li><li><b>Travel time</b>: ' + METRIC.T[1].replace(/^[^:]+: /, '') + '</li><li><b>Worst current</b>: ' + METRIC.minU[1].replace(/^[^:]+: /, '').replace(' Hover a cell to see where and when.', '') + '</li><li><b>Best current</b>: ' + METRIC.maxU[1].replace(/^[^:]+: /, '').replace(' Hover a cell to see where and when.', '') + '</li></ul>' +
+      '<p>' + k(rgb(colors['--fav'])) + 'blue is good (current with you, or faster); ' + k(rgb(colors['--adv'])) + 'orange is bad; ' + k(rgb(colors['--neu'])) + 'grey is neutral. The bar under the plot gives the values. "Refit scales" fits the colours to what is on screen now.</p>' +
+      '<h4>Marks</h4><ul><li><b>Black dot</b>: each day\'s best time for the selected measure, within the hours shown.</li>' +
+      '<li>' + ring('var(--c1)') + ' <b>Coloured ring</b>: a candidate, in its own colour. Click a cell to add one, click its ring to remove it. Click a day label to add that day\'s best time, or remove that day\'s candidates. A faint ring at the edge is outside the hours shown.</li>' +
+      '<li>' + box('tb') + ' <b>Magenta box</b>: the fastest of the shown candidates (<i>t</i><sub>b</sub>).</li>' +
+      '<li>' + box('tg') + ' <b>Gold box</b>: the fastest cell on any day shown, whatever the candidates.</li>' +
+      '<li>' + box('tb tg') + ' <b>Two-tone box</b>: both at once.</li></ul>' +
+      '<h4>Day and night</h4><ul><li>Night cells are darkened and hatched. The dashed lines are sunrise and sunset. A light line marks every hour.</li>' +
+      '<li>The small moon beside each day shows the phase that evening. A dark disc in a row marks the hour of a new moon. The line above the plot lists new and full moons. Spring tides (stronger currents) follow new and full moon by 1–2 days.</li></ul>',
+    table: '<h4>Columns</h4><ul><li><b>' + (dep ? 'Leave / Arrive' : 'Arrive / Leave') + '</b>: clock times; "+1d" is the next day. ' + TI.rise + ' or ' + TI.set + ' means within one nautical-twilight length (sun 12° below the horizon) of sunrise or sunset; ' + TI.night + ' means night.</li>' +
+      '<li><b><i>t</i></b>: travel time, ± how much the ' + (dep ? 'arrival' : 'departure') + ' may shift with the speed spread and the current timing error.</li>' +
+      '<li><b>' + DTBI + '</b>: difference from the fastest time on that candidate\'s day <i>i</i>, within the hours plotted. Negative means faster than anything plotted (the candidate lies outside the hours shown).</li>' +
+      '<li><b>' + DTB + '</b>: difference from <i>t</i><sub>b</sub>, the fastest of the shown candidates.</li><li>"—" marks the fastest (zero difference).</li>' +
+      '<li><b>Current met</b>: <b>Net</b> is the trip average; <b>Worst</b> is the most adverse current at any moment; <b>Best</b> is the strongest favourable current at any moment.</li>' +
+      '<li><b>±45 min</b>: net current if you left 45, 30 or 15 min earlier or later (the outlined bar is the chosen time). Short, even bars are forgiving.</li>' +
+      '<li><b>Ref</b>: the candidate the gain chart is measured against. Buttons move the time by 15 min, jump to the day\'s best, or remove the candidate.</li></ul>' +
+      '<h4>Highlights</h4><p>' + box('tb') + ' magenta: equals <i>t</i><sub>b</sub>. ' + box('tg') + ' gold: equals the fastest on any day shown. ' + box('tb tg') + ' both. The same colours mark the heatmap.</p>' +
+      '<h4>Show and hide</h4><p>Click a candidate\'s chip above the table or chart. Hidden candidates are dimmed and left out of <i>t</i><sub>b</sub> and the charts.</p>',
+    tl: '<p>One row per candidate, on a shared clock axis. The bar runs from departure to arrival and is coloured by the current met (blue with you, orange against). The hatched box is the spread of ' + (dep ? 'arrival' : 'departure') + ' times. Grey shading is night. The coloured tick is the candidate\'s chosen time.</p><p><b>Drag</b> along a row to move that candidate; the table and charts follow when you let go.</p>',
+    gain: '<p>Across: distance along the route, with the waypoints named. Up: how far ahead (+) or behind (−) of the reference candidate (dashed) each trip is at that point, in hours and minutes. The value at the right edge is the total difference in travel time. Where lines pull apart is where one trip gains. Shaded stretches have no nearby NOAA station (interpolated currents).</p>',
+    cur: '<p>Across: distance along the route. Up: the current each trip meets where and when it passes (+ pushes you along). The lowest point of a line is its worst current and the highest its best, as in the table. Shaded stretches have no nearby NOAA station.</p>',
+    td: '<p>Up: distance along the route (waypoints on the left, nm on the right). Across: clock time, or time from each departure if you choose "start = 0". Each line is a trip; steeper is faster, flat is stalled.</p><p>The background is the current field: in clock mode, the current at every place and time on the chosen day; in "start = 0" mode, the current met by a trip leaving at the chosen candidate\'s time. Blue pushes you along, orange is against you, dark bands are night. A thick line is the background candidate; dashed lines are trips on other days (clock mode) or at other times (start = 0).</p>'
+  };
+  const tabs = [['hm', 'Overview plot'], ['table', 'Table'], ['tl', 'Timeline'], ['gain', 'Gain along route'], ['cur', 'Current along route'], ['td', 'Time–distance']]
+    .map(([id, label]) => ({id, label, render: b => { b.innerHTML = '<div class="lgpop">' + P[id] + '</div>'; }}));
+  Popup.open({title: 'Legend', size: 'md', tabs, tab: start, actions: [{label: 'Close', primary: true, onClick: c => c()}]});
+}
+document.querySelectorAll('[data-legend]').forEach(b => b.addEventListener('click', () => legendPopup(b.dataset.legend === 'hm' ? 'hm' : S.tab)));
+
+// ---------- controls ----------
+function setDisabled(el, off) { el.querySelectorAll('input,select,button').forEach(x => x.disabled = off); el.classList.toggle('off', off); }
+function syncUI() {
+  const quick = S.rmode === 'qtd', sail = !quick && !S.motor, polar = sail && S.src === 'polar';
+  document.querySelectorAll('#rmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.rmode));
+  document.querySelectorAll('#dsrc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.data));
+  $('rmodeNote').textContent = quick ? 'Start and finish, average speed ± spread, current along the shortest channel route.' : 'Route file with corridor, wind, and vessel polar or motor speed.';
+  document.querySelectorAll('#pmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.pmode));
+  const pts = routePts(), L = pts[pts.length - 1].d, alt = altFor();
+  const sub = NET ? linesText(pts) + (pts.profile ? ' · shallowest charted ' + NET.dp.shallowText(NET.dp.summarize(pts.profile)) : '')
+    : quick ? 'Minimum-distance channel route' : (alt ? alt.name + ' ' + alt.ver : 'Channel centreline v1') + ' · corridor shown';
+  $('routeBtn').innerHTML = '<span><b>' + esc(placeLabel(S.a, true)) + ' → ' + esc(placeLabel(S.b, true)) + ' · ' + L.toFixed(1) + ' nm</b><small>' + esc(sub) + '</small></span><span>Change ›</span>';
+  drawMiniMap();
+  $('from').value = S.from; $('days').value = S.days; $('daysOut').textContent = S.days;
+  const hr = S.hours, hopt = from => Array.from({length: 9}, (_, i) => i * 3).filter(h => from ? h < 24 : h > 0).map(h => '<option value="' + h + '">' + String(h).padStart(2, '0') + ':00</option>').join('');
+  $('hA').innerHTML = hopt(true); $('hB').innerHTML = hopt(false); $('hA').value = hr[0]; $('hB').value = hr[1];
+  // vessel
+  $('boat').innerHTML = Object.keys(BOATS).map(k => '<option value="' + k + '">' + esc(BOATS[k].name) + '</option>').join('') + Object.keys(SAVED).map(k => '<option value="' + k + '">' + esc(SAVED[k].name) + '</option>').join('');
+  $('boat').value = S.boat; $('motor').checked = S.motor;
+  document.querySelectorAll('#src button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (quick ? 'avg' : S.src)));
+  for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).value = S[k];
+  if (polar) { const a = vmgAngles(vessel(S.boat), S.spin, S.wspd); $('tack').value = a.tack; $('gybe').value = a.gybe; }
+  setDisabled($('motorL'), quick); setDisabled($('srcBox'), !sail); setDisabled($('avgL'), polar);
+  setDisabled($('angL'), !sail || polar); setDisabled($('polBox'), !polar);
+  $('vWhy').style.display = 'block';
+  $('vWhy').textContent = quick ? 'Quick mode uses only the average speed ± spread.' : S.motor ? 'Motor boat: average speed ± spread; no polar, wind or tacking.' : polar ? 'Boat speed is polar × efficiency; tack and gybe angles come from the polar (dimmed values are at ' + S.wspd + ' kt).' : 'Average speed ± spread through the water; tack and gybe angles add distance in the no-go zones.';
+  $('fsW').disabled = !sail; $('fsW').classList.toggle('off', !sail);
+  const sw = S.segWind[routeKey()] || [], nset = sw.filter(x => x && (x.dir != null || x.spd != null)).length;
+  $('segNote').textContent = nset ? nset + ' segment' + (nset > 1 ? 's' : '') + ' set' : '';
+  document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.metric));
+}
+function cfg() {
+  const pts = routePts();
+  return {pts, quick: S.rmode === 'qtd', motor: S.motor, src: S.src, avg: S.avg, P: vessel(S.boat), spin: S.spin, effUp: S.effUp, effDn: S.effDn, tack: S.tack, gybe: S.gybe, wdir: S.wdir, wspd: S.wspd, segWind: S.segWind[routeKey()]};
+}
+let waitOpts = null;
+function routeStations() { return [...new Set(routePts().map(p => p.sta).filter(Boolean))]; }
+function setLoading(on, text) { $('ov').classList.toggle('loading', on); $('cmp').classList.toggle('loading', on); if (text != null) $('dataNote').textContent = text; }
+function recompute(opts) {
+  opts = opts || {};
+  let noaa = null;
+  if (S.data === 'noaa') {
+    const days = daysList(), keys = routeStations(), tuA = days[0].t0 - 48, tuB = days[days.length - 1].t0 + 24 + 52;
+    const r = NOAA.ensure(keys, tuA, tuB, (d, n) => setLoading(true, 'Loading NOAA predictions… ' + d + ' of ' + n + ' station-months'));
+    if (r !== true) {
+      waitOpts = {resetScale: true, resetAxis: true};
+      setLoading(true, 'Loading NOAA predictions…');
+      r.then(() => { const o = waitOpts; waitOpts = null; recompute(o); });
+      return;
+    }
+    const miss = NOAA.missing(keys), retryBtn = ' <button type="button" class="btn" data-retry style="min-height:30px;padding:2px 10px;font-size:13px">Retry</button>';
+    const errs = NOAA.errors(keys).slice(0, 2).map(esc).join('; ');
+    if (miss.length === keys.length) {
+      // nothing usable: show synthetic currents, but keep "NOAA predictions" selected so a retry or a later visit uses NOAA
+      setLoading(false); $('dataNote').innerHTML = 'Could not load NOAA predictions (' + errs + '). Showing synthetic currents for now.' + retryBtn;
+    } else {
+      noaa = NOAA.store;
+      const lo = routePts().filter(p => p.conf === 'i' || p.conf === 'n').map(p => p.name);
+      const mnames = [...new Set(miss.map(k => STATIONS[k] ? STATIONS[k][0] : k))];
+      setLoading(false); $('dataNote').innerHTML = esc('NOAA CO-OPS predictions, ' + (keys.length - miss.length) + ' stations along this route (shallowest bin). Curves are rebuilt from max and slack times, and blended between stations with a time shift.' + (lo.length ? ' No station near ' + lo.join(', ') + ': low confidence.' : '')) +
+        (miss.length ? ' <b>Could not load ' + esc(mnames.join(', ')) + '</b> (' + errs + '): interpolated from neighbouring stations there.' + retryBtn : '');
+    }
+  } else setLoading(false, 'Synthetic currents: a made-up tide shaped like NOAA predictions, for comparison.');
+  M = buildModel(Object.assign(cfg(), {noaa}));
+  R = computeAll(); updateScale(opts.resetScale);
+  if (!S.cands) { S.cands = []; S.ref = null; R.days.filter(d => d.best >= 0).sort((a, b) => b.cells[b.best].ben - a.cells[a.best].ben).slice(0, 3).forEach(d => addCand(d)); sortCands(); }
+  const lab = S.pmode === 'dep' ? 'departure' : 'arrival', vbar = M.L / (M.vk.reduce((a, v) => a + 1 / v, 0) / M.n) / M.L;
+  $('ovTitle').textContent = 'Every day, every ' + lab + ' time';
+  $('ovSub').textContent = placeLabel(S.a, true) + ' → ' + placeLabel(S.b, true) + ' · ' + M.L.toFixed(1) + ' nm · ' + R.days[0].long + ' to ' + R.days[R.days.length - 1].long + ' · ' +
+    (S.rmode === 'qtd' || S.motor ? S.avg + ' kt' : 'about ' + vbar.toFixed(1) + ' kt made good through the water') + ' · coloured by ' + METRIC[S.metric][0];
+  $('metricNote').textContent = METRIC[S.metric][1];
+  renderCompare(opts.resetAxis); save();
+}
+const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
+$('dataNote').addEventListener('click', e => { if (!e.target.closest('[data-retry]')) return; NOAA.retry(); recompute({resetScale: true, resetAxis: true}); });
+$('dsrc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.data) return; S.data = b.dataset.v; syncUI(); recompute({resetScale: true}); });
+$('rmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.rmode) return; S.rmode = b.dataset.v; syncUI(); recompute({resetScale: true}); });
+// switching Departure <-> Arrival keeps each candidate as the same trip: its marker moves to that trip's arrival (or departure) time
+$('pmode').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.v === S.pmode) return;
+  const toArr = b.dataset.v === 'arr', days = daysList();
+  S.cands = S.cands && S.cands.map(c => {
+    const ev = evals[c.id]; if (!ev) return c;
+    const tu = ev.day.t0 + (toArr ? ev.c.arr : ev.c.dep), d = days.find(x => tu >= x.t0 && tu < x.t0 + 24) || ev.day;
+    return Object.assign({}, c, {k: d.key, t: Math.round((tu - d.t0) * 60) / 60});
+  });
+  S.pmode = b.dataset.v; syncUI(); recompute({resetScale: true, resetAxis: true});
+});
+$('routeBtn').addEventListener('click', routePopup);
+$('map').addEventListener('click', routePopup);
+$('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
+let daysT = 0;
+$('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; clearTimeout(daysT); daysT = setTimeout(() => recompute(), 150); });
+for (const [id, i] of [['hA', 0], ['hB', 1]]) $(id).addEventListener('change', e => {
+  const h = S.hours; h[i] = +e.target.value;
+  if (h[1] <= h[0]) { if (i === 0) h[1] = Math.min(24, h[0] + 3); else h[0] = Math.max(0, h[1] - 3); }
+  syncUI(); recompute({resetAxis: true});
+});
+$('motor').addEventListener('change', e => { S.motor = e.target.checked; syncUI(); recompute({resetScale: true}); });
+$('src').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; S.src = b.dataset.v; syncUI(); recompute({resetScale: true}); });
+$('boat').addEventListener('change', e => { S.boat = e.target.value; recompute(); });
+$('polarBtn').addEventListener('click', polarPopup);
+for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).addEventListener('change', e => { S[k] = num(e.target.value, S[k]); if (k === 'wdir') S[k] = ((S[k] % 360) + 360) % 360; syncUI(); recompute(); });
+$('segBtn').addEventListener('click', segPopup);
+$('metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metric = b.dataset.m; syncUI(); recompute({resetScale: true}); });
+$('refit').addEventListener('click', () => { updateScale(true); renderCompare(true); });
+
+window.__planner = {get R() { return R; }, get M() { return M; }, get geo() { return geo; }, get evals() { return evals; }, get NET() { return NET; }, get started() { return started; }, S, NOAA, recompute, routePts}; // test hook
+// start once the route network has loaded (or failed to, which falls back to the old chain)
+netReady.then(() => {
+  started = true; readColors(); syncUI(); recompute({resetScale: true, resetAxis: true});
+  let rz = 0; const ro = new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { drawHM(); if (!drag) renderTab(); }); }); ro.observe(cv);
+});
+const redraw = () => { readColors(); renderCompare(); };
+new MutationObserver(redraw).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+}
+</script>
+</body>
+</html>
