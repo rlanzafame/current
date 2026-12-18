@@ -1,2 +1,2 @@
 2026-12-17
-Decisions: round 6 lines fine for now, revisit later
+Landing page: round 6 is on the main site
