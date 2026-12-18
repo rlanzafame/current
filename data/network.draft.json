@@ -2239,6 +2239,13 @@
       ],
       "via_source": "routed",
       "via_note": "channel west of Chain Island (review 2026-12-17); centred in the water between the shores with scripts/center.mjs"
+    },
+    {
+      "from": "benicia_marina",
+      "to": "martinez",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "direct line across the strait between the two marinas (2026-12-17)"
     }
   ],
   "reaches": {

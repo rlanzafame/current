@@ -1,0 +1,48 @@
+// Charted depth at a point from NOAA ENC depth areas (fetched by scripts/fetch-enc.mjs: harbour/227,
+// approach/232, coverage_4). Each depth area gives a band, DRVAL1–DRVAL2 metres below chart datum (MLLW).
+// Harbour scale where a harbour chart covers the spot and has a depth area there, approach scale otherwise
+// (the cached harbour layer has gaps, e.g. the San Joaquin). Used by route-facts.mjs and depth-profiles.mjs.
+import {readFileSync, existsSync} from 'node:fs';
+import {haversineNm} from '../../src/network.js';
+
+const polys = g => !g ? [] : g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+const inRing = (p, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [x1, y1] = r[j], [x2, y2] = r[i]; if ((y1 > p[1]) !== (y2 > p[1]) && p[0] < x1 + (p[1] - y1) * (x2 - x1) / (y2 - y1)) c = !c; } return c; };
+const inPoly = (p, pg) => { let c = false; for (const r of pg) if (inRing(p, r)) c = !c; return c; };
+const bbox = pg => { const b = [1e9, 1e9, -1e9, -1e9]; for (const r of pg) for (const [x, y] of r) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } return b; };
+
+// spatial grid of polygons (0.02° cells) so a lookup tests only nearby areas
+function index(features) {
+  const cells = new Map(), K = 50;
+  for (const f of features) for (const pg of polys(f.geometry)) {
+    const a = {p: f.properties, pg, b: bbox(pg)};
+    for (let i = Math.floor(a.b[0] * K); i <= Math.floor(a.b[2] * K); i++) for (let j = Math.floor(a.b[1] * K); j <= Math.floor(a.b[3] * K); j++) {
+      const k = i + ',' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(a);
+    }
+  }
+  return q => (cells.get(Math.floor(q[0] * K) + ',' + Math.floor(q[1] * K)) || []).find(a => q[0] >= a.b[0] && q[0] <= a.b[2] && q[1] >= a.b[1] && q[1] <= a.b[3] && inPoly(q, a.pg));
+}
+
+export function depthSampler(dir) {
+  const load = n => { const f = `${dir}/${n}.geojson`; if (!existsSync(f)) throw new Error(`missing ${f}: run scripts/fetch-enc.mjs <cache> harbour/227 approach/232 first`); return JSON.parse(readFileSync(f, 'utf8')).features; };
+  const cover = index(load('coverage_4')), H = index(load('harbour_227')), A = index(load('approach_232'));
+  // q = [lon, lat]; returns {min, max} in metres (max may be null) or null where no depth area is charted
+  return q => { const a = cover(q) ? H(q) || A(q) : A(q) || H(q); return a ? {min: a.p.DRVAL1, max: a.p.DRVAL2 ?? null} : null; };
+}
+
+// Depth along a [lat, lon] line, sampled every stepM metres and merged into runs of the same band:
+// [[from_nm, to_nm, min_m, max_m], ...] (min/max null where nothing is charted).
+export function profile(sample, line, stepM = 50) {
+  const runs = []; let d = 0;
+  const push = (d0, d1, z) => { const r = runs.at(-1), mn = z ? z.min : null, mx = z ? z.max : null;
+    if (r && r[2] === mn && r[3] === mx) r[1] = d1; else runs.push([d0, d1, mn, mx]); };
+  for (let k = 1; k < line.length; k++) {
+    const a = line[k - 1], b = line[k], seg = haversineNm(a, b), n = Math.max(1, Math.ceil(seg * 1852 / stepM));
+    for (let s = 0; s < n; s++) {
+      const t = (s + 0.5) / n, q = [a[1] + (b[1] - a[1]) * t, a[0] + (b[0] - a[0]) * t];
+      push(d + seg * s / n, d + seg * (s + 1) / n, sample(q));
+    }
+    d += seg;
+  }
+  const r3 = x => Math.round(x * 1000) / 1000;
+  return runs.map(([a, b, mn, mx]) => [r3(a), r3(b), mn, mx]);
+}
