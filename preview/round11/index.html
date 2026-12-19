@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>current: Bay–Delta trip planner</title>
+<style>
+  :root { --ink: #1d2733; --mute: #5b6775; --line: #d6dbe1; --bg: #f6f7f9; --card: #fff; --accent: #1f4e99; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e6eaf2; --mute: #9aa4b6; --line: #2c3545; --bg: #10141b; --card: #181e28; --accent: #8db8f0; } }
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: var(--bg); color: var(--ink); }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { margin: 0 0 .2rem; font-size: 1.6rem; }
+  h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: .05em; color: var(--mute); margin: 2rem 0 .6rem; }
+  a { color: var(--accent); }
+  .lead { color: var(--mute); margin: 0 0 1rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: .8rem 1rem; margin: .6rem 0; }
+  .card h3 { margin: 0 0 .2rem; font-size: 1.05rem; }
+  .card p { margin: .2rem 0; }
+  .meta { font-size: .85rem; color: var(--mute); }
+  ul { padding-left: 1.2rem; margin: .4rem 0; }
+  li { margin: .2rem 0; }
+  .new { border-left: 4px solid var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>current</h1>
+  <p class="lead">A planner for sailing trips on San Francisco Bay and the Delta, built on NOAA tidal current predictions. It is still being designed: everything here is a mockup or a draft for discussion, and none of it is for navigation.</p>
+
+  <!-- Update this section on every build: what changed, for whom, and where to look. -->
+  <h2>Latest build</h2>
+  <div class="card new">
+    <p class="meta">19 December 2026 · round 11: Carquinez, Davis Point, Off Pittsburg (preview: <a href="https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html?a=berkeley&amp;b=benicia&amp;zoom=carquinez">round11</a>, not yet on the main site)</p>
+    <ul>
+      <li><b>Carquinez:</b> Benicia and Martinez now join the strait route at their own waypoints, <i>Off Benicia</i> and <i>Off Martinez</i>, instead of at the two bridges, so a trip from the west to either marina sails the strait (and its alternatives). The route access area is called "Carquinez".</li>
+      <li><b>Carquinez Bridge:</b> the line from Davis Point runs straight under the south span, south of the main pier, and the strait's three alternatives split after the bridge.</li>
+      <li><b>Davis Point</b> is on a straight line now, and <b>Pittsburg</b> sits in the West Basin entrance, so the route turns smoothly into the marina instead of doubling back.</li>
+      <li>See it on the <a href="mockups/reach-ends.html?a=berkeley&amp;b=martinez">reach ends page</a>: pick Benicia or Martinez, or tap a join to zoom.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="meta">18 December 2026 · draft: reach ends and joins (on the main site; still a draft for discussion, the planner uses it only with <code>?joins=1</code>)</p>
+    <ul>
+      <li><b><a href="mockups/reach-ends.html">Reach ends and joins</a>:</b> each end of a reach becomes a set of waypoints, one per alternative, and a route joins one reach to the next (or a route access segment to the route) with a curve, so the alternatives no longer bunch into one point. Pick a route and its alternatives; today's line is drawn underneath. The planner is unchanged.</li>
+      <li><b>First route access area:</b> "Carquinez bridges", with Benicia Marina and Martinez sharing both bridge waypoints as route ends.</li>
+      <li><b>Try it in the planner:</b> <a href="mockups/planner-v2.html?joins=1">planner with ?joins=1</a> routes, times and depth along the joined lines (a purple bar says so). Each access segment includes its join curve.</li>
+      <li><b>Route explorer sorting</b> (planner, any URL): sort by distance, still water or with current; ◀ ▶ step in that order. "Fastest with current" is a tag and an explore button once there is a candidate departure.</li>
+      <li><b>Publishing:</b> every site update now also refreshes the main site from main, so deleting branches right after a merge can no longer leave the main site on an old build.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="meta">18 December 2026 · round 10, on top of round 9 (on the main site)</p>
+    <ul>
+      <li><b>Time with current</b> in the route explorer and Compare alternatives: each route is sailed with the NOAA predictions from your reference departure, next to the still-water time (≈ marks interpolated stations).</li>
+      <li><b>Draft check with the predicted tide:</b> with a boat draft set, stretches charted shallower than the draft are checked against NOAA high/low tide predictions (San Francisco, Alameda, Martinez) at the time you pass.</li>
+      <li><b>Reach strip</b> in the route explorer: the route split into its reaches, grey where every option shares it, coloured by the alternative chosen.</li>
+      <li><b>Polish:</b> the depth chart in dark mode; Depth information fits a phone (the band notes move under the band name).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="meta">18 December 2026 · round 9: choosing a route, depth, route access (on the main site)</p>
+    <ul>
+      <li><b>Choose a route</b> (<a href="mockups/planner-v2.html">planner</a>, route button): each reach on the route has a dropdown of its alternatives and a <b>Compare alternatives</b> button. The route's depth summary shows the share of distance in each chart depth band (dries, 0–6, 6–12, 12–18, 18–30, 30+ ft), the share in dredged ship channel, the least depth and the depth chart. The access segments into the stops are listed apart and drawn dotted.</li>
+      <li><b>Route explorer:</b> buttons under the route button (Shallowest, Deepest, Shortest, Longest) open every combination of alternatives between the same ends, with the current one highlighted. A fixed box with ◀ ▶ steps through them, the map shows them all, and a table gives distance, time in still water, depth and the differences. Phones switch between table and map. "Compare alternatives" is the same view for one reach. "New alternative…" is a mock-up only.</li>
+      <li><b>Depth information</b> (Vessel box): what the depth bands mean, boat draft (ft and in, or m), planning depth, and avoid / prefer per band. Routes that conflict are flagged, and the explorer marks the best match.</li>
+      <li><b>Route access</b> (Route box): for the start and the finish, the access segment is motored at an access speed you set, with "Current", "User-defined" extra minutes and "Ignore the default" for each.</li>
+      <li><b>Wind table:</b> an "All columns" switch adds distance, extra distance from tacking, boat speed, speed along the course and time per segment.</li>
+      <li><b>Removed:</b> synthetic currents (if NOAA can't be reached, the planner says so and shows times in still water) and the old hand-drawn map.</li>
+      <li><b>Terms:</b> <a href="https://github.com/rlanzafame/current/blob/main/research/TERMS.md">points, lines and routes</a>, with proposed area names for the route ends.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="meta">18 December 2026 · rounds 7 and 8 (on the main site)</p>
+    <ul>
+      <li><b>Planner routes come from the route network</b>, with the NOAA shoreline as its map and the wind-by-segment page as the "Detailed wind" tab.</li>
+      <li><b><a href="mockups/wind-segments.html">Wind by segment</a>:</b> boxes fold, the map insets into the side panel, zoom to a segment with ◀ ▶, a phone layout and a small red Unsaved tag.</li>
+      <li><b><a href="mockups/map.html">Route map</a>:</b> the OpenSeaMap base map is gone (use Streets with the Sea marks layer).</li>
+    </ul>
+  </div>
+
+  <h2>Pages</h2>
+  <div class="card">
+    <h3><a href="mockups/planner-v2.html">Planner mockup</a></h3>
+    <p>The planner itself: quick and detailed modes, boat polars, wind by segment, comparing departure times. Routes follow the route network with your line choices; currents are real NOAA predictions where available.</p>
+  </div>
+  <div class="card">
+    <h3><a href="mockups/map.html">Route map</a></h3>
+    <p>Routes, places and line choices on real charts. Save and open route files. Developers can drag waypoints, draw lines and add places, then download the data files.</p>
+  </div>
+  <div class="card">
+    <h3><a href="mockups/wind-segments.html">Wind by segment</a></h3>
+    <p>Set a different wind for each part of a route, with wind files to save and share. In the planner it is the "Detailed wind" tab.</p>
+  </div>
+  <div class="card">
+    <h3><a href="mockups/review-lines.html">Review route lines</a></h3>
+    <p>For checking the route network: every line on the chart, one at a time, with its closest approach to shore. Mark each OK or needs work and download the review.</p>
+  </div>
+
+  <h2>Design notes</h2>
+  <div class="card">
+    <ul>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/DECISIONS.md">Decisions so far</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/TERMS.md">Terms: points, lines and routes</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/PLACES.md">Adding places and routes</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/ROUTE_FILES.md">Route network and route files</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/STAGE2_MONTE_CARLO.md">Stage 2: uncertainty (Monte Carlo)</a></li>
+      <li><a href="https://github.com/rlanzafame/current/blob/main/research/FUTURE_IDEAS.md">Future ideas</a></li>
+    </ul>
+  </div>
+
+  <h2>Work in progress</h2>
+  <p>Each branch on GitHub gets its own preview of these pages: <a href="https://rlanzafame.github.io/current/preview/">list of previews</a>. The list shows each branch's last change and when it was built.</p>
+</main>
+</body>
+</html>
