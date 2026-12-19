@@ -22,6 +22,8 @@ Browser JS (no framework, no build step beyond inlining) for planning sailboat t
 - Commit or push only when the user asks or the round's plan says so; run all three checks first.
 
 ## Working with the user
+- The user starts sessions with `/go <time> [review|noreview] [tag]` (global skill `go`). Every point they make goes into `research/INBOX.md` as a numbered item (F feedback, I idea, T task, Q question) before work starts; that file is the one list of open points. Tags: screens, network, data, review, workflow.
+- `research/INBOX.md` is committed with the round's other changes.
 - Answers are often dictated: interpret homophones (base map, conda, probabilistic).
 - Plain, short UI text; explain depth and current terms the first time they appear. Not for navigation.
 - Personal trip files never go in the repo.
