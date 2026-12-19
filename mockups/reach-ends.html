@@ -78,7 +78,9 @@ const g = L.layerGroup().addTo(map);
 
 // ---------- controls ----------
 const places = Object.entries(net.places);
-for (const [k, s] of [['a', 'alameda'], ['b', 'pittsburg']]) { $(k).innerHTML = places.map(([id, p]) => `<option value="${id}"${id === s ? ' selected' : ''}>${esc(p.name || nodeName(p.node))}</option>`).join(''); $(k).onchange = draw; }
+// ?a=<place>&b=<place>&zoom=<node id>: open on a route and zoom to one join (links for review)
+const qs = new URLSearchParams(location.search), pick = (k, d) => net.places[qs.get(k)] ? qs.get(k) : d;
+for (const [k, s] of [['a', pick('a', 'alameda')], ['b', pick('b', 'pittsburg')]]) { $(k).innerHTML = places.map(([id, p]) => `<option value="${id}"${id === s ? ' selected' : ''}>${esc(p.name || nodeName(p.node))}</option>`).join(''); $(k).onchange = draw; }
 $('old').onchange = draw;
 const prefs = {};
 
@@ -111,10 +113,11 @@ function draw() {
     const x = j.joins[+li.dataset.k]; map.fitBounds(L.latLngBounds([...x.at, [net.nodes[x.node].lat, net.nodes[x.node].lon]]).pad(1.5), {maxZoom: 15});
   });
   const ar = [$('a').value, $('b').value].map(p => areaOf(net, net.places[p].node)).find(Boolean) || Object.entries(net.areas || {}).map(([id, a]) => ({id, ...a}))[0];
-  $('area').innerHTML = ar ? `<b>${esc(ar.name)}</b>: stops ${ar.stops.map(s => esc(nodeName(s))).join(' and ')}; route ends ${ar.ends.map(s => esc(nodeName(s))).join(' and ')}. ${esc(ar.note || '')} Choose Benicia or Martinez as start or finish to see the access join. Route ends shared by an area name the route, so the marina can change without changing the route.` : '';
+  $('area').innerHTML = ar ? `<b>${esc(ar.name)}</b>: ${ar.stops.map(s => `${esc(nodeName(s))} joins at ${ar.ends.filter(r => net.edges.some(e => (e.from === s && e.to === r) || (e.from === r && e.to === s))).map(r => esc(nodeName(r))).join(' and ')}`).join('; ')}. ${esc(ar.note || '')} Choose Benicia or Martinez as start or finish to see the access join.` : '';
   window.__reachEnds = {r, j};
 }
 draw();
+if (qs.get('zoom')) { const k = window.__reachEnds?.j.joins.findIndex(x => x.node === qs.get('zoom')); if (k >= 0) $('joins').querySelector(`li[data-k="${k}"]`).click(); }
 </script>
 </body>
 </html>

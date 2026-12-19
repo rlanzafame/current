@@ -85,7 +85,10 @@ export function validate(net, stationIds) {
   for (const [id, a] of Object.entries(net.areas || {})) {
     for (const s of a.stops || []) if (!isStop(net.nodes[s])) out.push(`area ${id}: ${s} is not a stop`);
     for (const r of a.ends || []) if (!ids.has(r) || isStop(net.nodes[r])) out.push(`area ${id}: ${r} is not a route waypoint`);
-    for (const s of a.stops || []) for (const r of a.ends || []) if (!net.edges.some(e => (e.from === s && e.to === r) || (e.from === r && e.to === s))) out.push(`area ${id}: no access line from ${s} to ${r}`);
+    // each stop joins the route at one or more of the area's route ends (not necessarily all of them)
+    const joins = (s, r) => net.edges.some(e => (e.from === s && e.to === r) || (e.from === r && e.to === s));
+    for (const s of a.stops || []) if (!(a.ends || []).some(r => joins(s, r))) out.push(`area ${id}: no access line from ${s} to any of its route ends`);
+    for (const r of a.ends || []) if (!(a.stops || []).some(s => joins(s, r))) out.push(`area ${id}: no stop joins at ${r}`);
   }
   for (const [id, r] of Object.entries(net.reaches || {})) for (const end of Object.keys(r.ends || {})) {
     if (!['from', 'to'].includes(end)) out.push(`reach ${id}: ends.${end} must be from or to`);
@@ -265,8 +268,9 @@ export function joinedLine(net, parts, {joinNm = JOIN_NM, ends = reachEnds(net, 
   return {line, length: lineLength(line), joins, parts: per};
 }
 
-// Route access areas (draft): a group of stops that share route ends, e.g. Benicia and Martinez at the Carquinez
-// bridges. net.areas = {id: {name, stops: [node ids], ends: [route end node ids]}}. Returns the area of a stop or null.
+// Route access areas (draft): a planning area with its stops and the route ends where they join the route, e.g.
+// "Carquinez": Benicia Marina joins at Off Benicia and Martinez Marina at Off Martinez, both on the strait route.
+// net.areas = {id: {name, stops: [node ids], ends: [route end node ids]}}. Returns the area of a stop or null.
 export const areaOf = (net, stop) => { const hit = Object.entries(net.areas || {}).find(([, a]) => a.stops.includes(stop)); return hit ? {id: hit[0], ...hit[1]} : null; };
 
 // Sideways offset of a polyline by nm to the left or right of its direction (local flat projection,

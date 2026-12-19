@@ -17,9 +17,10 @@ Browser JS (no framework, no build step beyond inlining) for planning sailboat t
 - Phone screenshots need DevTools device metrics, not `--window-size` (see the `map-dashboard-ui` skill, `scripts/shot.mjs`). NOAA/ENC questions: the `marine-data-probe` skill.
 
 ## Branches and publishing
-- One branch per round, stacked: `round9` → `round10` → `round10-reach-ends` (top). GitHub Pages publishes `main` at the root and each branch at `/preview/<branch>/`.
-- Merge to main (fast-forward) only when the user asks; after main's Publish run succeeds, delete merged branches. Never force-push, `reset --hard` or `branch -D`.
-- Commit or push only when the user asks or the round's plan says so; run all three checks first.
+- One branch per round, from the top branch: rounds 9, 10 and the reach-ends draft are on `main` (merged 2026-12-19); `round11` is the current round. Stack a round on the previous one if that one isn't merged yet. GitHub Pages publishes `main` at the root and each branch at `/preview/<branch>/`.
+- Merging to main is the user's: Claude's settings refuse pushes to main and `git merge`. When a round is ready, give the user the preview links and say it can be merged (fast-forward, e.g. a pull request on GitHub). After main's Publish run succeeds, merged branches can be deleted. Never force-push, `reset --hard` or `branch -D`.
+- Commit and push the round branch when the user asks or the round's plan says so; run all three checks first. Every push updates the "Latest build" card in `index.html`.
+- Feedback requests come with one-click links: the live page (preview or main, deep-linked) and the file path, plus what to look at.
 
 ## Working with the user
 - The user starts sessions with `/go <time> [review|noreview] [tag]` (global skill `go`). Every point they make goes into `research/INBOX.md` as a numbered item (F feedback, I idea, T task, Q question) before work starts; that file is the one list of open points. Tags: screens, network, data, review, workflow.

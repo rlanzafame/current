@@ -215,13 +215,68 @@ test('joined line: joins at reach ends and access junctions, starts and ends at 
   assert.ok(!j.joins.some(x => x.node === 'pinole') && j.line.some(p => p[0] === net.nodes.pinole.lat));
 });
 
-test('route access area: the Carquinez bridges area is valid and found from either stop', () => {
-  assert.equal(n.areaOf(net, 'martinez').id, 'carquinez_bridges');
-  assert.equal(n.areaOf(net, 'benicia_marina').id, 'carquinez_bridges');
+test('route access area: the Carquinez area is valid and found from either stop', () => {
+  assert.equal(n.areaOf(net, 'martinez').id, 'carquinez');
+  assert.equal(n.areaOf(net, 'benicia_marina').id, 'carquinez');
   assert.equal(n.areaOf(net, 'fortman'), null);
+  assert.deepEqual(n.validate(net), []);
   const bad = {...net, areas: {x: {stops: ['carquinez'], ends: ['fortman']}}};
   const errs = n.validate(bad).join('\n');
   assert.match(errs, /carquinez is not a stop/); assert.match(errs, /fortman is not a route waypoint/);
+  const noJoin = {...net, areas: {x: {stops: ['benicia_marina'], ends: ['benicia_j', 'pittsburg_j']}}};
+  assert.match(n.validate(noJoin).join('\n'), /no stop joins at pittsburg_j/);
+});
+
+test('Carquinez: Benicia and Martinez join the strait route at their own waypoints, so trips from the west sail the strait', () => {
+  const {endOf, role} = n.classify(net);
+  assert.deepEqual(endOf.benicia_marina, ['benicia_j']); assert.deepEqual(endOf.martinez, ['martinez_j']);
+  assert.equal(role.carquinez, 'route waypoint'); assert.equal(role.benicia_bridge, 'route waypoint');
+  for (const stop of ['benicia', 'martinez']) for (const prefs of [{}, {carquinez: 'smallboat'}, {carquinez: 'shore'}]) {
+    const r = n.routeLine(net, 'berkeley', stop, prefs);
+    assert.ok(r.reaches.includes('carquinez'), `${stop} ${JSON.stringify(prefs)}`);
+    assert.equal(r.parts.find(p => p.e.reach === 'carquinez').e.line, prefs.carquinez || 'channel');
+  }
+  // from the east, Martinez is reached without the strait; Benicia to Martinez stays inside the area
+  assert.ok(!n.routeLine(net, 'pittsburg', 'martinez').reaches.includes('carquinez'));
+  assert.deepEqual(n.routeFromNetwork(net, 'benicia', 'martinez').map(p => p.id), ['benicia_marina', 'benicia_j', 'martinez_j', 'martinez']);
+});
+
+test('Carquinez Bridge: every alternative passes under the south span, south of the main pier', () => {
+  // main pier of the bridge (NOAA ENC, shoreline structure): 38.06061-38.06125 N, 122.22644-122.22456 W
+  for (const prefs of [{}, {carquinez: 'smallboat'}, {carquinez: 'shore'}]) {
+    const r = n.routeLine(net, 'berkeley', 'benicia', prefs), j = n.joinedLine(net, r.parts);
+    for (const line of [r.line, j.line]) {
+      const near = line.filter(p => p[1] > -122.2275 && p[1] < -122.2235);
+      assert.ok(near.length === 0 || near.every(p => p[0] < 38.0603), JSON.stringify(prefs));
+      // where the line crosses the bridge, it is south of the pier
+      for (let i = 1; i < line.length; i++) {
+        const [a, b] = [line[i - 1], line[i]]; if ((a[1] + 122.2256) * (b[1] + 122.2256) > 0) continue;
+        const t = (-122.2256 - a[1]) / (b[1] - a[1]); assert.ok(a[0] + t * (b[0] - a[0]) < 38.0603, `crosses at ${a[0] + t * (b[0] - a[0])}`);
+      }
+    }
+  }
+});
+
+test('access join curves stay short: they are timed as motoring (decided 2026-12-19), so tell the user if one gets long', () => {
+  // the curve replaces up to JOIN_NM of the access segment and JOIN_NM of the route, so about 0.6 nm at most
+  const ids = Object.keys(net.places).filter(p => net.places[p].default !== false), long = [];
+  for (const a of ids) for (const b of ids) {
+    if (a === b) continue;
+    const r = n.routeLine(net, a, b, {}); if (!r) continue;
+    const j = n.joinedLine(net, r.parts);
+    for (const [p, c] of [[a, j.parts[0].curveAfter || 0], [b, j.parts.at(-1).curve || 0]]) if (c > 0.65) long.push(`${p} (${a}>${b}): ${c.toFixed(2)} nm`);
+  }
+  assert.deepEqual([...new Set(long)], []);
+});
+
+test('Off Pittsburg: the route turns into the marina without doubling back', () => {
+  const r = n.routeLine(net, 'alameda', 'pittsburg', {}), j = n.joinedLine(net, r.parts);
+  // heading change between consecutive steps of the joined line in the last 0.6 nm never exceeds 60 degrees
+  const tail = j.line.slice(-40), brg = (a, b) => Math.atan2((b[1] - a[1]) * Math.cos(a[0] * Math.PI / 180), b[0] - a[0]) * 180 / Math.PI;
+  for (let i = 2; i < tail.length; i++) {
+    let d = Math.abs(brg(tail[i - 1], tail[i]) - brg(tail[i - 2], tail[i - 1])); if (d > 180) d = 360 - d;
+    if (n.haversineNm(tail[i - 1], tail[i]) > 0.005) assert.ok(d < 60, `turn of ${d.toFixed(0)} degrees at ${tail[i - 1]}`);
+  }
 });
 
 test('joined line per part: the parts meet end to end, add up to the joined line, and their depth runs cover them', async () => {
