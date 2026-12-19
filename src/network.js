@@ -26,6 +26,22 @@ export const isStop = n => !!n && STOP_KINDS.includes(n.kind);
 // the shared lines on the maps.
 export const isAccess = (net, e) => isStop(net.nodes[e.from]) || isStop(net.nodes[e.to]);
 
+// Point types (research/TERMS.md). A stop is a marina, club, anchorage, town or place; a route end is a route
+// waypoint where a stop's route access segment joins the route (routes are named by their route ends); every
+// other node is a route waypoint. Derived from the lines, so it stays right as they change.
+// Returns {role: {id: 'stop' | 'route end' | 'route waypoint'}, endOf: {stopId: [route end ids]}}.
+export function classify(net) {
+  const role = {}, endOf = {};
+  for (const [id, n] of Object.entries(net.nodes)) role[id] = isStop(n) ? 'stop' : 'route waypoint';
+  for (const e of net.edges) {
+    if (!isAccess(net, e)) continue;
+    const [s, r] = isStop(net.nodes[e.from]) ? [e.from, e.to] : [e.to, e.from];
+    if (isStop(net.nodes[r])) continue;
+    role[r] = 'route end'; (endOf[s] = endOf[s] || []).includes(r) || endOf[s].push(r);
+  }
+  return {role, endOf};
+}
+
 // Copy the place library into the network (net.places = {id: {...place, node}}). Places without a node of their
 // own are skipped with a warning in the returned list.
 export function attachPlaces(net, lib) {
@@ -66,6 +82,15 @@ export function validate(net, stationIds) {
     if (!net.edges.some(e => e.reach === id && e.line === 'channel')) out.push(`reach ${id}: needs a channel line`);
   }
   for (const [id, p] of Object.entries(net.places || {})) if (!ids.has(p.node)) out.push(`place ${id}: unknown node ${p.node}`);
+  for (const [id, a] of Object.entries(net.areas || {})) {
+    for (const s of a.stops || []) if (!isStop(net.nodes[s])) out.push(`area ${id}: ${s} is not a stop`);
+    for (const r of a.ends || []) if (!ids.has(r) || isStop(net.nodes[r])) out.push(`area ${id}: ${r} is not a route waypoint`);
+    for (const s of a.stops || []) for (const r of a.ends || []) if (!net.edges.some(e => (e.from === s && e.to === r) || (e.from === r && e.to === s))) out.push(`area ${id}: no access line from ${s} to ${r}`);
+  }
+  for (const [id, r] of Object.entries(net.reaches || {})) for (const end of Object.keys(r.ends || {})) {
+    if (!['from', 'to'].includes(end)) out.push(`reach ${id}: ends.${end} must be from or to`);
+    for (const [line, p] of Object.entries(r.ends[end] || {})) if (!Array.isArray(p) || p.length !== 2) out.push(`reach ${id}: ends.${end}.${line} must be [lat, lon]`);
+  }
   // every place reachable from every other, with every reach option
   const places = Object.values(net.places || {});
   if (places.length && !out.length) {
@@ -128,6 +153,121 @@ export function routeLine(net, placeA, placeB, prefs, via) {
   parts.forEach(({e, reversed}, i) => { let seg = edgeLine(net, e); if (reversed) seg = seg.slice().reverse(); line = line.concat(i ? seg.slice(1) : seg); });
   return {line, length: sp.length, parts, reaches: [...new Set(sp.edges.filter(e => e.reach).map(e => e.reach))]};
 }
+
+// ---------- Reach ends and joins (draft, branch round10-reach-ends; research/DECISIONS.md, research/TERMS.md) ----------
+// A reach end is a set of waypoints, one per alternative, instead of one node every alternative runs into. A route
+// leaves a reach on its alternative and enters the next on its own, joined by a curve. The same join is used where
+// a route access segment meets the route. A waypoint comes from reaches[id].ends[from|to][line] ([lat, lon], put
+// onto the line) when the data gives one, else it is the point JOIN_NM along that alternative's line from the node.
+// The lines themselves are not changed: a join cuts them back from the node and bridges the gap.
+export const JOIN_NM = 0.3;
+const r5 = x => Math.round(x * 1e5) / 1e5;
+const flatOf = lat0 => { const kx = Math.cos(lat0 * RAD) * 60; return {f: p => [p[1] * kx, p[0] * 60], b: q => [r5(q[1] / 60), r5(q[0] / kx)]}; };
+const flatLen = pts => { const {f} = flatOf(pts[0][0]), P = pts.map(f); return P.reduce((s, p, i) => i ? s + Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0, 0); };
+
+// distance (nm) along a polyline to the point on it closest to q
+export function projectOnLine(pts, q) {
+  const {f} = flatOf(pts[0][0]), P = pts.map(f), Q = f(q);
+  let best = {d2: Infinity, s: 0}, s = 0;
+  for (let i = 1; i < P.length; i++) {
+    const A = P[i - 1], dx = P[i][0] - A[0], dy = P[i][1] - A[1], L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+    const t = L2 ? Math.max(0, Math.min(1, ((Q[0] - A[0]) * dx + (Q[1] - A[1]) * dy) / L2)) : 0;
+    const d2 = (A[0] + t * dx - Q[0]) ** 2 + (A[1] + t * dy - Q[1]) ** 2;
+    if (d2 < best.d2) best = {d2, s: s + t * L};
+    s += L;
+  }
+  return best.s;
+}
+// the part of a polyline between s0 and s1 nm along it
+export function cutLine(pts, s0, s1) {
+  const {f, b} = flatOf(pts[0][0]), P = pts.map(f), out = [];
+  const at = (i, t) => b([P[i - 1][0] + t * (P[i][0] - P[i - 1][0]), P[i - 1][1] + t * (P[i][1] - P[i - 1][1])]);
+  let s = 0;
+  for (let i = 1; i < P.length; i++) {
+    const L = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (!L) continue;
+    if (s + L >= s0 && s <= s1) {
+      if (!out.length) out.push(s0 <= s ? pts[i - 1] : at(i, (s0 - s) / L));
+      if (s1 >= s + L) out.push(pts[i]); else { out.push(at(i, (s1 - s) / L)); break; }
+    }
+    s += L;
+  }
+  return out.length ? out : [pts[0]];
+}
+
+// {reachId: {from: {node, pts: {line: {at: [lat, lon], nm, given}}}, to: {…}}}: nm is how far along the
+// alternative's line (from the node) its reach end waypoint lies.
+export function reachEnds(net, joinNm = JOIN_NM) {
+  const out = {};
+  for (const [id, r] of Object.entries(net.reaches || {})) {
+    out[id] = {};
+    for (const end of ['from', 'to']) {
+      const node = r[end], pts = {};
+      for (const e of net.edges.filter(x => x.reach === id && (x.from === node || x.to === node))) {
+        const l = e.from === node ? edgeLine(net, e) : edgeLine(net, e).slice().reverse();
+        const given = r.ends && r.ends[end] && r.ends[end][e.line];
+        const nm = given ? projectOnLine(l, given) : Math.min(joinNm, 0.4 * flatLen(l));
+        pts[e.line] = {at: cutLine(l, nm, nm)[0], nm, given: !!given};
+      }
+      out[id][end] = {node, pts};
+    }
+  }
+  return out;
+}
+
+// The route polyline with joins: at each reach end, and where an access segment meets the route, the two lines are
+// cut back to their waypoints and joined by a curve that leaves along the first line and arrives along the second.
+// parts: as routeLine() returns them. Returns {line, length, joins: [{i, node, kind: 'reach end' | 'access',
+// cut: [nm cut from the line before, nm cut from the line after], at: [[lat, lon], [lat, lon]]}]}.
+export function joinedLine(net, parts, {joinNm = JOIN_NM, ends = reachEnds(net, joinNm), steps = 10} = {}) {
+  const segs = parts.map(({e, reversed}) => reversed ? edgeLine(net, e).slice().reverse() : edgeLine(net, e));
+  const L = segs.map(flatLen), head = parts.map(() => 0), tail = parts.map(() => 0), joins = [];
+  const endsOf = e => e.reach ? [net.reaches[e.reach].from, net.reaches[e.reach].to] : [];
+  const cutAt = (i, node) => {
+    const {e} = parts[i], R = e.reach && net.reaches[e.reach];
+    const end = R ? (R.from === node ? 'from' : R.to === node ? 'to' : null) : null;
+    const w = end && ends[e.reach] && ends[e.reach][end].pts[e.line];
+    return w ? w.nm : Math.min(joinNm, 0.4 * L[i]);
+  };
+  for (let i = 1; i < parts.length; i++) {
+    const a = parts[i - 1].e, b = parts[i].e, node = parts[i].reversed ? b.to : b.from;
+    const sameReach = a.reach && a.reach === b.reach;
+    const kind = isAccess(net, a) || isAccess(net, b) ? 'access' : !sameReach && (endsOf(a).includes(node) || endsOf(b).includes(node)) ? 'reach end' : null;
+    if (!kind) continue;
+    tail[i - 1] = cutAt(i - 1, node); head[i] = cutAt(i, node);
+    joins.push({i, node, kind});
+  }
+  // a line never loses more than 80% of its length to its two joins
+  parts.forEach((_, i) => { const k = head[i] + tail[i] > 0.8 * L[i] ? 0.8 * L[i] / (head[i] + tail[i]) : 1; head[i] *= k; tail[i] *= k; });
+  const pieces = segs.map((s, i) => head[i] || tail[i] ? cutLine(s, head[i], L[i] - tail[i]) : s);
+  let line = pieces[0].slice();
+  // per part: its own line, starting with the curve that leads into it, and how much was cut from each end
+  const per = [{line: pieces[0].slice(), head: head[0], tail: tail[0], curve: 0}];
+  for (let i = 1; i < pieces.length; i++) {
+    const j = joins.find(x => x.i === i), nxt = pieces[i], n0 = line.length;
+    per.push({line: null, head: head[i], tail: tail[i], curve: 0});
+    if (!j) { line = line.concat(nxt.slice(1)); per[i].line = line.slice(n0 - 1); continue; }
+    j.cut = [tail[i - 1], head[i]]; j.at = [line.at(-1), nxt[0]];
+    const {f, b} = flatOf(line.at(-1)[0]), P0 = f(line.at(-1)), Pm = f(line.at(-2) || line.at(-1)), P3 = f(nxt[0]), Pn = f(nxt[1] || nxt[0]);
+    const unit = (p, q) => { const dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1; return [dx / n, dy / n]; };
+    const d0 = unit(Pm, P0), d3 = unit(P3, Pn), k = 0.45 * Math.hypot(P3[0] - P0[0], P3[1] - P0[1]);
+    const C1 = [P0[0] + d0[0] * k, P0[1] + d0[1] * k], C2 = [P3[0] - d3[0] * k, P3[1] - d3[1] * k];
+    for (let s = 1; s < steps; s++) {
+      const t = s / steps, u = 1 - t, w = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+      line.push(b([0, 1].map(c => w[0] * P0[c] + w[1] * C1[c] + w[2] * C2[c] + w[3] * P3[c])));
+    }
+    const curve = line.slice(n0 - 1).concat([nxt[0]]), cl = lineLength(curve);
+    line = line.concat(nxt);
+    // the curve belongs to the line after it, except that a curve out of a start access segment stays with it
+    // (an access segment always includes its join to the route, at either end of the trip)
+    if (j.kind === 'access' && isAccess(net, parts[i - 1].e)) { per[i - 1].line = per[i - 1].line.concat(curve.slice(1)); per[i - 1].curveAfter = cl; per[i].line = nxt.slice(); }
+    else { per[i].curve = cl; per[i].line = line.slice(n0 - 1); }
+  }
+  return {line, length: lineLength(line), joins, parts: per};
+}
+
+// Route access areas (draft): a group of stops that share route ends, e.g. Benicia and Martinez at the Carquinez
+// bridges. net.areas = {id: {name, stops: [node ids], ends: [route end node ids]}}. Returns the area of a stop or null.
+export const areaOf = (net, stop) => { const hit = Object.entries(net.areas || {}).find(([, a]) => a.stops.includes(stop)); return hit ? {id: hit[0], ...hit[1]} : null; };
 
 // Sideways offset of a polyline by nm to the left or right of its direction (local flat projection,
 // mitred joins limited to twice the offset). Used to draft small-boat and near-shore lines from a channel line.

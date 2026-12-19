@@ -248,6 +248,18 @@ export function buildModel(cfg) {
     M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
   }
   if (cfg.noaa) attachNoaa(M, cfg.noaa);
+  // Route access (round 9): the segments from the start stop to the route and from the route to the finish stop
+  // (points marked access) are motored at access.spd, with or without current, or skipped ("ignore the default");
+  // user-defined minutes are added at the start and the end. access: {spd, start: {cur, user, extra, ignore}, finish}
+  var A = cfg.access;
+  M.accA = A || null; M.a0 = 0; M.a1 = 0; M.dw0 = 0; M.dw1 = 0;
+  if (A) {
+    if (pts.length > 2 && pts[0].access) M.a0 = pts[1].d;
+    if (pts.length > 2 && pts[pts.length - 2].access) M.a1 = L - pts[pts.length - 2].d;
+    var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
+    M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
+  }
+  M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
   return M;
 }
 
@@ -311,6 +323,7 @@ export function tideF(tu) {
   var f = x - i; return TT.tab[i] + f * (TT.tab[i + 1] - TT.tab[i]);
 }
 export function uAt(M, k, tu, shift) {
+  if (M.still) return 0;
   if (!M.noaa) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
   var t = tu - shift, f = M.f[k], L = M.lg[k];
   return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
@@ -322,9 +335,13 @@ export function uAt(M, k, tu, shift) {
 export function transit(M, tu0, vm, shift, rec) {
   var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
   shift = shift || 0; vm = vm || 1;
+  t += M.dw0 || 0;   // user-defined minutes before reaching the start of the route access
   while (true) {
     var k = Math.min(M.n - 1, Math.round(s / M.ds));
-    var u = uAt(M, k, t, shift), sog = M.vk[k] * vm + u;
+    var acc = !M.accA ? null : s < M.a0 ? M.accA.start : M.a1 && s > M.L - M.a1 ? M.accA.finish : null;
+    if (acc && acc.ignore) { if (s < M.a0) { s = M.a0; continue; } break; }   // no time for this access segment
+    var u = uAt(M, k, t, shift); if (acc && !acc.cur) u = 0;
+    var sog = (acc ? M.accA.spd || 5 : M.vk[k] * vm) + u;
     if (sog < 0.2) { sog = 0.2; stall += h; }
     if (rec) tr.push([t - tu0, s, u]);
     var step = sog * h;
@@ -334,6 +351,7 @@ export function transit(M, tu0, vm, shift, rec) {
     s += step; t += h; sumU += u * h;
     if (t - tu0 > 48) break;
   }
+  t += M.dw1 || 0;   // user-defined minutes after the finish access
   var T = t - tu0;
   if (rec) tr.push([T, M.L, tr.length ? tr[tr.length - 1][2] : 0]);
   return {T: T, ben: sumU / T, minU: minU, maxU: maxU, minS: minS, minT: minT, maxS: maxS, maxT: maxT, stall: stall, tr: tr};
@@ -417,14 +435,3 @@ export function lightAt(day, h) {
   return x < day.rise || x > day.set ? 'night' : '';
 }
 
-// ---- Rough shoreline sketch [lon, lat] (placeholder until ENC data) ----
-export var SHORE = [
-  [[-122.48,37.81],[-122.45,37.806],[-122.42,37.808],[-122.40,37.806],[-122.388,37.79],[-122.385,37.77],[-122.383,37.75],[-122.37,37.73],[-122.36,37.715],[-122.38,37.70]],
-  [[-122.48,37.83],[-122.475,37.855],[-122.48,37.87],[-122.455,37.875],[-122.45,37.89],[-122.47,37.905],[-122.49,37.935],[-122.48,37.96],[-122.47,37.99],[-122.455,38.01],[-122.49,38.04],[-122.50,38.08],[-122.48,38.11],[-122.43,38.13],[-122.36,38.14],[-122.30,38.12],[-122.27,38.09],[-122.255,38.072],[-122.23,38.068],[-122.20,38.062],[-122.16,38.05],[-122.12,38.05],[-122.08,38.065],[-122.05,38.09],[-122.00,38.11],[-121.95,38.12],[-121.90,38.10],[-121.86,38.075],[-121.80,38.068],[-121.76,38.072],[-121.72,38.07],[-121.70,38.10],[-121.69,38.155]],
-  [[-122.445,37.865],[-122.43,37.875],[-122.415,37.865],[-122.425,37.85],[-122.44,37.852],[-122.445,37.865]],
-  [[-122.375,37.832],[-122.364,37.83],[-122.36,37.815],[-122.37,37.808],[-122.376,37.82],[-122.375,37.832]],
-  [[-122.23,37.758],[-122.28,37.765],[-122.31,37.772],[-122.335,37.78],[-122.32,37.79],[-122.28,37.791],[-122.26,37.784],[-122.245,37.774],[-122.23,37.766]],
-  [[-122.23,37.774],[-122.25,37.784],[-122.27,37.796],[-122.30,37.80],[-122.32,37.802],[-122.335,37.81],[-122.325,37.825],[-122.305,37.83],[-122.31,37.85],[-122.315,37.87],[-122.32,37.89],[-122.34,37.905],[-122.37,37.91],[-122.39,37.915],[-122.395,37.93],[-122.42,37.95],[-122.432,37.965],[-122.41,37.98],[-122.36,38.0],[-122.33,38.01],[-122.29,38.035],[-122.26,38.05],[-122.225,38.057],[-122.19,38.05],[-122.15,38.03],[-122.12,38.03],[-122.09,38.035],[-122.05,38.045],[-122.0,38.04],[-121.95,38.037],[-121.90,38.036],[-121.86,38.03],[-121.82,38.019],[-121.77,38.017],[-121.72,38.03],[-121.70,38.035]]
-];
-export var RIVER = [[-121.70,38.04],[-121.66,38.05],[-121.60,38.068],[-121.56,38.06],[-121.52,38.042],[-121.47,38.02],[-121.43,38.0],[-121.40,37.99],[-121.36,37.976],[-121.335,37.97]];
-export var SACR = [[-121.715,38.07],[-121.70,38.10],[-121.69,38.155]];

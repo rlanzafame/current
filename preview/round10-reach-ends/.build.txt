@@ -1,2 +1,2 @@
 2026-12-18
-Publishing: every run republishes the site root from main, so a cancelled main run is repaired by the next one
+Landing page: rounds 9, 10 and the reach-ends draft on the main site; inbox and /go notes; decisions Q1, Q3-Q5

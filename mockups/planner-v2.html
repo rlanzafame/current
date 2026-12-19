@@ -110,6 +110,40 @@ tr.hid td.stk{opacity:1}tr.hid td.stk>*{opacity:.45}
 /* wind-by-segment table: segment names wrap so the inputs fit on a phone */
 .segtab td:first-child{white-space:normal;min-width:8em;max-width:14em}
 .segtab input[type=number]{width:4.2em}
+.warn{color:#c0392b}@media(prefers-color-scheme:dark){.warn{color:#f87171}}
+/* route picker, route explorer and Compare alternatives (round 9) */
+.reach{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:end;margin:6px 0 8px}.reach label{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:100%}.reach select{max-width:100%}
+.xq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}.xq .note{margin:0;width:100%}
+.btn.sm{min-height:30px;padding:2px 10px;font-size:13px}
+.bsw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}
+.binlg{display:flex;flex-wrap:wrap;gap:2px 12px;margin:4px 0}
+.tagc{display:inline-block;font-size:12px;padding:0 7px;border-radius:9px;border:1px solid var(--mut);margin:0 4px 2px 0;white-space:nowrap}
+.flagl{font-size:13px;margin:2px 0}.flagl.bad{color:#c0392b}.flagl.warn{color:#9a6700}
+@media(prefers-color-scheme:dark){.flagl.bad{color:#f87171}.flagl.warn{color:#f0b429}}
+table.cmpt{border-collapse:collapse;font-size:14px;width:100%}table.cmpt td,table.cmpt th{padding:4px 6px;border-bottom:1px solid rgba(127,127,127,.25);text-align:left;vertical-align:middle}
+table.cmpt tr[data-j]{cursor:pointer}table.cmpt tr.on{background:rgba(81,156,237,.14)}
+.xhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.xinfo{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;height:112px;overflow:hidden;border:1px solid var(--mut);border-radius:8px;padding:6px 8px;margin:8px 0}
+@media(max-width:700px){.xinfo{height:128px}}
+.xinfo small{display:block;opacity:.85}.xarr{min-width:40px;height:100%}
+.xbody{overflow:hidden;align-self:start;max-height:100%}.xbody>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px}
+.xgrid{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:12px;align-items:start;margin-bottom:8px}
+table.cmpt td:nth-child(2){min-width:10em;max-width:22em;white-space:normal}table.cmpt td,table.cmpt th{white-space:nowrap}
+.binbar{display:block;margin:2px 0;width:auto;max-width:100%;height:auto}.xgrid .depth-profile{width:auto;max-width:100%;height:auto}
+.mock{border:1px dashed var(--mut);border-radius:8px;padding:6px 10px;margin-top:10px}
+ul.acc{margin:2px 0;padding-left:1.2rem;font-size:14px}
+.accbox{margin-top:8px;font-size:14px}.accbox summary{cursor:pointer;font-weight:600}.accrow{margin:8px 0 0}
+.acceff{display:flex;flex-direction:column;gap:0;padding-left:8px}.acceff label{margin-top:2px}.acceff input[type=number]{width:4.5em;min-height:32px}
+.routebtn .binbar{display:block;margin-top:4px}
+.joinstag{background:#6a4fa3;color:#fff;font-size:13px;padding:4px 12px;text-align:center}.joinstag a{color:#fff}
+/* Depth information on phones: the "Usually" text moves under the band name, so the preference fits */
+table.cmpt.dtab td{white-space:normal}.dtab .ph{display:none}
+@media(max-width:700px){.dtab th:nth-child(2),.dtab td:nth-child(2){display:none}.dtab .ph{display:block;margin:2px 0 0}.dtab select{font-size:14px;min-height:36px;max-width:9.5em}}
+/* depth chart colours in dark mode (src/depths.js reads these) */
+:root{--dp-bg:light-dark(#f4f7fa,#0f1d29);--dp-nc:light-dark(#e2e5e9,#2a3640);--dp-ink:light-dark(#5b6775,#93a4b0)}
+/* the explorer's reach strip: the route split into its reaches, each with its alternative */
+.rstrip{display:flex;gap:2px;margin:4px 0 2px;font-size:11px;line-height:1.2}.rstrip>div{border-radius:3px;padding:2px 4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:6px}
+.rstrip .sh{background:rgba(127,127,127,.22)}.rstrip .rc{background:rgba(81,156,237,.35)}.rstrip .ro{background:rgba(255,92,184,.38)}
 .ti{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-left:4px}
 .ti.sun{color:var(--gold)}.ti.moon{color:var(--mut)}
 .tbline{font-size:14px;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center}
@@ -166,7 +200,6 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <header class="band"><div class="wrap hrow">
 <div><h1>Trip planner</h1>
 <p class="note">Clickable mockup v2. Not for navigation.</p>
-<label style="margin-top:8px">Currents <span class="seg" id="dsrc" role="group" aria-label="Current data source"><button type="button" data-v="noaa">NOAA predictions</button><button type="button" data-v="synth">Synthetic</button></span></label>
 <p class="note" id="dataNote" aria-live="polite"></p></div>
 <div><span class="seg big" id="rmode" role="group" aria-label="Planning mode"><button type="button" data-v="qtd">Quick time &amp; distance</button><button type="button" data-v="drd">Detailed route</button></span>
 <p class="note" id="rmodeNote"></p></div>
@@ -176,6 +209,8 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <fieldset><legend>Route</legend>
 <div class="mapbox" id="map" aria-label="Route map"></div>
 <button type="button" class="btn routebtn" id="routeBtn"></button>
+<div class="xq" id="xq" hidden></div>
+<details class="accbox" id="accBox"><summary>Route access <span class="note" id="accNote" style="margin:0"></span></summary><div id="accBody"></div></details>
 <label>Plan by <span class="seg" id="pmode"><button type="button" data-v="dep">Departure</button><button type="button" data-v="arr">Arrival</button></span></label>
 </fieldset>
 
@@ -201,6 +236,7 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <label>Boat <select id="boat"></select><button type="button" class="btn" id="polarBtn">Polar…</button></label>
 <label id="effL">Efficiency upwind <input type="number" id="effUp" min="30" max="110" step="5" aria-label="Upwind efficiency %">% downwind <input type="number" id="effDn" min="30" max="110" step="5" aria-label="Downwind efficiency %">%</label>
 </div>
+<label><button type="button" class="btn" id="depthBtn">Depth information…</button><span class="note" id="depthNote" style="margin:0"></span></label>
 <p class="why" id="vWhy"></p>
 </fieldset>
 
@@ -242,7 +278,7 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <li>The arrival spread is quick runs of speed ± spread (average-speed modes) and current timing ± error, not Monte Carlo; that is Stage 2. Net current is the trip-average current along the route; positive pushes you along.</li>
 <li>Moon phases are computed in the page (Meeus' mean lunation plus the main correction terms, accurate to about an hour).</li>
 <li><b>Currents:</b> NOAA CO-OPS current predictions (shallowest bin) are fetched in your browser, one station-month at a time, and cached in local storage. Only max and slack times are fetched: the curve between them is rebuilt with quarter-sine and cosine shapes, which matches NOAA's own 30-minute predictions to about 0.05 kt (RMS). Between two stations, the current is a distance-weighted blend, time-shifted by the lag between them (found by cross-correlation), and projected onto the route direction using each station's flood and ebb direction. Stretches with no nearby station (Jersey Point to Prisoners Point, and Stockton) are low confidence. Small squares on the maps mark the stations used.</li>
-<li>The shoreline is a rough sketch until chart data (NOAA ENC) is wired in.</li>
+<li>The shoreline comes from NOAA charts (ENC). Routes follow the route network; depths are the charted bands at MLLW.</li>
 </ul>
 </div></footer>
 <div id="tip"></div>
@@ -500,6 +536,18 @@ function buildModel(cfg) {
     M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
   }
   if (cfg.noaa) attachNoaa(M, cfg.noaa);
+  // Route access (round 9): the segments from the start stop to the route and from the route to the finish stop
+  // (points marked access) are motored at access.spd, with or without current, or skipped ("ignore the default");
+  // user-defined minutes are added at the start and the end. access: {spd, start: {cur, user, extra, ignore}, finish}
+  var A = cfg.access;
+  M.accA = A || null; M.a0 = 0; M.a1 = 0; M.dw0 = 0; M.dw1 = 0;
+  if (A) {
+    if (pts.length > 2 && pts[0].access) M.a0 = pts[1].d;
+    if (pts.length > 2 && pts[pts.length - 2].access) M.a1 = L - pts[pts.length - 2].d;
+    var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
+    M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
+  }
+  M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
   return M;
 }
 
@@ -563,6 +611,7 @@ function tideF(tu) {
   var f = x - i; return TT.tab[i] + f * (TT.tab[i + 1] - TT.tab[i]);
 }
 function uAt(M, k, tu, shift) {
+  if (M.still) return 0;
   if (!M.noaa) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
   var t = tu - shift, f = M.f[k], L = M.lg[k];
   return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
@@ -574,9 +623,13 @@ function uAt(M, k, tu, shift) {
 function transit(M, tu0, vm, shift, rec) {
   var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
   shift = shift || 0; vm = vm || 1;
+  t += M.dw0 || 0;   // user-defined minutes before reaching the start of the route access
   while (true) {
     var k = Math.min(M.n - 1, Math.round(s / M.ds));
-    var u = uAt(M, k, t, shift), sog = M.vk[k] * vm + u;
+    var acc = !M.accA ? null : s < M.a0 ? M.accA.start : M.a1 && s > M.L - M.a1 ? M.accA.finish : null;
+    if (acc && acc.ignore) { if (s < M.a0) { s = M.a0; continue; } break; }   // no time for this access segment
+    var u = uAt(M, k, t, shift); if (acc && !acc.cur) u = 0;
+    var sog = (acc ? M.accA.spd || 5 : M.vk[k] * vm) + u;
     if (sog < 0.2) { sog = 0.2; stall += h; }
     if (rec) tr.push([t - tu0, s, u]);
     var step = sog * h;
@@ -586,6 +639,7 @@ function transit(M, tu0, vm, shift, rec) {
     s += step; t += h; sumU += u * h;
     if (t - tu0 > 48) break;
   }
+  t += M.dw1 || 0;   // user-defined minutes after the finish access
   var T = t - tu0;
   if (rec) tr.push([T, M.L, tr.length ? tr[tr.length - 1][2] : 0]);
   return {T: T, ben: sumU / T, minU: minU, maxU: maxU, minS: minS, minT: minT, maxS: maxS, maxT: maxT, stall: stall, tr: tr};
@@ -669,17 +723,6 @@ function lightAt(day, h) {
   return x < day.rise || x > day.set ? 'night' : '';
 }
 
-// ---- Rough shoreline sketch [lon, lat] (placeholder until ENC data) ----
-var SHORE = [
-  [[-122.48,37.81],[-122.45,37.806],[-122.42,37.808],[-122.40,37.806],[-122.388,37.79],[-122.385,37.77],[-122.383,37.75],[-122.37,37.73],[-122.36,37.715],[-122.38,37.70]],
-  [[-122.48,37.83],[-122.475,37.855],[-122.48,37.87],[-122.455,37.875],[-122.45,37.89],[-122.47,37.905],[-122.49,37.935],[-122.48,37.96],[-122.47,37.99],[-122.455,38.01],[-122.49,38.04],[-122.50,38.08],[-122.48,38.11],[-122.43,38.13],[-122.36,38.14],[-122.30,38.12],[-122.27,38.09],[-122.255,38.072],[-122.23,38.068],[-122.20,38.062],[-122.16,38.05],[-122.12,38.05],[-122.08,38.065],[-122.05,38.09],[-122.00,38.11],[-121.95,38.12],[-121.90,38.10],[-121.86,38.075],[-121.80,38.068],[-121.76,38.072],[-121.72,38.07],[-121.70,38.10],[-121.69,38.155]],
-  [[-122.445,37.865],[-122.43,37.875],[-122.415,37.865],[-122.425,37.85],[-122.44,37.852],[-122.445,37.865]],
-  [[-122.375,37.832],[-122.364,37.83],[-122.36,37.815],[-122.37,37.808],[-122.376,37.82],[-122.375,37.832]],
-  [[-122.23,37.758],[-122.28,37.765],[-122.31,37.772],[-122.335,37.78],[-122.32,37.79],[-122.28,37.791],[-122.26,37.784],[-122.245,37.774],[-122.23,37.766]],
-  [[-122.23,37.774],[-122.25,37.784],[-122.27,37.796],[-122.30,37.80],[-122.32,37.802],[-122.335,37.81],[-122.325,37.825],[-122.305,37.83],[-122.31,37.85],[-122.315,37.87],[-122.32,37.89],[-122.34,37.905],[-122.37,37.91],[-122.39,37.915],[-122.395,37.93],[-122.42,37.95],[-122.432,37.965],[-122.41,37.98],[-122.36,38.0],[-122.33,38.01],[-122.29,38.035],[-122.26,38.05],[-122.225,38.057],[-122.19,38.05],[-122.15,38.03],[-122.12,38.03],[-122.09,38.035],[-122.05,38.045],[-122.0,38.04],[-121.95,38.037],[-121.90,38.036],[-121.86,38.03],[-121.82,38.019],[-121.77,38.017],[-121.72,38.03],[-121.70,38.035]]
-];
-var RIVER = [[-121.70,38.04],[-121.66,38.05],[-121.60,38.068],[-121.56,38.06],[-121.52,38.042],[-121.47,38.02],[-121.43,38.0],[-121.40,37.99],[-121.36,37.976],[-121.335,37.97]];
-var SACR = [[-121.715,38.07],[-121.70,38.10],[-121.69,38.155]];
 </script>
 
 <script>
@@ -688,14 +731,20 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const KEY = 'current-mockup-v2b',VKEY = 'current-vessels-v1';
 const tomorrow = (() => { const t = new Date(); t.setDate(t.getDate() + 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
-const DEF = {rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
+const DEF = {xsort: 'L', rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
   hours: [6, 18], tdX: 'clock',
   motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
-  wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa',
+  wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa', depth: {draft: null, plan: null, unit: 'ft', pref: {}},
+  access: {spd: 5, start: {cur: true, user: false, extra: 0, ignore: false}, finish: {cur: true, user: false, extra: 0, ignore: false}},
   prefs: {}, allPlaces: false};
 const MAXC = 8;
 let S = JSON.parse(JSON.stringify(DEF));
 try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); if (o && typeof o === 'object') for (const k in DEF) if (k in o) S[k] = o[k]; } } catch (e) {}
+// Currents always come from NOAA. The synthetic tide is kept only behind ?src=synth, for the offline browser tests.
+S.data = new URLSearchParams(location.search).get('src') === 'synth' ? 'synth' : 'noaa';
+// Draft switch (branch round10-reach-ends): ?joins=1 routes through reach end waypoints with curved joins.
+const JOINS = new URLSearchParams(location.search).get('joins') === '1';
+if (JOINS) addEventListener('load', () => { const t = document.createElement('div'); t.className = 'joinstag'; t.innerHTML = 'Draft: routes use <a href="reach-ends.html">reach ends and curved joins</a> (?joins=1)'; document.body.prepend(t); });
 let SAVED = {};
 try { SAVED = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (e) {}
 if (!S.prefs || typeof S.prefs !== 'object') S.prefs = {};
@@ -734,9 +783,21 @@ function pathFor(a, b, prefs, alt) {
   const N = NET.nw, rl = N.routeLine(NET.net, a, b, prefs), rp = rl && N.routeFromNetwork(NET.net, a, b, prefs);
   if (!rp || rp.length < 2) return null;
   rp.forEach((p, i) => { const pt = rl.parts[i]; if (!pt) return; let l = N.edgeLine(NET.net, pt.e); if (pt.reversed) l = l.slice().reverse(); p.line = l; p.access = N.isAccess(NET.net, pt.e); });
+  // draft (?joins=1): reach ends and access junctions joined by curves (src/network.js joinedLine); each leg's line
+  // starts with the curve into it, and the distances along the route follow the joined line
+  const jl = JOINS ? N.joinedLine(NET.net, rl.parts) : null, jr = jl && NET.dp.joinedRuns(rl.parts, jl.parts, NET.depths);
+  if (jl) rp.forEach((p, i) => { if (i) p.d = rp[i - 1].d + N.lineLength(jl.parts[i - 1].line); if (jl.parts[i]) p.line = jl.parts[i].line; });
   const out = withSynth(rp);
-  out.parts = rl.parts; out.reaches = rl.reaches;
-  out.profile = NET.dp.routeProfile(rl.parts, NET.depths);
+  out.parts = rl.parts; out.reaches = rl.reaches; out.joins = jl ? jl.joins : null;
+  // depth of the route itself; the access segments into the stops are summarized apart (round 9)
+  const onRoute = rl.parts.filter(p => !N.isAccess(NET.net, p.e));
+  const keep = rl.parts.map((p, i) => onRoute.length ? !N.isAccess(NET.net, p.e) : true);
+  out.profile = jr ? NET.dp.chainRuns(jr.filter((_, i) => keep[i])) : NET.dp.routeProfile(onRoute.length ? onRoute : rl.parts, NET.depths);
+  out.profileStart = onRoute.length && rp[0].access ? rp[1].d : 0;   // where the profile starts along the trip (after the start access)
+  out.accessInfo = rl.parts.map((p, i) => ({p, i})).filter(x => N.isAccess(NET.net, x.p.e)).map(({p, i}) => {
+    const stop = [p.e.from, p.e.to].find(id => N.isStop(NET.net.nodes[id])), runs = jr ? jr[i] : NET.dp.routeProfile([p], NET.depths);
+    return {end: i === 0 ? 'start' : 'finish', name: NET.net.nodes[stop].name, runs, nm: runs && runs.length ? runs.at(-1)[1] : 0};
+  });
   routeCache.set(k, out); return out;
 }
 const routePts = () => pathFor(S.a, S.b, S.prefs, altFor());
@@ -753,7 +814,7 @@ const routeKey = () => NET ? 'net:' + S.a + '>' + S.b + '|' + Object.entries(rou
 const altFor = () => !NET && S.rmode === 'drd' && S.file !== 'centre' ? ALT.find(x => x.id === S.file) : null;
 const altOK = (alt, a, b) => { const da = portRow(a)[1], db = portRow(b)[1]; return Math.min(da, db) <= alt.d0 && Math.max(da, db) >= alt.d1; };
 
-let M, R = null, axis = null, scale = null, colors = {}, evals = {};
+let M, R = null, axis = null, scale = null, colors = {}, evals = {}, lastCur = {noaa: null, still: false};
 
 // ---------- NOAA predictions: fetch by station and calendar month, cache in localStorage ----------
 const NOAA = (() => {
@@ -884,14 +945,10 @@ function project(bb, W, H) {
   return {x: lon => ox + (lon - bb[0]) * kx * sc, y: lat => oy + (bb[3] - lat) * sc, pxPerNm: sc / 60};
 }
 const pl = (pr, arr) => arr.map(p => pr.x(p[0]).toFixed(1) + ',' + pr.y(p[1]).toFixed(1)).join(' ');
-function offsetLine(arr, d) {
-  return arr.map((p, i) => { const a = arr[Math.max(0, i - 1)], b = arr[Math.min(arr.length - 1, i + 1)], dx = (b[0] - a[0]) * Math.cos(38 * RAD), dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return [p[0] - dy / L * d / Math.cos(38 * RAD), p[1] + dx / L * d]; });
-}
 // Map: the shoreline from NOAA charts (data/shoreline-coarse.json, made by scripts/build-shoreline.mjs), chosen in
-// round 7 over the hand-drawn sketch. ?map=sketch shows the sketch; from file:// (no fetch) the sketch stays.
-const NOAA_MAP = new URLSearchParams(location.search).get('map') !== 'sketch';
+// round 7; the hand-drawn sketch was dropped in round 9. From file:// (no fetch) the map shows the route only.
 let NOAA_LINES = null, started = false;
-if (NOAA_MAP) fetch('../data/shoreline-coarse.json').then(r => r.json()).then(j => {
+fetch('../data/shoreline-coarse.json').then(r => r.json()).then(j => {
   NOAA_LINES = j.features.map(f => f.geometry.coordinates.map(l => {
     let b = [1e9, 1e9, -1e9, -1e9]; for (const p of l) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); }
     return {kind: f.properties.kind, l, b};
@@ -915,11 +972,7 @@ function shoreSVG(pr, bb, W) {
 // opts: {W, H, bb, pts, corridor, network, sel:[a,b], interactive}
 function mapSVG(o) {
   const pr = project(o.bb, o.W, o.H); let s = '';
-  if (NOAA_MAP && NOAA_LINES) s += shoreSVG(pr, o.bb, o.W);
-  else {
-    for (const line of SHORE) s += '<polyline points="' + pl(pr, line) + '" fill="none" stroke="var(--shore)" stroke-width="1.2" stroke-linejoin="round"/>';
-    for (const riv of [RIVER, SACR]) for (const d of [-0.004, 0.004]) s += '<polyline points="' + pl(pr, offsetLine(riv, d)) + '" fill="none" stroke="var(--shore)" stroke-width="1"/>';
-  }
+  s += shoreSVG(pr, o.bb, o.W);
   if (o.network && NET) {
     // every line of the network, dotted; access lines to marinas and clubs fainter
     for (const e of NET.net.edges) {
@@ -937,7 +990,11 @@ function mapSVG(o) {
       const w = Math.max(3, (o.pts[i].w + o.pts[i + 1].w) / 2 * pr.pxPerNm), leg = o.pts[i].line ? o.pts[i].line.map(q => [q[1], q[0]]) : [[o.pts[i].lon, o.pts[i].lat], [o.pts[i + 1].lon, o.pts[i + 1].lat]];
       s += '<polyline points="' + pl(pr, leg) + '" fill="none" stroke="var(--acc)" stroke-opacity=".22" stroke-width="' + w.toFixed(1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
     }
-    s += '<polyline points="' + pl(pr, P) + '" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"/>';
+    // other routes being compared: thin grey lines under this one
+    if (o.others) for (const q of o.others) s += '<polyline points="' + pl(pr, routeLonLat(q)) + '" fill="none" stroke="var(--mut)" stroke-opacity=".8" stroke-width="2" stroke-linejoin="round"/>';
+    // the route; its access segments (stop to route end) dotted
+    const legs = o.pts[0].line ? o.pts.slice(0, -1).map(p => ({l: p.line.map(q => [q[1], q[0]]), acc: p.access})) : [{l: P, acc: false}];
+    for (const g of legs) s += '<polyline points="' + pl(pr, g.l) + '" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round"' + (g.acc ? ' stroke-dasharray="1 5" stroke-linecap="round" stroke-width="3.5"' : '') + '/>';
     // NOAA stations used by this route: small squares
     for (const k of new Set(o.pts.map(p => p.sta).filter(Boolean))) { const st = STATIONS[k]; if (!st) continue; const x = pr.x(st[2]), y = pr.y(st[1]); s += '<rect x="' + (x - 3) + '" y="' + (y - 3) + '" width="6" height="6" fill="var(--ink)" stroke="var(--bg)" stroke-width="1.5"><title>NOAA ' + k + ' · ' + esc(st[0]) + (st[3] === 'S' ? ' (subordinate)' : '') + '</title></rect>'; }
     for (const [i, lab] of [[0, 'start'], [P.length - 1, 'finish']]) s += '<circle cx="' + pr.x(P[i][0]) + '" cy="' + pr.y(P[i][1]) + '" r="5" fill="' + (i ? 'var(--acc)' : 'var(--bg)') + '" stroke="var(--acc)" stroke-width="2.5"><title>' + lab + '</title></circle>';
@@ -976,30 +1033,200 @@ function drawMiniMap() {
   $('map').innerHTML = mapSVG({W: 360, H: 170, bb: bboxOf(pts, 0.08), pts, corridor: S.rmode === 'drd'});
 }
 
+/// ---------- comparing routes and alternatives (round 9) ----------
+// Depth preferences (S.depth): boat draft and planning depth in ft ("what depth would I sail into blind"), and
+// avoid / prefer per depth band. They flag routes and rank them ("Best match"); they never change a route alone.
+const TAGS = {shortest: 'Shortest', longest: 'Longest', shallowest: 'Shallowest', deepest: 'Deepest', 'best match': 'Best match', fastest: 'Fastest with current'};
+// the explore buttons: "Fastest with current" once there is a reference departure to sail from
+const xTags = () => ['shallowest', 'deepest', 'shortest', 'longest'].concat(hasDepthPrefs() ? ['best match'] : []).concat(NET && refDep() ? ['fastest'] : []);
+const LORDER = ['channel', 'smallboat', 'shore'];
+const reachLines = r => [...new Set(NET.net.edges.filter(e => e.reach === r).map(e => e.line))].sort((x, y) => LORDER.indexOf(x) - LORDER.indexOf(y));
+const draftFt = () => S.depth && S.depth.draft > 0 ? S.depth.draft : null;
+const planFt = () => S.depth && S.depth.plan > 0 ? S.depth.plan : null;
+const depthPref = () => (S.depth && S.depth.pref) || {};
+const hasDepthPrefs = () => !!(draftFt() || planFt() || Object.values(depthPref()).some(v => v && v !== 'none'));
+// nm of a profile charted shallower than ft at low water
+const shallowerNm = (runs, ft) => (runs || []).reduce((s, r) => s + (r[2] != null && r[2] * NET.dp.FT < ft ? r[1] - r[0] : 0), 0);
+function depthFlags(runs, st) {
+  const out = [], dr = draftFt(), pf = planFt(), pref = depthPref();
+  if (dr) { const n = shallowerNm(runs, dr); if (n > 0.005) out.push({cls: 'bad', text: n.toFixed(1) + ' nm charted shallower than your draft at low water'}); }
+  if (pf) { const n = shallowerNm(runs, pf); if (n > 0.005) out.push({cls: 'warn', text: n.toFixed(1) + ' nm shallower than your planning depth (' + fmtFt(pf) + ')'}); }
+  const av = NET.dp.BINS.filter(b => pref[b.k] === 'avoid'), avn = av.reduce((s, b) => s + st.by[b.k], 0);
+  if (avn > 0.005) out.push({cls: 'warn', text: avn.toFixed(1) + ' nm in depths you avoid (' + av.map(b => b.short).join(', ') + ' ft)'});
+  return out;
+}
+// lower is a better match for the depth preferences; distance breaks ties
+function prefScore(runs, st, L) {
+  const pref = depthPref(), dr = draftFt(), pf = planFt(); let s = 0;
+  for (const b of NET.dp.BINS) { if (pref[b.k] === 'avoid') s += 3 * st.by[b.k]; if (pref[b.k] === 'prefer') s -= st.by[b.k]; }
+  if (dr) s += 20 * shallowerNm(runs, dr); if (pf) s += 2 * shallowerNm(runs, pf);
+  return s + 0.1 * L;
+}
+const fmtFt = ft => S.depth && S.depth.unit === 'm' ? (ft / 3.2808).toFixed(1) + ' m' : (Math.floor(ft + 1e-6) + ' ft' + (Math.round((ft - Math.floor(ft + 1e-6)) * 12) ? ' ' + Math.round((ft - Math.floor(ft + 1e-6)) * 12) + ' in' : ''));
+// Distance, time in still water (this boat, the trip's general wind) and depth for a route; with reach, depth is
+// for that reach's part only.
+function routeStats(pts, reach) {
+  const D = NET.dp, L = pts[pts.length - 1].d, acc = (pts.accessInfo || []).reduce((s, a) => s + a.nm, 0);
+  const runs = reach ? D.routeProfile(pts.parts.filter(p => p.e.reach === reach), NET.depths) : pts.profile, st = D.depthStats(runs);
+  let T = NaN, Tc = NaN, mc = null;
+  try {
+    const m = buildModel(Object.assign(cfg(), {pts, segWind: null, noaa: null})); T = m.L * m.vk.reduce((a, v) => a + 1 / v, 0) / m.n;
+    // with current: the same route sailed from the reference departure (the planner's reference or fastest candidate)
+    const dep = refDep();
+    if (dep != null) { mc = buildModel(Object.assign(cfg(), {pts, segWind: null}, lastCur)); Tc = transit(mc, dep.tu, 1, 0).T; }
+  } catch (e) {}
+  // stations this route uses that the planner has not loaded (another alternative's): interpolated from neighbours
+  const interp = !!(lastCur.noaa && pts.some(p => p.sta && !lastCur.noaa.st[p.sta]));
+  const flags = depthFlags(runs, st).concat(!reach && mc ? tideFlags(tideDraft(pts, runs, mc, refDep())) : []);
+  return {L, acc, runs, st, T, Tc, interp, flags, score: prefScore(runs, st, L)};
+}
+// ---------- tide height (round 10): NOAA high/low predictions at three water-level stations, MLLW, ft ----------
+// Used only for the draft check: the charted depth (MLLW) plus the predicted tide when the boat passes. The nearest
+// station by longitude is used; east of Martinez (Suisun Bay and the Delta) it is approximate.
+const TIDE = (() => {
+  const ST = [['9414290', 'San Francisco', -122.4659], ['9414750', 'Alameda', -122.2997], ['9415102', 'Martinez-Amorco', -122.1253]];
+  const ev = {}; let busy = null, sig = '';
+  const ymd = tu => new Date(EPOCH + tu * 3.6e6).toISOString().slice(0, 10).replace(/-/g, '');
+  async function get(id, a, b) {
+    const k = 'tide1:' + id + ':' + a + '-' + b; try { const c = JSON.parse(localStorage.getItem(k)); if (c) return c; } catch (e) {}
+    for (let n = 0; n < 3; n++) {
+      try {
+        const r = await fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=gmt&format=json&application=bay_delta_trip_planner&station=' + id + '&begin_date=' + a + '&end_date=' + b);
+        const j = await r.json(); if (!j.predictions) throw new Error('no predictions');
+        const out = j.predictions.map(p => [(Date.parse(p.t.replace(' ', 'T') + 'Z') - EPOCH) / 3.6e6, +p.v]);
+        try { localStorage.setItem(k, JSON.stringify(out)); } catch (e) {}
+        return out;
+      } catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+    }
+    return null;
+  }
+  // load the days shown (once per range); calls done() when something new arrived
+  function load(tuA, tuB, done) {
+    const a = ymd(tuA - 24), b = ymd(tuB + 24), s = a + b; if (s === sig || busy) return; sig = s;
+    busy = Promise.all(ST.map(async ([id]) => { const e = await get(id, a, b); if (e) ev[id] = e; })).then(() => { busy = null; done && done(); });
+  }
+  // height (ft above MLLW) at lon, time tu: cosine between high and low waters; null if not loaded
+  function h(lon, tu) {
+    const st = ST.reduce((m, x) => Math.abs(x[2] - lon) < Math.abs(m[2] - lon) ? x : m), e = ev[st[0]]; if (!e || !e.length) return null;
+    let i = e.findIndex(x => x[0] > tu); if (i <= 0) return null;
+    const [t0, v0] = e[i - 1], [t1, v1] = e[i], f = (tu - t0) / (t1 - t0);
+    return v0 + (v1 - v0) * (1 - Math.cos(Math.PI * f)) / 2;
+  }
+  return {load, h, ready: () => ST.some(([id]) => ev[id]), stations: ST};
+})();
+// The draft check with the tide: sail the route from the reference departure, find when each stretch charted
+// shallower than the draft is passed, and add the predicted tide there. {under_nm, tight_nm, margin_ft} or null.
+function tideDraft(pts, runs, mc, dep) {
+  const dr = draftFt(); if (!dr || !dep || !TIDE.ready() || !runs) return null;
+  const tr = transit(mc, dep.tu, 1, 0, true).tr, D = NET.dp, off = pts.profileStart || 0;
+  const tAt = s => { let i = tr.findIndex(x => x[1] >= s); if (i < 0) i = tr.length - 1; return tr[Math.max(0, i)][0]; };
+  const lonAt = s => { let j = 0; while (j < pts.length - 2 && pts[j + 1].d < s) j++; const p = pts[j], q = pts[j + 1], f = Math.max(0, Math.min(1, (s - p.d) / ((q.d - p.d) || 1))); return p.lon + f * (q.lon - p.lon); };
+  let under = 0, tight = 0, margin = Infinity;
+  for (const [a, b, mn] of runs) {
+    if (mn == null || mn * D.FT >= dr) continue;
+    const s = off + (a + b) / 2, ht = TIDE.h(lonAt(s), dep.tu + tAt(s)); if (ht == null) return null;
+    const m = mn * D.FT + ht - dr; margin = Math.min(margin, m);
+    if (m < 0) under += b - a; else tight += b - a;
+  }
+  return {under_nm: under, tight_nm: tight, margin_ft: margin};
+}
+const tideFlags = td => !td ? [] : td.under_nm > 0.005 ? [{cls: 'bad', text: td.under_nm.toFixed(1) + ' nm under your draft even with the predicted tide, leaving ' + refDep().label}]
+  : td.tight_nm > 0.005 ? [{cls: 'warn', text: 'Clears your draft only with the tide (least margin ' + td.margin_ft.toFixed(1) + ' ft), leaving ' + refDep().label}] : [];
+// The route as a strip split into its reaches, to scale: grey shared lines, blue a reach on its ship channel, pink a
+// reach on another alternative. Access segments are left out. (Round 10 answer to "how to show reaches in a route".)
+function reachStrip(pts) {
+  const segs = [];
+  for (const p of pts.parts || []) {
+    if (NET.nw.isAccess(NET.net, p.e)) continue;
+    const nm = (NET.depths.lines[NET.dp.edgeKey(p.e)] || {}).nm || 0, r = p.e.reach || null, last = segs.at(-1);
+    if (last && last.r === r) last.nm += nm; else segs.push({r, line: p.e.line, nm});
+  }
+  const L = segs.reduce((s, x) => s + x.nm, 0) || 1, name = x => x.r ? reachShort(x.r) + ': ' + lineLabel(x.r, x.line).split(/[:(]/)[0].trim() : 'Shared route';
+  return '<div class="rstrip" role="img" aria-label="Route by reach: ' + esc(segs.filter(x => x.r).map(name).join(', ')) + '">' + segs.map(x =>
+    '<div class="' + (!x.r ? 'sh' : x.line === 'channel' ? 'rc' : 'ro') + '" style="flex:' + (x.nm / L).toFixed(4) + ' 1 0" title="' + esc(name(x)) + ', ' + x.nm.toFixed(1) + ' nm">' + (x.r ? esc(name(x)) : '&nbsp;') + '</div>').join('') + '</div>';
+}
+// the departure the comparisons use for "with current": the reference candidate (or the fastest one shown);
+// {tu, label} or null before there are candidates
+function refDep() {
+  const c = typeof refCand === 'function' && R ? refCand() : null, ev = c && evals[c.id]; if (!ev) return null;
+  return {tu: ev.day.t0 + ev.c.dep, label: ev.day.long + ' ' + fmtT(ev.c.dep)};
+}
+// Every combination of alternatives between a and b (or, with reach, that reach's alternatives with the others as
+// in prefs), each tagged shortest / longest / shallowest / deepest / best match.
+function combos(a, b, prefs, reach) {
+  const base = pathFor(a, b, prefs); if (!base || !base.reaches) return [];
+  const rs = reach ? [reach] : base.reaches;
+  let sets = [{}]; for (const r of rs) sets = sets.flatMap(s => reachLines(r).map(l => Object.assign({}, s, {[r]: l})));
+  const seen = new Set(), out = [];
+  for (const s of sets) {
+    const p = Object.assign({}, prefs, s), pts = pathFor(a, b, p); if (!pts) continue;
+    const ch = routeChoices(pts, p), k = JSON.stringify(ch); if (seen.has(k)) continue; seen.add(k);
+    out.push({prefs: p, ch, pts, stats: routeStats(pts, reach), tags: []});
+  }
+  if (out.length > 1) {
+    const pick = (f, dir) => out.reduce((m, c) => dir * (f(c) - f(m)) > 1e-9 ? c : m);
+    pick(c => c.stats.L, -1).tags.push('shortest'); pick(c => c.stats.L, 1).tags.push('longest');
+    pick(c => c.stats.st.score_ft ?? 0, -1).tags.push('shallowest'); pick(c => c.stats.st.score_ft ?? 0, 1).tags.push('deepest');
+    if (hasDepthPrefs()) pick(c => c.stats.score, -1).tags.push('best match');
+    if (out.every(c => isFinite(c.stats.Tc))) pick(c => c.stats.Tc, -1).tags.push('fastest');
+  }
+  return out;
+}
+// short names: "Red Rock: Inside · Pinole Shoal: Near the south shore"; reach names without their (from–to) part
+const reachShort = r => NET.net.reaches[r].name.split(' (')[0];
+const comboName = (ch, reach) => reach ? lineLabel(reach, ch[reach]) :
+  Object.entries(ch).filter(([, l]) => l !== 'channel').map(([r, l]) => reachShort(r) + ': ' + lineLabel(r, l).split(/[:(]/)[0].trim()).join(' · ') || 'Ship channel lines';
+const leastText = st => st.least_ft == null ? '—' : NET.dp.binOf(st.least_ft).label;
+const tagsHTML = c => c.tags.map(t => '<span class="tagc">' + TAGS[t] + '</span>').join('');
+const flagsHTML = (fl, small) => fl.map(f => '<div class="flagl ' + f.cls + '"' + (small ? ' style="font-size:12px"' : '') + '>⚠ ' + esc(f.text) + '</div>').join('');
+const binLegend = st => '<div class="note binlg">' + NET.dp.BINS.concat([NET.dp.UNCHARTED]).map(b => [b, b.k === 'nc' ? st.uncharted_nm : st.by[b.k]]).filter(([, n]) => n > 0.005)
+  .map(([b, n]) => '<span><i class="bsw" style="background:' + b.fill + '"></i>' + b.short + (b.k === 'nc' || b.k === 'dry' ? '' : ' ft') + ' ' + NET.dp.pct(n, st.nm) + '</span>').join('') + '</div>';
+// The depth summary shown for a whole route (route picker) and, in the same form, for a reach (comparison)
+function depthBlock(pts, rs, W) {
+  const D = NET.dp, st = rs.st;
+  return '<div class="dsum"><p style="margin:8px 0 4px"><b>Depth along the route</b> <span class="note">charted, at low water (MLLW); the access segments into the stops are listed apart</span></p>' +
+    D.binBarSVG(st, {width: Math.min(W, 420), height: 14}) + binLegend(st) +
+    '<p class="note" style="margin:4px 0">' + D.pct(st.channel_nm, st.nm) + ' in dredged ship channel · least charted ' + (st.shallowest ? esc(D.shallowText({shallowest: st.shallowest})) : '—') + '</p>' + flagsHTML(rs.flags) +
+    '<div style="max-width:' + W + 'px">' + D.profileSVG(rs.runs, {width: W, height: 110}) + '</div>' +
+    '<p class="note">Pale is the charted range, blue the least depth; a dark tick above marks dredged channel. Not for navigation.</p>' + accessHTML(pts) + '</div>';
+}
+function accessHTML(pts) {
+  if (!pts.accessInfo || !pts.accessInfo.length) return '';
+  const dr = draftFt();
+  return '<p style="margin:8px 0 2px"><b>Route access</b> <span class="note">(stop to route, dotted on the map)</span></p><ul class="acc">' + pts.accessInfo.map(a => {
+    const st = NET.dp.depthStats(a.runs), low = dr ? shallowerNm(a.runs, dr) : 0;
+    return '<li>' + (a.end === 'start' ? 'Start' : 'Finish') + ': ' + esc(a.name) + ', ' + a.nm.toFixed(2) + ' nm, least charted ' + leastText(st) +
+      (low > 0.005 ? ' <span class="flagl bad">⚠ ' + low.toFixed(2) + ' nm shallower than your draft at low water</span>' : '') + '</li>';
+  }).join('') + '</ul>';
+}
+
 // ---------- route picker ----------
-function routePopup() { if (NET) netRoutePopup(); else chainRoutePopup(); }
-// with the route network: places from the library, a line choice for each reach on the route, charted depth
-function netRoutePopup() {
-  let sel = [S.a, S.b], stage = 0, all = S.allPlaces;
-  const prefs = JSON.parse(JSON.stringify(S.prefs || {})), drd = S.rmode === 'drd', ORDER = ['channel', 'smallboat', 'shore'];
-  const render = body => {
-    const pts = pathFor(sel[0], sel[1], prefs), L = pts[pts.length - 1].d, ids = placeIds(sel, all), dp = NET.dp;
+function routePopup(o) { if (NET) netRoutePopup(o || {}); else chainRoutePopup(); }
+// With the route network: start and finish from the places library, a dropdown and "Compare alternatives" for each
+// reach on the route, and the route's depth summary. view 'all' is the route explorer (every combination of
+// alternatives between the same ends); view = a reach id compares that reach's alternatives. Both are one component.
+function netRoutePopup(o) {
+  let sel = [S.a, S.b], stage = 0, all = S.allPlaces, view = o.view || null, xv = 'table', xall = false;
+  let xsort = S.xsort || 'L';   // explorer order: L distance, T still water, Tc with current
+  const prefs = JSON.parse(JSON.stringify(S.prefs || {})), drd = S.rmode === 'drd', D = NET.dp, narrow = () => matchMedia('(max-width: 700px)').matches;
+  const setPrefs = p => { for (const k in prefs) delete prefs[k]; Object.assign(prefs, JSON.parse(JSON.stringify(p))); };
+  if (o.pick) { const c = combos(sel[0], sel[1], prefs, null).find(c => c.tags.includes(o.pick)); if (c) setPrefs(c.prefs); }
+  const xButtons = () => '<div class="xq"><span class="note">Explore every route between these ends:</span>' + xTags().map(t => '<button type="button" class="btn sm" data-x="' + t + '">' + TAGS[t] + '</button>').join('') + '<button type="button" class="btn sm" data-x="">All routes</button></div>';
+  const pick = body => {
+    const pts = pathFor(sel[0], sel[1], prefs), L = pts[pts.length - 1].d, ids = placeIds(sel, all), rs = routeStats(pts);
     const opts = id => ids.map(k => '<option value="' + k + '"' + (k === id ? ' selected' : '') + '>' + esc(placeLabel(k)) + '</option>').join('');
     const ch = routeChoices(pts, prefs);
-    const choices = Object.keys(ch).map(r => {
-      const lines = [...new Set(NET.net.edges.filter(e => e.reach === r).map(e => e.line))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
-      return '<b>' + esc(NET.net.reaches[r].name) + '</b><div class="pick">' + lines.map(l => '<label class="card"><input type="radio" name="lc-' + r + '" data-reach="' + r + '" value="' + l + '"' + (l === ch[r] ? ' checked' : '') + '><span>' + esc(lineLabel(r, l)) + '</span></label>').join('') + '</div>';
-    }).join('');
-    const sum = pts.profile && dp.summarize(pts.profile);
+    const choices = Object.keys(ch).map(r => '<div class="reach"><label><b>' + esc(NET.net.reaches[r].name) + '</b><select data-reach="' + r + '">' +
+      reachLines(r).map(l => '<option value="' + l + '"' + (l === ch[r] ? ' selected' : '') + '>' + esc(lineLabel(r, l)) + '</option>').join('') +
+      '</select></label><button type="button" class="btn sm" data-cmp="' + r + '">Compare alternatives</button></div>').join('');
     body.innerHTML = '<div class="two"><div><div class="mapbox">' + mapSVG({W: 640, H: 330, bb: REGION, pts, corridor: drd, network: true, sel, all}) + '</div>' +
-      '<p class="note">' + (stage === 0 ? 'Tap a place to set the <b>start</b>, then tap another for the <b>finish</b>.' : 'Now tap the <b>finish</b>.') + ' Dotted lines are the route network (fainter dots lead into marinas and clubs); the highlighted line is this route' + (drd ? ' with its corridor' : '') + '. Squares are the NOAA current stations it uses.</p>' +
-      (sum ? '<p style="margin:8px 0 2px"><b>Shallowest charted:</b> ' + esc(dp.shallowText(sum)) + '</p><div style="max-width:640px">' + dp.profileSVG(pts.profile, {width: 640, height: 110}) + '</div><p class="note">Charted depth along the route at low water (MLLW), from NOAA charts: pale is the charted range, blue the least depth. Not for navigation.</p>' : '') +
-      '</div><div>' +
+      '<p class="note">' + (stage === 0 ? 'Tap a place to set the <b>start</b>, then tap another for the <b>finish</b>.' : 'Now tap the <b>finish</b>.') + ' Dotted lines are the route network (fainter dots lead into marinas and clubs); the highlighted line is this route' + (drd ? ' with its corridor' : '') + ', its access segments dotted. Squares are the NOAA current stations it uses.</p>' +
+      depthBlock(pts, rs, 640) + '</div><div>' +
       '<label>Start <select id="pkA">' + opts(sel[0]) + '</select></label><label>Finish <select id="pkB">' + opts(sel[1]) + '</select></label>' +
       '<label><input type="checkbox" id="pkAll"' + (all ? ' checked' : '') + '> List every place in the library</label>' +
       '<label><button type="button" class="btn" id="pkSwap">⇅ Swap direction</button></label>' +
-      '<p><b>' + L.toFixed(1) + ' nm</b> · ' + (pts.length - 1) + ' legs · ' + (pts.some(p => p.conf !== 'h' && p.conf !== 's') ? '<span class="flag">partly interpolated currents</span>' : 'all legs near NOAA stations') + '</p>' +
-      (choices ? '<p class="note" style="margin-bottom:4px">Line choices on this route (default: ship channel).</p>' + choices : '<p class="note">No line choices on this route.</p>') +
+      '<p><b>' + L.toFixed(1) + ' nm</b>' + (rs.acc ? ' <span class="note">(' + (L - rs.acc).toFixed(1) + ' on the route + ' + rs.acc.toFixed(1) + ' access)</span>' : '') + ' · about ' + fmtDur(rs.T) + ' in still water · ' + (pts.length - 1) + ' segments · ' + (pts.some(p => p.conf !== 'h' && p.conf !== 's') ? '<span class="flag">partly interpolated currents</span>' : 'all segments near NOAA stations') + '</p>' +
+      (choices ? '<p class="note" style="margin-bottom:4px">Reaches with alternatives on this route (default: ship channel).</p>' + choices + xButtons() : '<p class="note">No reaches with alternatives on this route.</p>') +
       '</div></div>';
     body.querySelectorAll('.node').forEach(n => { const go = () => { const id = n.dataset.port; if (stage === 0) { sel = [id, sel[1] === id ? sel[0] : sel[1]]; stage = 1; } else if (id !== sel[0]) { sel = [sel[0], id]; stage = 0; } Popup.rerender(); }; n.addEventListener('click', go); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }); });
     const other = x => ids.find(k => k !== x);
@@ -1007,11 +1234,98 @@ function netRoutePopup() {
     body.querySelector('#pkB').addEventListener('change', e => { sel[1] = e.target.value; if (sel[0] === sel[1]) sel[0] = other(sel[1]); Popup.rerender(); });
     body.querySelector('#pkAll').addEventListener('change', e => { all = e.target.checked; Popup.rerender(); });
     body.querySelector('#pkSwap').addEventListener('click', () => { sel = [sel[1], sel[0]]; Popup.rerender(); });
-    body.querySelectorAll('input[data-reach]').forEach(r => r.addEventListener('change', () => { prefs[r.dataset.reach] = r.value; Popup.rerender(); }));
+    body.querySelectorAll('select[data-reach]').forEach(r => r.addEventListener('change', () => { prefs[r.dataset.reach] = r.value; Popup.rerender(); }));
+    body.querySelectorAll('[data-cmp]').forEach(b => b.addEventListener('click', () => { view = b.dataset.cmp; Popup.rerender(); }));
+    body.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => {
+      const t = b.dataset.x; if (t) { const c = combos(sel[0], sel[1], prefs, null).find(c => c.tags.includes(t)); if (c) setPrefs(c.prefs); }
+      view = 'all'; Popup.rerender(); }));
   };
-  Popup.open({title: 'Choose a route', size: 'lg', render,
-    actions: [{label: 'Cancel', onClick: c => c()}, {label: 'Use this route', primary: true, onClick: c => { S.a = sel[0]; S.b = sel[1]; S.prefs = prefs; S.allPlaces = all; S.cands = null; c(); syncUI(); recompute({resetScale: true, resetAxis: true}); }}]});
+  // the comparison: a fixed-size box for the selected route with arrows, a map of every option, and a table
+  const compare = body => {
+    const reach = view === 'all' ? null : view, list = combos(sel[0], sel[1], prefs, reach), dep = refDep();
+    if (!list.length) { view = null; return pick(body); }
+    const curK = JSON.stringify(routeChoices(pathFor(sel[0], sel[1], prefs), prefs));
+    let i = Math.max(0, list.findIndex(c => JSON.stringify(c.ch) === curK)); const cur = list[i], cs = cur.stats;
+    const bb = reach ? bboxOf(list.flatMap(c => c.pts.parts.filter(p => p.e.reach === reach).flatMap(p => NET.nw.edgeLine(NET.net, p.e))).map(q => ({lat: q[0], lon: q[1]})), 0.3) : bboxOf(list.flatMap(c => c.pts), 0.08);
+    const map = '<div class="mapbox">' + mapSVG({W: 560, H: 340, bb, pts: cur.pts, others: list.filter((c, j) => j !== i).map(c => c.pts), network: true, sel, all}) + '</div>';
+    const dd = (v, f, lim) => Math.abs(v) < lim ? '' : ' <small>(' + (v > 0 ? '+' : '−') + f(Math.abs(v)) + ')</small>';
+    // the table lists the key routes (selected, tagged, all ship channel) unless "Show all"; shortest first
+    const key = (c, j) => j === i || c.tags.length || Object.values(c.ch).every(l => l === 'channel');
+    const srt = xsort === 'Tc' && !dep ? 'L' : xsort, sk = c => srt === 'Tc' ? (isFinite(c.stats.Tc) ? c.stats.Tc : Infinity) : c.stats[srt];
+    const order = list.map((c, j) => j).sort((x, y) => sk(list[x]) - sk(list[y])), pos = order.indexOf(i);
+    const shown = order.map(j => [list[j], j]).filter(([c, j]) => xall || list.length <= 8 || key(c, j));
+    const sortBar = '<p class="note" style="margin:6px 0">Sort by <span class="seg" id="xsort">' + [['L', 'Distance'], ['T', 'Still water']].concat(dep ? [['Tc', 'With current']] : []).map(([v, t]) =>
+      '<button type="button" data-s="' + v + '" aria-pressed="' + (srt === v) + '">' + t + '</button>').join('') + '</span>' + (dep ? '' : ' <span class="note">(with current once you have a candidate departure)</span>') + '</p>';
+    const rows = shown.map(([c, j]) => { const s = c.stats;
+      return '<tr data-j="' + j + '"' + (j === i ? ' class="on"' : '') + '><td><input type="radio" name="xsel"' + (j === i ? ' checked' : '') + ' aria-label="Choose this route"></td><td>' + esc(comboName(c.ch, reach)) + '</td>' +
+        '<td>' + s.L.toFixed(1) + ' nm' + dd(s.L - cs.L, x => x.toFixed(1) + ' nm', 0.05) + '</td><td>' + fmtDur(s.T) + dd(s.T - cs.T, x => Math.round(x * 60) + ' min', 0.75 / 60) + '</td>' +
+        (dep ? '<td>' + (isFinite(s.Tc) ? (s.interp ? '≈' : '') + fmtDur(s.Tc) + dd(s.Tc - cs.Tc, x => Math.round(x * 60) + ' min', 0.75 / 60) : '—') + '</td>' : '') +
+        '<td>' + D.binBarSVG(s.st, {width: 150, height: 12}) + '</td><td>' + D.pct(s.st.channel_nm, s.st.nm) + '</td><td>' + leastText(s.st) + '</td><td>' + tagsHTML(c) + flagsHTML(s.flags, true) + '</td></tr>'; }).join('');
+    const table = '<div style="overflow-x:auto"><table class="cmpt"><tr><th></th><th>' + (reach ? 'Alternative' : 'Route') + '</th><th>Distance</th><th title="Whole trip, in still water">Still water</th>' + (dep ? '<th title="Whole trip with the predicted current, leaving ' + esc(dep.label) + '">With current</th>' : '') + '<th>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</th><th title="Share in dredged ship channel">Channel</th><th>Least depth</th><th>Notes</th></tr>' + rows + '</table></div>' +
+      (list.length > 8 ? '<p><button type="button" class="btn sm" id="xAll">' + (xall ? 'Show the key routes only' : 'Show all ' + list.length + ' routes') + '</button> <span class="note">' + (xall ? '' : shown.length + ' key routes shown: the selected one, the shortest, longest, shallowest and deepest, and the ship channel.') + '</span></p>' : '');
+    // beside the map on wider screens: the selected route's depth summary
+    const side = '<div><p style="margin:0 0 4px"><b>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</b></p>' + D.binBarSVG(cs.st, {width: 300, height: 14}) + binLegend(cs.st) +
+      '<p class="note" style="margin:4px 0">' + D.pct(cs.st.channel_nm, cs.st.nm) + ' in dredged ship channel · least charted ' + (cs.st.shallowest ? esc(D.shallowText({shallowest: cs.st.shallowest})) : '—') + '</p>' + flagsHTML(cs.flags) +
+      D.profileSVG(cs.runs, {width: 300, height: 100}) + (reach ? '' : accessHTML(cur.pts)) + '</div>';
+    const info = '<div class="xinfo"><button type="button" class="btn xarr" data-step="-1" aria-label="Previous">◀</button><div class="xbody"><b>' + esc(comboName(cur.ch, reach)) + '</b> <small style="display:inline">' + (pos + 1) + ' of ' + list.length + '</small><div>' + tagsHTML(cur) + '</div>' +
+      '<small>' + cs.L.toFixed(1) + ' nm · ' + (dep && isFinite(cs.Tc) ? fmtDur(cs.Tc) + ' with current' : 'about ' + fmtDur(cs.T) + ' in still water') + ' · least ' + leastText(cs.st) + ' · ' + D.pct(cs.st.channel_nm, cs.st.nm) + ' in channel' + (cs.flags.length ? ' · <span class="flagl ' + cs.flags[0].cls + '" style="display:inline">⚠ ' + cs.flags.length + ' depth note' + (cs.flags.length > 1 ? 's' : '') + '</span>' : '') + '</small></div>' +
+      '<button type="button" class="btn xarr" data-step="1" aria-label="Next">▶</button></div>';
+    const mock = '<details class="mock"><summary><b>＋ New alternative…</b> <span class="tagc">mock-up, not built</span></summary><ol class="note">' +
+      '<li>Start from an alternative' + (reach ? ' in this reach' : '') + ' (<i>' + esc(comboName(cur.ch, reach)) + '</i>).</li><li>On a desktop, drag its points on the map, or add and remove points; the depth along it updates as you go.</li>' +
+      '<li>Name it and say why (e.g. "inside the Pinole shoal at high water").</li><li>Save it to your routes file; it appears here next to the others. Share it for review to add it to the library.</li></ol>' +
+      '<p><button type="button" class="btn sm" disabled>Draw from this alternative</button> <button type="button" class="btn sm" disabled>Save to my routes file</button></p></details>';
+    const head = '<div class="xhead"><button type="button" class="btn sm" id="xBack">‹ Back</button> <b>' + (reach ? 'Compare alternatives · ' + esc(NET.net.reaches[reach].name) : 'Route explorer · ' + esc(placeLabel(sel[0], true)) + ' → ' + esc(placeLabel(sel[1], true))) + '</b>' +
+      (narrow() ? ' <span class="seg" id="xv"><button type="button" data-v="table" aria-pressed="' + (xv === 'table') + '">Table</button><button type="button" data-v="map" aria-pressed="' + (xv === 'map') + '">Map</button></span>' : '') + '</div>' +
+      '<p class="note" style="margin:4px 0">' + (reach ? 'Each alternative in this reach, with the rest of the route as chosen. Distance and time are for the whole trip; depth is for this reach.' : 'Every combination of alternatives between these ends. The highlighted one is selected; the others are grey on the map.') +
+      ' Times use your boat and the trip\'s general wind: in still water, and ' + (dep ? 'with the predicted current leaving ' + esc(dep.label) + ' (your reference candidate; ≈ where a station is interpolated)' : 'with current once you have a candidate departure') + '. Differences are against the selected one.' + (hasDepthPrefs() ? ' Your depth preferences are applied (Depth information).' : '') + '</p>';
+    const strip = reach ? '' : reachStrip(cur.pts) + '<p class="note" style="margin:0 0 6px">Along the route: grey is shared by every option; each reach shows its alternative (blue on the ship channel, pink on another).</p>';
+    body.innerHTML = head + info + strip + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table).replace('<div style="overflow-x:auto"><table class="cmpt">', sortBar + '<div style="overflow-x:auto"><table class="cmpt">') + mock;
+    body.querySelector('#xsort')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { xsort = S.xsort = b.dataset.s; save(); Popup.rerender(); } });
+    const xa = body.querySelector('#xAll'); if (xa) xa.addEventListener('click', () => { xall = !xall; Popup.rerender(); });
+    const go = j => { setPrefs(list[(j + list.length) % list.length].prefs); Popup.rerender(); };
+    body.querySelector('#xBack').addEventListener('click', () => { view = null; Popup.rerender(); });
+    body.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => go(order[(pos + +b.dataset.step + order.length) % order.length])));   // in the table's order
+    body.querySelectorAll('tr[data-j]').forEach(tr => tr.addEventListener('click', () => go(+tr.dataset.j)));
+    const xvb = body.querySelector('#xv'); if (xvb) xvb.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { xv = b.dataset.v; Popup.rerender(); } });
+  };
+  Popup.open({title: 'Choose a route', size: 'lg', render: body => view ? compare(body) : pick(body),
+    actions: [{label: 'Cancel', onClick: c => c()}, {label: 'Use this route', primary: true, onClick: c => { S.a = sel[0]; S.b = sel[1]; S.prefs = JSON.parse(JSON.stringify(prefs)); S.allPlaces = all; S.cands = null; c(); syncUI(); recompute({resetScale: true, resetAxis: true}); }}]});
 }
+
+// ---------- depth information ----------
+const BAND_NOTE = {dry: 'The bottom shows at low water: mud flats and marsh edges.', b0: 'Flats, shoals and most marina entrances. Many keelboats touch here near low water.',
+  b6: 'Shoal edges and small-boat lines outside the channels. Fine for most boats above mid tide.', b12: 'Open bay away from the channels.',
+  b18: 'Deep open water and channel edges.', b30: 'Ship channels and the deep straits (Golden Gate, Carquinez).'};
+function depthPopup() {
+  const d = JSON.parse(JSON.stringify(S.depth || DEF.depth)); d.pref = d.pref || {};
+  const render = body => {
+    const m = d.unit === 'm', ftIn = ft => ft == null ? ['', ''] : [Math.floor(ft + 1e-6), Math.round((ft - Math.floor(ft + 1e-6)) * 12)];
+    const [df, di] = ftIn(d.draft);
+    body.innerHTML = '<p style="margin-top:0">Depths in this app are the <b>charted depth bands</b> from NOAA charts, at low water (MLLW, the chart datum). The real depth is usually more: add the tide height at the time you pass. Dredged channels count at their maintained depth. Depths are bands, not soundings, and not for navigation.</p>' +
+      '<p class="note">How they are used: route summaries and comparisons show the share of distance in each band, the share in dredged ship channel and the least depth. Your draft and planning depth flag stretches that are shallower; "Avoid" and "Prefer" flag routes and pick the <b>Best match</b> in the route explorer. They never change your route by themselves.</p>' +
+      '<div class="two"><div><label>Units <select id="dU"><option value="ft"' + (m ? '' : ' selected') + '>feet and inches</option><option value="m"' + (m ? ' selected' : '') + '>metres</option></select></label>' +
+      (m ? '<label>Boat draft <input type="number" id="dDm" min="0" max="5" step="0.05" value="' + (d.draft ? (d.draft / 3.2808).toFixed(2) : '') + '"> m</label>'
+         : '<label>Boat draft <input type="number" id="dDf" min="0" max="15" step="1" value="' + df + '"> ft <input type="number" id="dDi" min="0" max="11" step="1" value="' + di + '"> in</label>') +
+      '<label>Planning depth <input type="number" id="dP" min="0" max="' + (m ? 15 : 50) + '" step="' + (m ? 0.1 : 1) + '" value="' + (d.plan ? (m ? (d.plan / 3.2808).toFixed(1) : Math.round(d.plan)) : '') + '"> ' + (m ? 'm' : 'ft') + '</label>' +
+      '<p class="note">Planning depth: the least depth you would sail into without watching the depth sounder. Stretches charted shallower are flagged.</p></div>' +
+      '<div><table class="cmpt dtab"><tr><th>Band (low water)</th><th>Usually</th><th>Your preference</th></tr>' + NET.dp.BINS.map(b =>
+        '<tr><td><i class="bsw" style="background:' + b.fill + ';margin-left:0"></i>' + b.label + '<small class="note ph">' + BAND_NOTE[b.k] + '</small></td><td class="note" style="margin:0">' + BAND_NOTE[b.k] + '</td><td><select data-band="' + b.k + '">' +
+        ['none', 'prefer', 'avoid'].map(v => '<option value="' + v + '"' + ((d.pref[b.k] || 'none') === v ? ' selected' : '') + '>' + {none: 'No preference', prefer: 'Prefer', avoid: 'Avoid'}[v] + '</option>').join('') + '</select></td></tr>').join('') + '</table></div></div>' +
+      '<p class="note">Saved with your planner settings in this browser' + (SAVED[S.boat] ? ', and with your vessel "' + esc(SAVED[S.boat].name) + '"' : '; choose a saved vessel (Polar…) to keep them with the boat') + '. They go into the vessel and trip files when those are built.</p>';
+    const num = id => { const e = body.querySelector('#' + id); const v = e ? parseFloat(e.value) : NaN; return isFinite(v) ? v : 0; };
+    const read = () => {
+      d.draft = m ? num('dDm') * 3.2808 : num('dDf') + num('dDi') / 12; if (!(d.draft > 0)) d.draft = null;
+      d.plan = num('dP') * (m ? 3.2808 : 1); if (!(d.plan > 0)) d.plan = null;
+    };
+    body.querySelectorAll('input').forEach(x => x.addEventListener('change', read));
+    body.querySelectorAll('select[data-band]').forEach(x => x.addEventListener('change', () => { d.pref[x.dataset.band] = x.value; }));
+    body.querySelector('#dU').addEventListener('change', e => { read(); d.unit = e.target.value; Popup.rerender(); });
+  };
+  Popup.open({title: 'Depth information', size: 'lg', render, actions: [{label: 'Cancel', onClick: c => c()},
+    {label: 'Save', primary: true, onClick: c => { document.querySelectorAll('.pop-b input').forEach(x => x.dispatchEvent(new Event('change'))); S.depth = d; if (SAVED[S.boat]) { SAVED[S.boat].depth = JSON.parse(JSON.stringify(d)); saveVessels(); } c(); syncUI(); recompute(); }}]});
+}
+const depthNoteText = () => { if (!hasDepthPrefs()) return 'Not set'; const p = depthPref(), av = NET ? NET.dp.BINS.filter(b => p[b.k] === 'avoid').map(b => b.short) : [];
+  return [draftFt() ? 'draft ' + fmtFt(draftFt()) : '', planFt() ? 'planning ' + fmtFt(planFt()) : '', av.length ? 'avoid ' + av.join(', ') + ' ft' : ''].filter(Boolean).join(' · '); };
 // without the network (file://): the old channel chain and its route files
 function chainRoutePopup() {
   let sel = [S.a, S.b], file = S.file, stage = 0;
@@ -1076,13 +1390,14 @@ function polarPopup() {
   Popup.open({title: 'Vessel polar', size: 'lg', render, actions: [
     {label: 'Cancel', onClick: c => c()},
     {label: 'Save as new vessel', onClick: () => { const n = (document.getElementById('pvName').value || '').trim() || 'My boat'; const nid = 'v' + Date.now().toString(36); SAVED[nid] = Object.assign(JSON.parse(JSON.stringify(P)), {name: n}); saveVessels(); id = nid; dirty = false; msg = 'Saved as "' + n + '" in this browser.'; Popup.rerender(); }},
-    {label: 'Use this vessel', primary: true, onClick: c => { if (dirty) { const nid = 'v' + Date.now().toString(36); SAVED[nid] = Object.assign(JSON.parse(JSON.stringify(P)), {name: P.name.replace(/ \(edited\)$/, '') + ' (edited)'}); saveVessels(); id = nid; } S.boat = id; S.spin = spin; c(); syncUI(); recompute(); }}
+    {label: 'Use this vessel', primary: true, onClick: c => { if (dirty) { const nid = 'v' + Date.now().toString(36); SAVED[nid] = Object.assign(JSON.parse(JSON.stringify(P)), {name: P.name.replace(/ \(edited\)$/, '') + ' (edited)'}); saveVessels(); id = nid; } S.boat = id; S.spin = spin; if (SAVED[id] && SAVED[id].depth) S.depth = JSON.parse(JSON.stringify(SAVED[id].depth)); c(); syncUI(); recompute(); }}
   ]});
 }
 
 // ---------- wind by segment ----------
 // Two tabs: a table of typed values, and "Detailed wind": the wind-by-segment page (wind-segments.html?embed=1)
 // on this route's legs, with barbs to drag. Both edit the same copy; Apply keeps it, Cancel drops it.
+let segFull = !matchMedia('(max-width: 700px)').matches;   // wind table: all columns on wider screens
 function segPopup() {
   const pts = routePts(), key = routeKey(), sw = JSON.parse(JSON.stringify(S.segWind[key] || [])), g = {dir: S.wdir, spd: S.wspd};
   // read the detailed tab's result back into the shared copy (when that tab is showing)
@@ -1098,10 +1413,21 @@ function segPopup() {
   const render = body => {
     const cf = cfg(), polar = cf.src === 'polar', awaCls = polar ? '' : ' class="off" title="Needs boat speed from a polar"';
     const S = {wdir: g.dir, wspd: g.spd};   // the table shows this popup's general wind
-    body.innerHTML = '<p class="note" style="margin-top:0">Blank cells use the main wind (' + S.wdir + '° at ' + S.wspd + ' kt). Direction is where the wind blows from, in degrees true. TWA is the true wind angle actually sailed (the tacking or gybing angle when beating or running). AWA is the apparent wind angle' + (polar ? '.' : ', shown only with speed from a polar.') + '</p><div style="overflow-x:auto"><table class="segtab"><tr><th>Segment</th><th>Course</th><th>From °</th><th>kt</th><th>Point of sail</th><th>TWA</th><th' + awaCls + '>AWA</th></tr>' +
-      pts.slice(0, -1).map((p, i) => { const c = sw[i] || {}, wd = c.dir != null ? c.dir : S.wdir, ws = c.spd != null ? c.spd : S.wspd;
+    // "All columns": the travel detail per segment, as on the wind page (phones start with the short table)
+    const x = segFull ? '' : ' hidden';
+    let tot = {L: 0, F: 0, T: 0};
+    const rows = pts.slice(0, -1).map((p, i) => { const c = sw[i] || {}, wd = c.dir != null ? c.dir : S.wdir, ws = c.spd != null ? c.spd : S.wspd;
         const st = p.line && p.line.length > 2 ? Object.assign({}, legState(cf, wd, ws, p.line), {hd: bearing(p, pts[i + 1])}) : sailState(cf, wd, ws, bearing(p, pts[i + 1]));
-        return '<tr><td>' + esc(p.name) + ' → ' + esc(pts[i + 1].name) + '</td><td>' + Math.round(st.hd) + '°</td><td><input type="number" min="0" max="359" step="5" data-i="' + i + '" data-f="dir" value="' + (c.dir != null ? c.dir : '') + '" placeholder="' + S.wdir + '"></td><td><input type="number" min="0" max="40" step="1" data-i="' + i + '" data-f="spd" value="' + (c.spd != null ? c.spd : '') + '" placeholder="' + S.wspd + '"></td><td>' + st.desc + '</td><td>' + Math.round(st.twa) + '°</td><td' + awaCls + '>' + (st.awa != null ? Math.round(st.awa) + '°' : '—') + '</td></tr>'; }).join('') + '</table></div>';
+        const L = pts[i + 1].d - p.d, mg = st.v / st.fac, T = L / Math.max(0.05, mg);   // made good along the course; time in still water
+        tot.L += L; tot.F += L * st.fac; tot.T += T;
+        return '<tr><td>' + esc(p.name) + ' → ' + esc(pts[i + 1].name) + '</td><td>' + Math.round(st.hd) + '°</td><td><input type="number" min="0" max="359" step="5" data-i="' + i + '" data-f="dir" value="' + (c.dir != null ? c.dir : '') + '" placeholder="' + S.wdir + '"></td><td><input type="number" min="0" max="40" step="1" data-i="' + i + '" data-f="spd" value="' + (c.spd != null ? c.spd : '') + '" placeholder="' + S.wspd + '"></td><td>' + st.desc + '</td><td>' + Math.round(st.twa) + '°</td><td' + awaCls + '>' + (st.awa != null ? Math.round(st.awa) + '°' : '—') + '</td>' +
+          '<td' + x + '>' + L.toFixed(2) + '</td><td' + x + '>' + (st.fac > 1.005 ? '+' + Math.round((st.fac - 1) * 100) + '%' : '—') + '</td><td' + x + '>' + st.v.toFixed(1) + '</td><td' + x + '>' + mg.toFixed(1) + '</td><td' + x + '>' + fmtDur(T) + '</td></tr>'; }).join('');
+    body.innerHTML = '<p class="note" style="margin-top:0">Blank cells use the main wind (' + S.wdir + '° at ' + S.wspd + ' kt). Direction is where the wind blows from, in degrees true. TWA is the true wind angle actually sailed (the tacking or gybing angle when beating or running). AWA is the apparent wind angle' + (polar ? '.' : ', shown only with speed from a polar.') + '</p>' +
+      '<label class="note" style="margin:0 0 6px"><input type="checkbox" id="segFull"' + (segFull ? ' checked' : '') + '> All columns: distance, extra distance from tacking or gybing, boat speed through the water and along the course, and time in still water</label>' +
+      '<div style="overflow-x:auto"><table class="segtab"><tr><th>Segment</th><th>Course</th><th>From °</th><th>kt</th><th>Point of sail</th><th>TWA</th><th' + awaCls + '>AWA</th>' +
+      '<th' + x + '>Dist nm</th><th' + x + ' title="Extra distance sailed when tacking or gybing">Extra dist</th><th' + x + ' title="Boat speed through the water">Boat kt</th><th' + x + ' title="Speed made good along the course, before current">Made good kt</th><th' + x + ' title="Time for the segment with no current">Time</th></tr>' + rows +
+      '<tr' + x + '><td><b>Total</b></td><td></td><td></td><td></td><td></td><td></td><td' + awaCls + '></td><td><b>' + tot.L.toFixed(1) + '</b></td><td>' + (tot.F > tot.L * 1.005 ? '+' + Math.round((tot.F / tot.L - 1) * 100) + '%' : '—') + '</td><td></td><td>' + (tot.L / tot.T).toFixed(1) + '</td><td><b>' + fmtDur(tot.T) + '</b></td></tr></table></div>';
+    body.querySelector('#segFull').addEventListener('change', e => { segFull = e.target.checked; Popup.rerender(); });
     body.querySelector('table').addEventListener('change', e => { const i = e.target.dataset.i; if (i == null) return; const v = parseFloat(e.target.value); sw[+i] = sw[+i] || {}; sw[+i][e.target.dataset.f] = isFinite(v) ? v : null; Popup.rerender(); });
   };
   const body = () => document.querySelector('.pop-b');
@@ -1616,13 +1942,20 @@ function setDisabled(el, off) { el.querySelectorAll('input,select,button').forEa
 function syncUI() {
   const quick = S.rmode === 'qtd', sail = !quick && !S.motor, polar = sail && S.src === 'polar';
   document.querySelectorAll('#rmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.rmode));
-  document.querySelectorAll('#dsrc button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.data));
   $('rmodeNote').textContent = quick ? 'Start and finish, average speed ± spread, current along the shortest channel route.' : 'Route file with corridor, wind, and vessel polar or motor speed.';
   document.querySelectorAll('#pmode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.pmode));
   const pts = routePts(), L = pts[pts.length - 1].d, alt = altFor();
-  const sub = NET ? linesText(pts) + (pts.profile ? ' · shallowest charted ' + NET.dp.shallowText(NET.dp.summarize(pts.profile)) : '')
+  // the whole route at a glance: alternatives, depth bands (route only), dredged channel share, least depth, flags
+  const rst = NET && pts.profile ? NET.dp.depthStats(pts.profile) : null, fl = rst ? depthFlags(pts.profile, rst).concat(M ? tideFlags(tideDraft(pts, pts.profile, M, refDep())) : []) : [];
+  const sub = NET ? linesText(pts) + (rst ? ' · ' + NET.dp.pct(rst.channel_nm, rst.nm) + ' in dredged channel · least charted ' + leastText(rst) : '')
     : quick ? 'Minimum-distance channel route' : (alt ? alt.name + ' ' + alt.ver : 'Channel centreline v1') + ' · corridor shown';
-  $('routeBtn').innerHTML = '<span><b>' + esc(placeLabel(S.a, true)) + ' → ' + esc(placeLabel(S.b, true)) + ' · ' + L.toFixed(1) + ' nm</b><small>' + esc(sub) + '</small></span><span>Change ›</span>';
+  $('routeBtn').innerHTML = '<span><b>' + esc(placeLabel(S.a, true)) + ' → ' + esc(placeLabel(S.b, true)) + ' · ' + L.toFixed(1) + ' nm</b><small>' + esc(sub) + '</small>' +
+    (rst ? NET.dp.binBarSVG(rst, {width: 200, height: 8}) : '') + (fl.length ? '<small class="flagl ' + fl[0].cls + '">⚠ ' + esc(fl.map(f => f.text).join('; ')) + '</small>' : '') + '</span><span>Change ›</span>';
+  const xq = $('xq'), many = NET && pts.reaches && pts.reaches.length;
+  xq.hidden = !many;
+  if (many) xq.innerHTML = '<span class="note">Explore routes between these ends:</span>' + xTags().map(t => '<button type="button" class="btn sm" data-x="' + t + '">' + TAGS[t] + '</button>').join('');
+  $('depthBtn').disabled = !NET; $('depthNote').textContent = NET ? depthNoteText() : 'needs the route network';
+  renderAccess(pts);
   drawMiniMap();
   $('from').value = S.from; $('days').value = S.days; $('daysOut').textContent = S.days;
   const hr = S.hours, hopt = from => Array.from({length: 9}, (_, i) => i * 3).filter(h => from ? h < 24 : h > 0).map(h => '<option value="' + h + '">' + String(h).padStart(2, '0') + ':00</option>').join('');
@@ -1644,14 +1977,38 @@ function syncUI() {
 }
 function cfg() {
   const pts = routePts();
-  return {pts, quick: S.rmode === 'qtd', motor: S.motor, src: S.src, avg: S.avg, P: vessel(S.boat), spin: S.spin, effUp: S.effUp, effDn: S.effDn, tack: S.tack, gybe: S.gybe, wdir: S.wdir, wspd: S.wspd, segWind: S.segWind[routeKey()]};
+  return {pts, quick: S.rmode === 'qtd', motor: S.motor, src: S.src, avg: S.avg, P: vessel(S.boat), spin: S.spin, effUp: S.effUp, effDn: S.effDn, tack: S.tack, gybe: S.gybe, wdir: S.wdir, wspd: S.wspd, segWind: S.segWind[routeKey()], access: accessCfg(pts)};
+}
+// Route access (round 9): per end, a list of effects on the access segment between the stop and the route.
+// Current applies only where the access segment is long enough to meet any (a developer rule for now:
+// at least ACC_CUR_NM); shorter ones run inside a marina or harbour.
+const ACC_CUR_NM = 0.3;
+const accInfo = (pts, end) => (pts.accessInfo || []).find(x => x.end === end);
+function accessCfg(pts) {
+  const A = S.access || DEF.access, one = e => { const a = accInfo(pts, e), o = Object.assign({}, DEF.access[e], A[e]); o.cur = !!(o.cur && a && a.nm >= ACC_CUR_NM); return o; };
+  return {spd: A.spd > 0 ? A.spd : 5, start: one('start'), finish: one('finish')};
+}
+function renderAccess(pts) {
+  const A = S.access, rows = ['start', 'finish'].map(e => {
+    const a = accInfo(pts, e), o = A[e]; if (!a) return '';
+    const canCur = a.nm >= ACC_CUR_NM, min = Math.round(a.nm / (A.spd || 5) * 60);
+    return '<div class="accrow" data-end="' + e + '"><b>' + (e === 'start' ? 'Start' : 'Finish') + ':</b> ' + esc(a.name) + ' · ' + a.nm.toFixed(2) + ' nm, default ' + (o.ignore ? '<s>' + min + ' min</s>' : min + ' min') + '<div class="acceff">' +
+      '<label' + (canCur ? '' : ' class="off" title="Too short to meet any current (inside the marina or harbour)"') + '><input type="checkbox" data-f="cur"' + (o.cur && canCur ? ' checked' : '') + (canCur ? '' : ' disabled') + '> Current</label>' +
+      '<label><input type="checkbox" data-f="user"' + (o.user ? ' checked' : '') + '> User-defined <input type="number" data-f="extra" min="0" max="240" step="5" value="' + (o.extra || 0) + '"' + (o.user ? '' : ' disabled') + ' aria-label="Extra minutes"> min</label>' +
+      '<label><input type="checkbox" data-f="ignore"' + (o.ignore ? ' checked' : '') + '> Ignore the default for this access segment</label></div></div>';
+  }).join('');
+  $('accBox').hidden = !rows;
+  const tot = ['start', 'finish'].reduce((s, e) => { const a = accInfo(pts, e), o = A[e]; return s + (a && !o.ignore ? a.nm / (A.spd || 5) * 60 : 0) + (a && o.user ? Math.max(0, o.extra || 0) : 0); }, 0);
+  $('accNote').textContent = rows ? '· ' + Math.round(tot) + ' min in all' : '';
+  $('accBody').innerHTML = '<p class="note" style="margin:2px 0 6px">The access segments join each stop to the route (dotted on the map). By default they are motored at the access speed.</p>' +
+    '<label>Access speed <input type="number" id="accSpd" min="1" max="15" step="0.5" value="' + (A.spd || 5) + '"> kt</label>' + rows;
 }
 let waitOpts = null;
 function routeStations() { return [...new Set(routePts().map(p => p.sta).filter(Boolean))]; }
 function setLoading(on, text) { $('ov').classList.toggle('loading', on); $('cmp').classList.toggle('loading', on); if (text != null) $('dataNote').textContent = text; }
 function recompute(opts) {
   opts = opts || {};
-  let noaa = null;
+  let noaa = null, still = false;
   if (S.data === 'noaa') {
     const days = daysList(), keys = routeStations(), tuA = days[0].t0 - 48, tuB = days[days.length - 1].t0 + 24 + 52;
     const r = NOAA.ensure(keys, tuA, tuB, (d, n) => setLoading(true, 'Loading NOAA predictions… ' + d + ' of ' + n + ' station-months'));
@@ -1664,8 +2021,9 @@ function recompute(opts) {
     const miss = NOAA.missing(keys), retryBtn = ' <button type="button" class="btn" data-retry style="min-height:30px;padding:2px 10px;font-size:13px">Retry</button>';
     const errs = NOAA.errors(keys).slice(0, 2).map(esc).join('; ');
     if (miss.length === keys.length) {
-      // nothing usable: show synthetic currents, but keep "NOAA predictions" selected so a retry or a later visit uses NOAA
-      setLoading(false); $('dataNote').innerHTML = 'Could not load NOAA predictions (' + errs + '). Showing synthetic currents for now.' + retryBtn;
+      // nothing usable: no made-up currents; times are in still water until a retry works
+      still = true;
+      setLoading(false); $('dataNote').innerHTML = '<b class="warn">Could not load NOAA current predictions</b> (' + errs + '). Times below are in still water, with no current.' + retryBtn;
     } else {
       noaa = NOAA.store;
       const lo = routePts().filter(p => p.conf === 'i' || p.conf === 'n').map(p => p.name);
@@ -1673,8 +2031,9 @@ function recompute(opts) {
       setLoading(false); $('dataNote').innerHTML = esc('NOAA CO-OPS predictions, ' + (keys.length - miss.length) + ' stations along this route (shallowest bin). Curves are rebuilt from max and slack times, and blended between stations with a time shift.' + (lo.length ? ' No station near ' + lo.join(', ') + ': low confidence.' : '')) +
         (miss.length ? ' <b>Could not load ' + esc(mnames.join(', ')) + '</b> (' + errs + '): interpolated from neighbouring stations there.' + retryBtn : '');
     }
-  } else setLoading(false, 'Synthetic currents: a made-up tide shaped like NOAA predictions, for comparison.');
-  M = buildModel(Object.assign(cfg(), {noaa}));
+  } else setLoading(false, 'Test mode (?src=synth): synthetic currents, a made-up tide shaped like NOAA predictions.');
+  lastCur = {noaa, still};   // the comparisons sail other routes with the same currents
+  M = buildModel(Object.assign(cfg(), {noaa, still}));
   R = computeAll(); updateScale(opts.resetScale);
   if (!S.cands) { S.cands = []; S.ref = null; R.days.filter(d => d.best >= 0).sort((a, b) => b.cells[b.best].ben - a.cells[a.best].ben).slice(0, 3).forEach(d => addCand(d)); sortCands(); }
   const lab = S.pmode === 'dep' ? 'departure' : 'arrival', vbar = M.L / (M.vk.reduce((a, v) => a + 1 / v, 0) / M.n) / M.L;
@@ -1683,10 +2042,11 @@ function recompute(opts) {
     (S.rmode === 'qtd' || S.motor ? S.avg + ' kt' : 'about ' + vbar.toFixed(1) + ' kt made good through the water') + ' · coloured by ' + METRIC[S.metric][0];
   $('metricNote').textContent = METRIC[S.metric][1];
   renderCompare(opts.resetAxis); save();
+  // tide heights for the draft check (only when a draft is set); the route button updates when they arrive
+  if (NET && draftFt() && S.data === 'noaa') { const ds = daysList(); TIDE.load(ds[0].t0, ds[ds.length - 1].t0 + 24, () => syncUI()); }
 }
 const num = (v, d) => { const x = parseFloat(v); return isFinite(x) ? x : d; };
 $('dataNote').addEventListener('click', e => { if (!e.target.closest('[data-retry]')) return; NOAA.retry(); recompute({resetScale: true, resetAxis: true}); });
-$('dsrc').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.data) return; S.data = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 $('rmode').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.rmode) return; S.rmode = b.dataset.v; syncUI(); recompute({resetScale: true}); });
 // switching Departure <-> Arrival keeps each candidate as the same trip: its marker moves to that trip's arrival (or departure) time
 $('pmode').addEventListener('click', e => {
@@ -1699,8 +2059,17 @@ $('pmode').addEventListener('click', e => {
   });
   S.pmode = b.dataset.v; syncUI(); recompute({resetScale: true, resetAxis: true});
 });
-$('routeBtn').addEventListener('click', routePopup);
-$('map').addEventListener('click', routePopup);
+$('routeBtn').addEventListener('click', () => routePopup());
+$('xq').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) routePopup({view: 'all', pick: b.dataset.x}); });
+$('depthBtn').addEventListener('click', depthPopup);
+$('accBody').addEventListener('change', e => {
+  const t = e.target, A = S.access = JSON.parse(JSON.stringify(Object.assign({}, DEF.access, S.access)));
+  if (t.id === 'accSpd') { const v = parseFloat(t.value); if (v > 0) A.spd = v; }
+  else { const row = t.closest('[data-end]'); if (!row) return; const o = A[row.dataset.end], f = t.dataset.f;
+    if (f === 'extra') { const v = parseFloat(t.value); o.extra = isFinite(v) ? Math.max(0, v) : 0; } else o[f] = t.checked; }
+  syncUI(); recompute();
+});
+$('map').addEventListener('click', () => routePopup());
 $('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
 let daysT = 0;
 $('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; clearTimeout(daysT); daysT = setTimeout(() => recompute(), 150); });

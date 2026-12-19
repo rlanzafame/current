@@ -28,16 +28,20 @@ export function depthSampler(dir) {
   const cover = index(load('coverage_4')), H = index(load('harbour_227')), A = index(load('approach_232'));
   // dredged channels are charted as dredged areas (DRVAL1 = maintained depth), not depth areas
   const DH = index(opt('harbour_228')), DA = index(opt('approach_233'));
-  // q = [lon, lat]; returns {min, max} in metres (max may be null) or null where no depth area is charted
-  return q => { const a = cover(q) ? DH(q) || H(q) || DA(q) || A(q) : DA(q) || A(q) || DH(q) || H(q); return a ? {min: a.p.DRVAL1, max: a.p.DRVAL2 ?? null} : null; };
+  // q = [lon, lat]; returns {min, max, ch} in metres (max may be null; ch = 1 inside a dredged channel) or null
+  // where no depth area is charted
+  return q => {
+    const h = cover(q), d = h ? DH(q) || DA(q) : DA(q) || DH(q), a = h ? DH(q) || H(q) || DA(q) || A(q) : DA(q) || A(q) || DH(q) || H(q);
+    return a ? {min: a.p.DRVAL1, max: a.p.DRVAL2 ?? null, ch: d ? 1 : 0} : null;
+  };
 }
 
 // Depth along a [lat, lon] line, sampled every stepM metres and merged into runs of the same band:
-// [[from_nm, to_nm, min_m, max_m], ...] (min/max null where nothing is charted).
+// [[from_nm, to_nm, min_m, max_m, ch], ...] (min/max null where nothing is charted; ch 1 in a dredged channel).
 export function profile(sample, line, stepM = 50) {
   const runs = []; let d = 0;
-  const push = (d0, d1, z) => { const r = runs.at(-1), mn = z ? z.min : null, mx = z ? z.max : null;
-    if (r && r[2] === mn && r[3] === mx) r[1] = d1; else runs.push([d0, d1, mn, mx]); };
+  const push = (d0, d1, z) => { const r = runs.at(-1), mn = z ? z.min : null, mx = z ? z.max : null, ch = z ? z.ch || 0 : 0;
+    if (r && r[2] === mn && r[3] === mx && r[4] === ch) r[1] = d1; else runs.push([d0, d1, mn, mx, ch]); };
   for (let k = 1; k < line.length; k++) {
     const a = line[k - 1], b = line[k], seg = haversineNm(a, b), n = Math.max(1, Math.ceil(seg * 1852 / stepM));
     for (let s = 0; s < n; s++) {
@@ -47,5 +51,5 @@ export function profile(sample, line, stepM = 50) {
     d += seg;
   }
   const r3 = x => Math.round(x * 1000) / 1000;
-  return runs.map(([a, b, mn, mx]) => [r3(a), r3(b), mn, mx]);
+  return runs.map(([a, b, mn, mx, ch]) => [r3(a), r3(b), mn, mx, ch]);
 }

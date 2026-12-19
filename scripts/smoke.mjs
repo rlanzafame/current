@@ -153,8 +153,9 @@ await check('review: key 1 marks OK and moves on; the mark is kept', async () =>
   const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"status":"ok"/.test(r) || r; });
 
 // planner: routes from the route network, NOAA outline map
-await open('mockups/planner-v2.html', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
-await sleep(1500);
+// ?src=synth: the made-up tide, so the checks don't depend on reaching NOAA
+await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && window.__planner.started && window.__planner.M && document.querySelector('#map svg')`});
+await sleep(500);
 await check('planner: loads without script errors and draws the NOAA outline', async () => {
   tilesOnly(); const n = await ev(`document.querySelectorAll('#map svg polyline').length`); return noErrors() === true && n > 20 || `${noErrors()} polylines ${n}`; });
 await check('planner: the route comes from the route network, with each leg\'s line and a depth profile', async () => {
@@ -163,10 +164,44 @@ await check('planner: the route comes from the route network, with each leg\'s l
 await check('planner: a line choice in the route picker changes the route', async () => {
   const L0 = await ev(`__planner.M.L`);
   await ev(`document.getElementById('routeBtn').click()`); await sleep(300);
-  await ev(`document.querySelector('input[data-reach=pinole][value=shore]').click()`); await sleep(200);
+  await ev(`(() => { const s = document.querySelector('select[data-reach=pinole]'); s.value = 'shore'; s.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(200);
   await ev(`[...document.querySelectorAll('button')].find(b => b.textContent === 'Use this route').click()`); await sleep(800);
   const r = await ev(`JSON.stringify({p: __planner.S.prefs, L: __planner.M.L, btn: document.getElementById('routeBtn').textContent})`), o = JSON.parse(r);
   return o.p.pinole === 'shore' && Math.abs(o.L - L0) > 0.05 && /Pinole/.test(o.btn) || r; });
+await check('planner: the route explorer lists every combination, steps with the arrows, and Use applies it', async () => {
+  await ev(`__planner.S.prefs = {}; __planner.recompute({resetScale: true})`); await sleep(500);
+  await ev(`document.querySelector('#xq [data-x=longest]').click()`); await sleep(500);
+  const r = await ev(`JSON.stringify({rows: document.querySelectorAll('table.cmpt tr[data-j]').length, on: document.querySelector('table.cmpt tr.on td:last-child').textContent, cur: [...document.querySelectorAll('table.cmpt th')].some(t => t.textContent === 'With current'), info: document.querySelector('.xinfo b').textContent})`), o = JSON.parse(r);
+  await ev(`document.querySelector('.xinfo [data-step="1"]').click()`); await sleep(400);
+  const info2 = await ev(`document.querySelector('.xinfo b').textContent`);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Use this route').click()`); await sleep(800);
+  const applied = await ev(`JSON.stringify(__planner.S.prefs)`);
+  return o.rows >= 2 && /Longest/.test(o.on) && o.cur && info2 !== o.info && applied !== '{}' && noErrors() === true || `${r} | ${info2} | ${applied} | ${noErrors()}`; });
+await check('planner: Compare alternatives shows one reach, with depth for that reach', async () => {
+  await ev(`document.getElementById('routeBtn').click()`); await sleep(400);
+  await ev(`document.querySelector('[data-cmp]').click()`); await sleep(400);
+  const r = await ev(`JSON.stringify({rows: document.querySelectorAll('table.cmpt tr[data-j]').length, head: document.querySelector('.xhead b').textContent, th: [...document.querySelectorAll('table.cmpt th')].map(t => t.textContent).join('|')})`), o = JSON.parse(r);
+  await ev(`document.getElementById('xBack').click()`); await sleep(300);
+  const back = await ev(`!!document.querySelector('select[data-reach]')`);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Cancel').click()`);
+  return o.rows >= 2 && /Compare alternatives/.test(o.head) && /this reach/.test(o.th) && back || r; });
+await check('planner: Depth information saves draft and preferences, and the route shows depth notes', async () => {
+  await ev(`__planner.S.prefs = {}; __planner.recompute({resetScale: true})`); await sleep(400);
+  await ev(`document.getElementById('depthBtn').click()`); await sleep(300);
+  await ev(`(() => { const f = document.getElementById('dDf'); f.value = 30; f.dispatchEvent(new Event('change')); const s = document.querySelector('select[data-band=b0]'); s.value = 'avoid'; s.dispatchEvent(new Event('change')); })()`);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Save').click()`); await sleep(400);
+  const r = await ev(`JSON.stringify({d: __planner.S.depth, note: document.getElementById('depthNote').textContent, flag: (document.querySelector('#routeBtn .flagl') || {}).textContent || '', best: !!document.querySelector('#xq [data-x="best match"]')})`), o = JSON.parse(r);
+  await ev(`__planner.S.depth = {draft: null, plan: null, unit: 'ft', pref: {}}; __planner.recompute({}); document.querySelector('#rmode button[data-v=qtd]').click()`); await sleep(300);
+  return o.d.draft === 30 && o.d.pref.b0 === 'avoid' && /draft 30 ft/.test(o.note) && /draft/.test(o.flag) && o.best || r; });
+await check('planner: route access effects change the access time and reach the model', async () => {
+  await ev(`document.getElementById('accBox').open = true`);
+  const before = await ev(`JSON.stringify({a0: __planner.M.a0, note: document.getElementById('accNote').textContent})`);
+  await ev(`(() => { const c = document.querySelector('[data-end=start] input[data-f=ignore]'); c.checked = true; c.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(500);
+  await ev(`(() => { const c = document.querySelector('[data-end=finish] input[data-f=user]'); c.checked = true; c.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(300);
+  await ev(`(() => { const n = document.querySelector('[data-end=finish] input[data-f=extra]'); n.value = 25; n.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(500);
+  const r = await ev(`JSON.stringify({ign: __planner.M.accA.start.ignore, dw1: __planner.M.dw1, note: document.getElementById('accNote').textContent})`), o = JSON.parse(r), b = JSON.parse(before);
+  await ev(`__planner.S.access = undefined; __planner.S.access = JSON.parse(JSON.stringify({spd: 5, start: {cur: true, user: false, extra: 0, ignore: false}, finish: {cur: true, user: false, extra: 0, ignore: false}})); __planner.recompute({})`); await sleep(300);
+  return b.a0 > 0 && o.ign === true && Math.abs(o.dw1 - 25 / 60) < 1e-9 && o.note !== b.note && noErrors() === true || before + ' ' + r; });
 await check('planner: detailed mode with a polar sails every bend and gives finite speeds', async () => {
   await ev(`(() => { const S = __planner.S; S.rmode = 'drd'; S.src = 'polar'; S.prefs = {}; __planner.recompute({resetScale: true}); })()`); await sleep(800);
   const r = await ev(`JSON.stringify({ok: __planner.M.vk.every(v => isFinite(v) && v > 0), n: __planner.M.segInfo.length, err: ${JSON.stringify('')}})`), o = JSON.parse(r);
@@ -186,8 +221,18 @@ await check('planner: the Detailed wind tab edits this route\'s wind, and Apply 
   const r = await ev(`JSON.stringify(Object.entries(__planner.S.segWind).filter(([k]) => k.startsWith('net:')).map(([k, v]) => v[2]))`);
   await ev(`document.querySelector('#rmode button[data-v=qtd]').click()`);
   return typed === '90' && /"dir":90/.test(r) && noErrors() === true || `table ${typed}, stored ${r}, ${noErrors()}`; });
-await open('mockups/planner-v2.html?map=sketch', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
-await check('planner ?map=sketch: keeps the hand-drawn map', async () => { tilesOnly(); return noErrors(); });
+await check('planner: the wind table\'s "All columns" switch shows distance, speed and time per segment', async () => {
+  await ev(`document.querySelector('#rmode button[data-v=drd]').click()`); await sleep(500);
+  await ev(`document.getElementById('segBtn').click()`); await sleep(300);
+  const vis = () => ev(`(() => { const th = [...document.querySelectorAll('.segtab th')].find(t => t.textContent === 'Dist nm'); return !!th && !th.hidden; })()`);
+  const a = await vis(); await ev(`document.getElementById('segFull').click()`); await sleep(200); const b = await vis();
+  const tot = await ev(`[...document.querySelectorAll('.segtab td')].some(t => t.textContent === 'Total')`);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Cancel').click()`); await ev(`document.querySelector('#rmode button[data-v=qtd]').click()`); await sleep(300);
+  return a !== b && tot || `before ${a}, after ${b}, total row ${tot}`; });
+await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && window.__planner.started && document.querySelector('#map svg')`});
+await check('planner: no synthetic-currents button; ?src=synth is a test switch only', async () => {
+  tilesOnly(); const r = await ev(`JSON.stringify({btn: !!document.getElementById('dsrc'), data: __planner.S.data, note: document.getElementById('dataNote').textContent})`), o = JSON.parse(r);
+  return !o.btn && o.data === 'synth' && /Test mode/.test(o.note) && noErrors() === true || r; });
 
 ws.close(); proc.kill(); server.close();
 await sleep(300); await rm(prof, {recursive: true, force: true}).catch(() => {});

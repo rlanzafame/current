@@ -205,7 +205,7 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
   </div>
 </main>
 <script type="module">
-import {PORTS, routePath, bearing, SHORE, RIVER, SACR, BOATS, genPolar, sailState, legState, fmtDur} from '../src/model.js';
+import {PORTS, routePath, bearing, BOATS, genPolar, sailState, legState, fmtDur} from '../src/model.js';
 import {norm, signed, resolve, encode, alignWith, twa, fromDrag, pointOfSail} from '../src/wind.js';
 import {newMeta, withMeta, touch, store, newId, slug, download, pickFile, metaDialog, SaveStatus} from '../src/appfile.js';
 
@@ -272,7 +272,7 @@ fetch('../data/shoreline-coarse.json').then(r => r.json()).then(j => { NOAA_SHOR
 function drawBase() {
   svg.innerHTML = ''; gBase = el('g', {}, svg); gBarbs = el('g', {}, svg);
   const path = l => l.map((p, i) => (i ? 'L' : 'M') + proj(p[0], p[1]).map(v => v.toFixed(1)).join(',')).join('');
-  (NOAA_SHORE || SHORE.concat([RIVER, SACR])).forEach(l => el('path', {d: path(l), class: 'land'}, gBase));
+  (NOAA_SHORE || []).forEach(l => el('path', {d: path(l), class: 'land'}, gBase));
   for (let i = 0; i < nSeg(); i++) {
     const d = path(legLine(i).map(q => [q[1], q[0]]));
     el('path', {d, class: 'rt' + (S.sel.has(i) ? ' sel' : '')}, gBase);
