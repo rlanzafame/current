@@ -4,22 +4,21 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
-Last capture: 2026-12-19T15:14:00Z
+Last capture: 2026-12-20T04:46:38Z
 Next number: 30
 
 ## Needs you
 
-- **Q29** [review] Round 11: check Carquinez (Benicia and Martinez now join the strait route at Off Benicia and Off Martinez), the Carquinez Bridge (straight, south of the main pier), Davis Point and Off Pittsburg. Is Off Benicia in the right place? Trips from Benicia heading east first swing south-west to it. Look: [Berkeley → Benicia at the bridge](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html?a=berkeley&b=benicia&zoom=carquinez) · [Benicia → Pittsburg at Off Benicia](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html?a=benicia&b=pittsburg&zoom=benicia_j) · [Alameda → Pittsburg at Off Pittsburg](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html?a=alameda&b=pittsburg&zoom=pittsburg_j) · `mockups/reach-ends.html` *(12-19)*
 - **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [reach ends page](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
 
 ## Claude can do
 
 - **T8** [screens] Phone pass for the wind page, Compare alternatives and the route access box. *(12-18)*
 - **T9** [network] More route access areas, like Carquinez. *(12-18)*
-- **T10** [data] Retry the tide stations that returned 502: 9414863, 9415144, 9416841, 9415064. *(12-18)*
-- **T11** [data] SFBOFS and the other deferred data ideas in FUTURE_IDEAS.md. *(12-18)*
 
 ## Doing
+
+- **T11** [data] SFBOFS and the other deferred data ideas in FUTURE_IDEAS.md. Overnight 12-20, round12. *(12-18)*
 
 ## Parked
 
@@ -27,6 +26,9 @@ Next number: 30
 - **I19** [workflow] Other tools for starting projects, besides the `new-pages-repo` skill: a GitHub template repo, one shared publish workflow that every repo calls, a hook that warns when a push leaves "Latest build" unchanged, a plugin to carry the setup to another machine. *(12-18)*
 
 ## Done
+
+- **T10** [data] Tide stations → all answer now. The draft check uses the nearest of 9 stations by distance (was 3, by longitude): San Francisco, Alameda, Richmond, Mare Island, Martinez, Port Chicago, Antioch, Rio Vista, Stockton. 9416841 is Arena Cove (outer coast), not used. round12. *(12-20)*
+- **Q29** [review] Round 11 → "it's all good enough. Give me merge instructions." The user merges round11 into main. *(12-20)*
 
 - **Q7** [network] Access join curves → "depends on how long it is. Do motoring for now, but let me know if these things get long (they should not be)." Today 0.35–0.60 nm (Stockton, Ayala, Rio Vista longest); a test fails above 0.65 nm, round11. *(12-19)*
 

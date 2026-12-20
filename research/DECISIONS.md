@@ -238,6 +238,7 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
   - Reversed routes need no special handling, because the projection flips the sign.
   - **Waypoint stations:** each waypoint is assigned a NOAA station, listed in the mockup's `WP` and `STATIONS` tables. The low-confidence stretches are Jersey Point and Prisoners Point (no station; interpolated between Antioch Route 160 and Vulcan Island) and Stockton Sailing Club (nearest station Vulcan Island, 2.8 nm away).
   - **Rejected station:** Fleming Point (PCT0596) was rejected for the Berkeley flats. Its axis runs across the route, so it misrepresents the current along it.
+- **Tide height for the draft check (round 12, 2026-12-20):** high/low predictions (MLLW, ft) from the nearest of nine water-level stations by distance: San Francisco 9414290, Alameda 9414750, Richmond 9414863, Mare Island 9415218, Martinez-Amorco 9415102, Port Chicago 9415144, Antioch 9415064, Rio Vista 9415316, Stockton 9414883 (subordinate). Round 10 used three stations by longitude only, which put the whole Delta on Martinez. If a station fails to load, the next nearest loaded one is used. The four stations that returned 502 on 12-18 all answer now; 9416841 turned out to be Arena Cove on the outer coast and is not used.
 
 ## Post-trip analysis
 - Compare the plan against what actually happened, from a **GPX upload or manual times**, and explain the deviations.
