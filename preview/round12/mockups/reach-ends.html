@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reach ends and joins (draft)</title>
+<link rel="stylesheet" href="../vendor/leaflet-1.9.4/leaflet.css">
+<style>
+  :root { --ink: #1d2733; --mute: #5b6775; --line: #d6dbe1; --bg: #f6f7f9; --accent: #c2185b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+  body { display: grid; grid-template-columns: 400px 1fr; height: 100vh; }
+  #panel { overflow-y: auto; background: var(--bg); border-right: 1px solid var(--line); padding: 12px 14px; }
+  h1 { font-size: 17px; margin: 0 0 4px; } h2 { font-size: 14px; margin: 14px 0 4px; }
+  .note { font-size: 12.5px; color: var(--mute); }
+  label.f { display: grid; grid-template-columns: 6em minmax(0, 1fr); align-items: center; gap: 6px; margin: 5px 0; font-size: 13px; }
+  select, button { font: inherit; padding: 4px 8px; border: 1px solid var(--line); background: #fff; border-radius: 5px; color: var(--ink); min-height: 32px; max-width: 100%; }
+  label.f select { width: 100%; }
+  button { cursor: pointer; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .facts b { font-weight: 500; color: var(--mute); }
+  ul.joins { list-style: none; padding: 0; margin: 0; }
+  ul.joins li { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; margin: 4px 0; cursor: pointer; font-size: 13px; }
+  ul.joins li:hover, ul.joins li.on { border-color: var(--accent); }
+  .k { display: inline-block; width: 22px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 4px; }
+  .sq { display: inline-block; width: 9px; height: 9px; border: 2px solid var(--ink); vertical-align: middle; margin-right: 4px; }
+  #map { height: 100vh; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 48vh 1fr; } #map { height: 48vh; order: -1; } #panel { border-right: 0; } }
+</style>
+</head>
+<body>
+<div id="panel">
+  <h1>Reach ends and joins <span class="note">(draft for review)</span></h1>
+  <p class="note">Today every alternative of a reach runs into one shared waypoint, so lines bunch into a point and routes turn sharply there. Proposed: each <b>reach end</b> is a set of waypoints, one per alternative, and a route joins one reach to the next (or a route access segment to the route) by a curve between them. Nothing here changes the planner yet. <a href="../index.html">All pages</a> · <a href="review-lines.html">Review route lines</a></p>
+  <label class="f">Start <select id="a"></select></label>
+  <label class="f">Finish <select id="b"></select></label>
+  <div id="reaches"></div>
+  <label class="note"><input type="checkbox" id="old" checked> Show today's line (grey) under the joined one</label>
+  <h2>This route</h2>
+  <div id="facts" class="facts"></div>
+  <h2>Joins <span class="note">(tap one to zoom)</span></h2>
+  <ul class="joins" id="joins"></ul>
+  <h2>Key</h2>
+  <div class="note"><span class="k" style="border-color:#c2185b"></span>joined route · <span class="k" style="border-color:#8a96a3;border-top-style:dashed"></span>today's route · <span class="sq" style="background:#1f4e99"></span>reach end waypoints (blue ship channel, green small-boat line, orange near shore) · purple outline: route access area</div>
+  <h2>Route access area (draft)</h2>
+  <div id="area" class="note"></div>
+  <h2>For the next review</h2>
+  <ul class="note" style="padding-left:18px;margin:4px 0">
+    <li>The waypoints are placed 0.3 nm along each line from today's node. The data can place any of them (<code>reaches.&lt;id&gt;.ends</code>), for example to fan the alternatives across a passage.</li>
+    <li>Whether a join should be drawn as a curve or a straight line between the two waypoints.</li>
+    <li>In the route inspector, a reach could show its two ends as short bars across the alternatives, and the explorer's reach strip could start each reach at its end waypoints.</li>
+  </ul>
+</div>
+<div id="map"></div>
+<script src="../vendor/leaflet-1.9.4/leaflet.js"></script>
+<script type="module">
+import {attachPlaces, routeLine, joinedLine, reachEnds, edgeLine, isAccess, areaOf, LINES, JOIN_NM} from '../src/network.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const [raw, lib, shore] = await Promise.all(['network.draft.json', 'places.json', 'shoreline.json'].map(f => fetch('../data/' + f).then(r => r.json())));
+const net = attachPlaces(raw, lib).net, ENDS = reachEnds(net);
+const COL = {channel: '#1f4e99', smallboat: '#1b7f4b', shore: '#b45f06'};
+const nodeName = id => net.nodes[id]?.name || id;
+const optLabel = (r, l) => l === 'channel' ? 'Ship channel' : (net.reaches[r].options?.[l]?.label || LINES[l]).split(/[:(]/)[0].trim();
+
+// ---------- map: shoreline, every line faint ----------
+const map = L.map('map', {zoomSnap: 0.25});
+map.getContainer().style.background = '#f4f7fa';
+L.geoJSON(shore, {renderer: L.canvas({padding: 0.3}), interactive: false, style: () => ({color: '#3b3f46', weight: 1})}).addTo(map);
+L.control.scale({imperial: true, metric: true}).addTo(map);
+for (const e of raw.edges) L.polyline(edgeLine(net, e), {color: isAccess(net, e) ? '#6a4fa3' : COL[e.line] || '#1f4e99', weight: 1.5, opacity: 0.3, dashArray: isAccess(net, e) ? '1 5' : null, interactive: false}).addTo(map);
+for (const [id, a] of Object.entries(net.areas || {})) {
+  const pts = [...a.stops, ...a.ends].map(k => L.latLng(net.nodes[k].lat, net.nodes[k].lon)), bb = L.latLngBounds(pts).pad(0.35);
+  L.rectangle(bb, {color: '#6a4fa3', weight: 1.5, dashArray: '4 4', fill: true, fillOpacity: 0.05, interactive: false}).bindTooltip(a.name, {permanent: true, direction: 'top', className: ''}).addTo(map);
+}
+const g = L.layerGroup().addTo(map);
+
+// ---------- controls ----------
+const places = Object.entries(net.places);
+// ?a=<place>&b=<place>&zoom=<node id>: open on a route and zoom to one join (links for review)
+const qs = new URLSearchParams(location.search), pick = (k, d) => net.places[qs.get(k)] ? qs.get(k) : d;
+for (const [k, s] of [['a', pick('a', 'alameda')], ['b', pick('b', 'pittsburg')]]) { $(k).innerHTML = places.map(([id, p]) => `<option value="${id}"${id === s ? ' selected' : ''}>${esc(p.name || nodeName(p.node))}</option>`).join(''); $(k).onchange = draw; }
+$('old').onchange = draw;
+const prefs = {};
+
+function draw() {
+  g.clearLayers();
+  const r = routeLine(net, $('a').value, $('b').value, prefs);
+  if (!r) { $('facts').textContent = 'No route between these places.'; return; }
+  const j = joinedLine(net, r.parts);
+  // reach dropdowns for the reaches on this route
+  $('reaches').innerHTML = r.reaches.map(id => {
+    const have = [...new Set(net.edges.filter(e => e.reach === id).map(e => e.line))], cur = r.parts.find(p => p.e.reach === id).e.line;
+    return `<label class="f">${esc(net.reaches[id].name.split(' (')[0])} <select data-r="${id}">${have.map(l => `<option value="${l}"${l === cur ? ' selected' : ''}>${esc(optLabel(id, l))}</option>`).join('')}</select></label>`;
+  }).join('');
+  $('reaches').querySelectorAll('select').forEach(s => s.onchange = () => { prefs[s.dataset.r] = s.value; draw(); });
+  if ($('old').checked) L.polyline(r.line, {color: '#8a96a3', weight: 4, dashArray: '6 6', opacity: 0.9, interactive: false}).addTo(g);
+  L.polyline(j.line, {color: '#c2185b', weight: 3.5, interactive: false}).addTo(g);
+  // the reach end waypoints of every reach this route crosses, every alternative
+  for (const id of r.reaches) for (const end of ['from', 'to']) for (const [l, w] of Object.entries(ENDS[id][end].pts))
+    L.marker(w.at, {icon: L.divIcon({className: '', iconSize: [10, 10], html: `<div style="width:10px;height:10px;background:${COL[l]};border:2px solid #1d2733"></div>`})})
+      .bindTooltip(`${esc(net.reaches[id].name.split(' (')[0])}, ${end === 'from' ? 'start' : 'end'}: ${esc(optLabel(id, l))}${w.given ? ' (placed in the data)' : ` (${w.nm.toFixed(2)} nm from ${esc(nodeName(ENDS[id][end].node))})`}`).addTo(g);
+  for (const x of j.joins) for (const p of x.at) L.circleMarker(p, {radius: 4, color: '#c2185b', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false}).addTo(g);
+  map.fitBounds(L.latLngBounds(r.line).pad(0.08));
+  $('facts').innerHTML = `<b>Today</b><span>${r.length.toFixed(2)} nm, through every shared waypoint</span><b>Joined</b><span>${j.length.toFixed(2)} nm (${(j.length - r.length).toFixed(2)} nm), ${j.joins.filter(x => x.kind === 'reach end').length} reach ends and ${j.joins.filter(x => x.kind === 'access').length} access joins</span>`;
+  $('joins').innerHTML = j.joins.map((x, k) => {
+    const a = r.parts[x.i - 1].e, b = r.parts[x.i].e, what = e => isAccess(net, e) ? 'access segment' : e.reach ? optLabel(e.reach, e.line) : 'shared line';
+    return `<li data-k="${k}"><b>${esc(nodeName(x.node))}</b> · ${x.kind}<br><span class="note">${esc(what(a))} → ${esc(what(b))}; cut back ${x.cut[0].toFixed(2)} and ${x.cut[1].toFixed(2)} nm</span></li>`;
+  }).join('');
+  $('joins').querySelectorAll('li').forEach(li => li.onclick = () => {
+    $('joins').querySelectorAll('li').forEach(o => o.classList.toggle('on', o === li));
+    const x = j.joins[+li.dataset.k]; map.fitBounds(L.latLngBounds([...x.at, [net.nodes[x.node].lat, net.nodes[x.node].lon]]).pad(1.5), {maxZoom: 15});
+  });
+  const ar = [$('a').value, $('b').value].map(p => areaOf(net, net.places[p].node)).find(Boolean) || Object.entries(net.areas || {}).map(([id, a]) => ({id, ...a}))[0];
+  $('area').innerHTML = ar ? `<b>${esc(ar.name)}</b>: ${ar.stops.map(s => `${esc(nodeName(s))} joins at ${ar.ends.filter(r => net.edges.some(e => (e.from === s && e.to === r) || (e.from === r && e.to === s))).map(r => esc(nodeName(r))).join(' and ')}`).join('; ')}. ${esc(ar.note || '')} Choose Benicia or Martinez as start or finish to see the access join.` : '';
+  window.__reachEnds = {r, j};
+}
+draw();
+if (qs.get('zoom')) { const k = window.__reachEnds?.j.joins.findIndex(x => x.node === qs.get('zoom')); if (k >= 0) $('joins').querySelector(`li[data-k="${k}"]`).click(); }
+</script>
+</body>
+</html>
