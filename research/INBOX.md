@@ -4,10 +4,12 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
-Last capture: 2026-12-20T04:46:38Z
-Next number: 30
+Last capture: 2026-12-20T05:10:00Z
+Next number: 36
 
 ## Needs you
+
+- **Q32** [data] SFBOFS check results: measured currents favour NOAA's predictions over the SFBOFS model (Martinez: prediction 0.25 kt RMS, model about half strength), so the SFBOFS correction overlay goes on hold. Which next: (a) a river-flow warning from the NWPS 5-day forecast (I34), (b) live USGS and PORTS measured currents shown along the route (I35), (c) Stage 2 uncertainty from measured-versus-predicted (0.25 kt RMS, ±10 min at slack), or (d) leave data work for now? Look: [SFBOFS_CHECK.md on round12](https://github.com/rlanzafame/current/blob/round12/research/SFBOFS_CHECK.md), "What this means" · `research/SFBOFS_CHECK.md` *(12-20)*
 
 - **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [reach ends page](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
 
@@ -18,15 +20,19 @@ Next number: 30
 
 ## Doing
 
-- **T11** [data] SFBOFS and the other deferred data ideas in FUTURE_IDEAS.md. Overnight 12-20, round12. *(12-18)*
-
 ## Parked
 
 - **I12** [network] Route creator with a smoothing and refining stage: compare with shallow areas, other routes, reaches and segments (FUTURE_IDEAS §8). Wait until the app is further along. *(12-18)*
 - **I19** [workflow] Other tools for starting projects, besides the `new-pages-repo` skill: a GitHub template repo, one shared publish workflow that every repo calls, a hook that warns when a push leaves "Latest build" unchanged, a plugin to carry the setup to another machine. *(12-18)*
+- **I34** [data] River-flow warning: NWPS forecasts Sacramento flow at Freeport (FPOC1) 5 days ahead, CORS-open. In high flow, warn that ebbs run stronger and floods weaker than predicted. Waits on Q32. *(12-20)*
+- **I35** [data] Live measured currents along the route: USGS Jersey Point and Rio Vista, PORTS Martinez, Southampton Shoal and Oakland, all CORS-open. Waits on Q32. *(12-20)*
 
 ## Done
 
+- **T33** [data] Planner's interpolated current at Jersey Point against the USGS gauge → matches well: r 0.96, 0.30 kt RMS, timing within 5 min, peaks within ~10% (`scripts/jersey-check.mjs`, December 1–19). round12. *(12-20)*
+- **T11** [data] SFBOFS and the deferred data ideas → [research/SFBOFS_CHECK.md](SFBOFS_CHECK.md), with `scripts/sfbofs-check.mjs` and `scripts/usgs-check.mjs`. Over 28 days, NOAA predictions matched measured currents (about 0.25 kt RMS, ±10 min at slack). SFBOFS was weaker in Carquinez–Suisun and broken at Antioch. USGS, NWPS and PORTS sources work from a browser. round12. *(12-20)*
+- **T31** [workflow] "What can we do overnight with little approval?" → T10 and T11 in this session with the PC on; pre-approved pushing round12 and curl to NOAA hosts. *(12-20)*
+- **T30** [review] "I updated token permissions, can you try?" → opened PR #1 (round11 → main). Claude Code's own deny rule (`gh pr merge`), not the token, stopped the merge; the user merges, or removes that rule. *(12-20)*
 - **T10** [data] Tide stations → all answer now. The draft check uses the nearest of 9 stations by distance (was 3, by longitude): San Francisco, Alameda, Richmond, Mare Island, Martinez, Port Chicago, Antioch, Rio Vista, Stockton. 9416841 is Arena Cove (outer coast), not used. round12. *(12-20)*
 - **Q29** [review] Round 11 → "it's all good enough. Give me merge instructions." The user merges round11 into main. *(12-20)*
 
