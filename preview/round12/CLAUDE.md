@@ -17,7 +17,7 @@ Browser JS (no framework, no build step beyond inlining) for planning sailboat t
 - Phone screenshots need DevTools device metrics, not `--window-size` (see the `map-dashboard-ui` skill, `scripts/shot.mjs`). NOAA/ENC questions: the `marine-data-probe` skill.
 
 ## Branches and publishing
-- One branch per round, from the top branch: rounds 9, 10 and the reach-ends draft are on `main` (merged 2026-12-19); `round11` is the current round. Stack a round on the previous one if that one isn't merged yet. GitHub Pages publishes `main` at the root and each branch at `/preview/<branch>/`.
+- One branch per round, from the top branch: rounds 9–11 and the reach-ends draft are on `main`; `round12` (tide stations, data check) is in PR #2, waiting for the user to merge it (merge commit or squash, not rebase). The next round branches from main once PR #2 is merged. Claude can open PRs, but `gh pr merge` is denied in the user's global settings, so the user merges. Stack a round on the previous one if that one isn't merged yet. GitHub Pages publishes `main` at the root and each branch at `/preview/<branch>/`.
 - Merging to main is the user's: Claude's settings refuse pushes to main and `git merge`. When a round is ready, give the user the preview links and say it can be merged (fast-forward, e.g. a pull request on GitHub). After main's Publish run succeeds, merged branches can be deleted. Never force-push, `reset --hard` or `branch -D`.
 - Commit and push the round branch when the user asks or the round's plan says so; run all three checks first. Every push updates the "Latest build" card in `index.html`.
 - Feedback requests come with one-click links: the live page (preview or main, deep-linked) and the file path, plus what to look at.
