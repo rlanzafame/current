@@ -30,6 +30,8 @@ The geography is a **stack of layers**, not one route or geography file. Each la
 **Scope.** This mainly changes **absolute travel time and Stage 2 accuracy**. It barely changes which days rank best in Stage 1, because it scales all days roughly equally. It matters most if routes hug the shallows, or once current-seeking routing within the corridor is added (deferred).
 
 ## 3. SFBOFS: prediction deviations and a current-correction overlay [high interest]
+**First check, 2026-12-20 ([SFBOFS_CHECK.md](SFBOFS_CHECK.md)):** over four low-flow weeks, measured currents at Martinez-Amorco matched NOAA's predictions (0.25 kt RMS), while SFBOFS ran at about half strength there. Antioch Point and Route 160 are broken in the model. The overlay is on hold until the model has been checked against PORTS meters region by region. The model can now be read without NetCDF tools, through OPeNDAP text (`scripts/sfbofs-check.mjs`).
+
 NOAA's San Francisco Bay Operational Forecast System (SFBOFS) is a hydrodynamic model (unstructured grid). It produces a 48-h forecast 4×/day and includes river flow, wind and the real geometry. Its domain reaches Rio Vista and Antioch. Files are NetCDF on the CORS-open bucket `s3://noaa-nos-ofs-pds/sfbofs/netcdf/YYYY/MM/DD/`:
 - `fields.fNNN.nc` is about 57 MB per hour.
 - `stations.forecast.nc` is about 50 MB.

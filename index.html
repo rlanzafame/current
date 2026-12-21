@@ -30,7 +30,15 @@
   <!-- Update this section on every build: what changed, for whom, and where to look. -->
   <h2>Latest build</h2>
   <div class="card new">
-    <p class="meta">19 December 2026 · round 11: Carquinez, Davis Point, Off Pittsburg (preview: <a href="https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html?a=berkeley&amp;b=benicia&amp;zoom=carquinez">round11</a>, not yet on the main site)</p>
+    <p class="meta">20 December 2026 · round 12, on top of round 11: tide stations and a data check (preview: <a href="https://rlanzafame.github.io/current/preview/round12/mockups/planner-v2.html">round12</a>, not yet on the main site)</p>
+    <ul>
+      <li><b>Draft check with the predicted tide</b> (planner, with a boat draft set): the tide now comes from the nearest of nine NOAA stations, not three. Richmond, Mare Island, Port Chicago, Antioch, Rio Vista and Stockton are new, so Suisun Bay and the Delta no longer borrow Martinez's tide.</li>
+      <li><b>How good are the current predictions?</b> Over four weeks, NOAA's predictions matched measured currents to about 0.25 kt, and slack times to about 10 minutes. The SFBOFS forecast model did no better, so the planner stays on the predictions for now. The planner's interpolated current at Jersey Point, where there is no NOAA station, matched a USGS gauge to 0.3 kt. Details: <a href="https://github.com/rlanzafame/current/blob/round12/research/SFBOFS_CHECK.md">SFBOFS_CHECK.md</a>.</li>
+      <li><b>New sources found</b>, all usable from a browser: USGS measured currents (Jersey Point, Rio Vista), river flow with a 5-day forecast (Sacramento at Freeport), and NOAA's current meters (Martinez, Southampton Shoal, Oakland).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="meta">19 December 2026 · round 11: Carquinez, Davis Point, Off Pittsburg (preview: <a href="https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html?a=berkeley&amp;b=benicia&amp;zoom=carquinez">round11</a>, on the main site)</p>
     <ul>
       <li><b>Carquinez:</b> Benicia and Martinez now join the strait route at their own waypoints, <i>Off Benicia</i> and <i>Off Martinez</i>, instead of at the two bridges, so a trip from the west to either marina sails the strait (and its alternatives). The route access area is called "Carquinez".</li>
       <li><b>Carquinez Bridge:</b> the line from Davis Point runs straight under the south span, south of the main pier, and the strait's three alternatives split after the bridge.</li>
@@ -42,7 +50,7 @@
     <p class="meta">18 December 2026 · draft: reach ends and joins (on the main site; still a draft for discussion, the planner uses it only with <code>?joins=1</code>)</p>
     <ul>
       <li><b><a href="mockups/reach-ends.html">Reach ends and joins</a>:</b> each end of a reach becomes a set of waypoints, one per alternative, and a route joins one reach to the next (or a route access segment to the route) with a curve, so the alternatives no longer bunch into one point. Pick a route and its alternatives; today's line is drawn underneath. The planner is unchanged.</li>
-      <li><b>First route access area:</b> "Carquinez bridges", with Benicia Marina and Martinez sharing both bridge waypoints as route ends.</li>
+      <li><b>First route access area:</b> "Carquinez bridges", with Benicia Marina and Martinez sharing both bridge waypoints as route ends (changed in round 11: now "Carquinez", with its own waypoints in the strait).</li>
       <li><b>Try it in the planner:</b> <a href="mockups/planner-v2.html?joins=1">planner with ?joins=1</a> routes, times and depth along the joined lines (a purple bar says so). Each access segment includes its join curve.</li>
       <li><b>Route explorer sorting</b> (planner, any URL): sort by distance, still water or with current; ◀ ▶ step in that order. "Fastest with current" is a tag and an explore button once there is a candidate departure.</li>
       <li><b>Publishing:</b> every site update now also refreshes the main site from main, so deleting branches right after a merge can no longer leave the main site on an old build.</li>
