@@ -10,7 +10,6 @@ Next number: 36
 ## Needs you
 
 - **Q32** [data] SFBOFS check results: measured currents favour NOAA's predictions over the SFBOFS model (Martinez: prediction 0.25 kt RMS, model about half strength), so the SFBOFS correction overlay goes on hold. Which next: (a) a river-flow warning from the NWPS 5-day forecast (I34), (b) live USGS and PORTS measured currents shown along the route (I35), (c) Stage 2 uncertainty from measured-versus-predicted (0.25 kt RMS, ±10 min at slack), or (d) leave data work for now? Look: [SFBOFS_CHECK.md on round12](https://github.com/rlanzafame/current/blob/round12/research/SFBOFS_CHECK.md), "What this means" · `research/SFBOFS_CHECK.md` *(12-20)*
-
 - **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [reach ends page](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
 
 ## Claude can do
@@ -37,7 +36,6 @@ Next number: 36
 - **Q29** [review] Round 11 → "it's all good enough. Give me merge instructions." The user merges round11 into main. *(12-20)*
 
 - **Q7** [network] Access join curves → "depends on how long it is. Do motoring for now, but let me know if these things get long (they should not be)." Today 0.35–0.60 nm (Stockton, Ayala, Rio Vista longest); a test fails above 0.65 nm, round11. *(12-19)*
-
 - **F23** [network] "If Benicia and Martinez join the route at the bridges, we skip the route between the bridges. That is a mistake: this is a key planning area." → they join at Off Benicia and Off Martinez on the strait route, round11. *(12-19)*
 - **T28** [network] Set up a route in Carquinez that Benicia and Martinez connect to → the strait reach ends Off Benicia, one shared line past Off Martinez to the Benicia Bridge, round11. *(12-19)*
 - **F24** [network] Call the area "Carquinez", drop "bridges" → `areas.carquinez`, round11. *(12-19)*

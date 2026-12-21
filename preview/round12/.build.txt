@@ -1,2 +1,2 @@
-2026-12-19
-Data check: NOAA predictions against measured currents, SFBOFS and USGS gauges (research/SFBOFS_CHECK.md); Jersey Point blend matches USGS; landing page round 12
+2026-12-20
+Merge remote-tracking branch 'origin/main' into round12
