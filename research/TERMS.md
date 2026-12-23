@@ -22,7 +22,7 @@ The names the app, the data files and the docs use for the parts of a route. Agr
 | **Reach** | A stretch of the route with more than one way through it. | `reaches` in the network: Red Rock, Pinole Shoal, Carquinez Strait, Port Chicago. |
 | **Alternative** | One way through a reach: the ship channel (the default), a small-boat line or a near-shore line. | Edges with `reach` and `line`. |
 | **Route** | Route end to route end, through its segments and one alternative per reach. The trip adds the access segments at each end. | Built by `routeLine()` and `routeFromNetwork()`. |
-| **Route access area** | A planning area with its stops and the route ends where they join the route, showing how access segments join the route from either direction. | `areas` in the network: **Carquinez** (Benicia Marina at Off Benicia, Martinez Marina at Off Martinez, both on the strait route). |
+| **Route access area** | A planning area with its stops and the route ends where they join the route, showing how access segments join the route from either direction. | `areas` in the network: **Carquinez** (Benicia Marina at Off Benicia, Martinez Marina at Off Martinez, both on the strait route); and, as drafts since round 13, **Raccoon Strait**, **Sausalito** and **City front**. |
 
 ## Depth bands
 
@@ -60,11 +60,11 @@ Routes would be named by these. Today each route end is named after its waypoint
 |---|---|---|
 | Brooklyn Basin | Fortman Marina | Alameda |
 | Bay Bridge west span | South Beach Harbor | South Beach |
-| Alcatraz, south | St. Francis Yacht Club | North Beach |
-| Yellow Bluff | Sausalito | Sausalito |
+| Alcatraz, south (from the east); Inside the Golden Gate (from the west) | St. Francis Yacht Club | North Beach |
+| Yellow Bluff (from the Golden Gate); Raccoon Strait, west (from the east) | Sausalito | Sausalito |
 | Off Fort Baker | Fort Baker | Fort Baker |
 | Raccoon Strait, west | San Francisco Yacht Club (Belvedere) | Belvedere |
-| Raccoon Strait, east | Ayala Cove (Angel Island) | Angel Island |
+| Off Ayala Cove | Ayala Cove (Angel Island) | Angel Island |
 | Berkeley Marina channel, outer end | Berkeley Marina | Berkeley |
 | Southampton Shoal | Richmond Yacht Club (Brickyard Cove) | Richmond |
 | Mare Island Strait entrance | Vallejo Yacht Club | Vallejo |
