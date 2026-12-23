@@ -301,8 +301,22 @@ test('route access areas round the central Bay: trips join from either direction
   assert.deepEqual(ids('ggcenter', 'ayala').slice(-3), ['raccoon_w', 'ayala_j', 'ayala']);
   assert.deepEqual(ids('richmond', 'ayala').slice(-3), ['raccoon_e', 'ayala_j', 'ayala']);
   // Sausalito and St. Francis join at a different waypoint from each side
-  assert.equal(ids('ggcenter', 'sausalito').at(-2), 'yellow_bluff'); assert.equal(ids('richmond', 'sausalito').at(-2), 'raccoon_w');
+  assert.equal(ids('ggcenter', 'sausalito').at(-2), 'yellow_bluff'); assert.equal(ids('richmond', 'sausalito').at(-2), 'sausalito_j');
   assert.equal(ids('ggcenter', 'stfyc').at(-2), 'gg_inner'); assert.equal(ids('alameda', 'stfyc').at(-2), 'alcatraz_s');
+});
+
+test('central Bay: trips go straight to the Red Rock lines from Richmond and Raccoon Strait, and west from Berkeley between Alcatraz and Angel Island', () => {
+  const ids = (a, b, p) => n.routeFromNetwork(net, a, b, p).map(x => x.id);
+  for (const line of ['channel', 'smallboat', 'shore']) for (const from of ['richmond', 'ggcenter', 'sausalito', 'ayala']) {
+    const r = ids(from, 'benicia', {redrock: line});
+    assert.ok(r.includes('rr_' + line) && !r.includes('southampton'), `${from} ${line}: ${r}`);
+  }
+  assert.ok(ids('alameda', 'benicia').includes('southampton'));   // through trips keep the shoal and its current station
+  for (const to of ['ggcenter', 'sausalito']) assert.ok(ids('berkeley', to).includes('alcatraz_n'), to);
+  // trips into Berkeley Marina from the south use the pier end; trips passing by do not
+  assert.ok(!ids('alameda', 'berkeley').includes('berkeley_j')); assert.ok(!ids('alameda', 'richmond').includes('berkeley'));
+  // access segments are timed as motoring, so a long one must not swallow open-water sailing
+  for (const e of net.edges.filter(e => n.isAccess(net, e) && ['richmond_marina', 'sausalito'].some(s => e.from === s || e.to === s))) assert.ok(n.lineLength(n.edgeLine(net, e)) < 1.6, `${e.from}>${e.to}`);
 });
 
 test('Raccoon Strait: the shared line stays in water charted 30 ft or deeper', () => {

@@ -61,12 +61,12 @@ Routes would be named by these. Today each route end is named after its waypoint
 | Brooklyn Basin | Fortman Marina | Alameda |
 | Bay Bridge west span | South Beach Harbor | South Beach |
 | Alcatraz, south (from the east); Inside the Golden Gate (from the west) | St. Francis Yacht Club | North Beach |
-| Yellow Bluff (from the Golden Gate); Raccoon Strait, west (from the east) | Sausalito | Sausalito |
+| Yellow Bluff (from the Golden Gate); Off Belvedere (from the east) | Sausalito | Sausalito |
 | Off Fort Baker | Fort Baker | Fort Baker |
 | Raccoon Strait, west | San Francisco Yacht Club (Belvedere) | Belvedere |
 | Off Ayala Cove | Ayala Cove (Angel Island) | Angel Island |
 | Berkeley Marina channel, outer end | Berkeley Marina | Berkeley |
-| Southampton Shoal | Richmond Yacht Club (Brickyard Cove) | Richmond |
+| Off Richmond entrance | Richmond Yacht Club (Brickyard Cove) | Richmond |
 | Mare Island Strait entrance | Vallejo Yacht Club | Vallejo |
 | Off Benicia | Benicia Marina | Benicia |
 | Off Martinez | Martinez Marina | Martinez |

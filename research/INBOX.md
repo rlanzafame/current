@@ -4,12 +4,12 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
-Last capture: 2026-12-22T00:00:00Z
-Next number: 38
+Last capture: 2026-12-23T14:59:56Z
+Next number: 43
 
 ## Needs you
 
-- **Q36** [network] Are the new access lines how you would sail them? And should the waypoint at the east end of Raccoon Strait move north, so trips to Richmond don't dip south to it first? Look: [Ayala Cove](https://rlanzafame.github.io/current/preview/round13/mockups/reach-ends.html?a=ggcenter&b=ayala&zoom=ayala_j), [Sausalito](https://rlanzafame.github.io/current/preview/round13/mockups/reach-ends.html?a=richmond&b=sausalito&zoom=raccoon_w), [St. Francis](https://rlanzafame.github.io/current/preview/round13/mockups/reach-ends.html?a=ggcenter&b=stfyc&zoom=gg_inner) · `mockups/reach-ends.html` *(12-22)*
+- **Q42** [review] Round 14: do the central Bay lines match your drawing, and can it be merged? Look: [Golden Gate to Benicia](https://rlanzafame.github.io/current/preview/round14/mockups/reach-ends.html?a=ggcenter&b=benicia&zoom=raccoon_e), [Berkeley to the Golden Gate](https://rlanzafame.github.io/current/preview/round14/mockups/reach-ends.html?a=berkeley&b=ggcenter&zoom=alcatraz_n), [Richmond to Benicia](https://rlanzafame.github.io/current/preview/round14/mockups/reach-ends.html?a=richmond&b=benicia&zoom=richmond_j) · `mockups/reach-ends.html` *(12-23)*
 - **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [reach ends page](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
 
 ## Claude can do
@@ -19,12 +19,17 @@ Next number: 38
 
 ## Parked
 
-- **I37** [network] Richmond Yacht Club: trips north on the "Inside" line double back by about 1 nm. Fixing it means letting a stop join inside a reach (Red Rock). *(12-22)*
 - **I12** [network] Route creator with a smoothing and refining stage: compare with shallow areas, other routes, reaches and segments (FUTURE_IDEAS §8). Wait until the app is further along. *(12-18)*
 - **I19** [workflow] Other tools for starting projects, besides the `new-pages-repo` skill: a GitHub template repo, one shared publish workflow that every repo calls, a hook that warns when a push leaves "Latest build" unchanged, a plugin to carry the setup to another machine. *(12-18)*
 
 ## Done
 
+- **F38** [network] Central Bay lines as you drew them → built, round14. *(12-23)*
+- **I37** [network] Richmond doubling back on trips north → each Red Rock line has its own start, reached directly, round14. *(12-23)*
+- **Q39** [network] Combine the Berkeley Pier point → "go ahead": trips passing by use the new point, the pier end stays for Berkeley Marina, round14. *(12-23)*
+- **Q40** [network] Keep Southampton Shoal to the east side of Angel Island → "go ahead": kept, round14. *(12-23)*
+- **T41** [review] PR #3 (round 13) → merged by you. *(12-23)*
+- **Q36** [network] New access lines and the east end of Raccoon Strait → "everything else looks ok"; the waypoint moves north, with new lines round it, see F38. *(12-23)*
 - **T8** [screens] Phone pass → comparison cards, wind page map text, table and touch targets, route access box, round13. *(12-22)*
 - **T9** [network] More route access areas → Raccoon Strait, Sausalito, City front (draft lines, see Q36); Raccoon Strait line moved to the deep middle, round13. *(12-22)*
 - **Q32** [data] What data work next → "I don't really see why we need any of this, it's too precise for our purposes." No more data precision work: no SFBOFS overlay, no Stage 2 uncertainty from measurements. *(12-22)*
