@@ -59,12 +59,13 @@
     },
     "southampton": {
       "name": "Southampton Shoal",
-      "lat": 37.89,
-      "lon": -122.4,
+      "lat": 37.8885,
+      "lon": -122.403,
       "kind": "waypoint",
       "station": "SFB1309/11",
       "confidence": "h",
-      "corridor_nm": 1
+      "corridor_nm": 1,
+      "note": "round 14 (2026-12-23): moved about 0.15 nm south-west, onto the line the user drew from off the Berkeley Pier"
     },
     "sanpablo": {
       "name": "Pt San Pablo",
@@ -327,14 +328,14 @@
     },
     "raccoon_e": {
       "name": "Raccoon Strait, east",
-      "lat": 37.8685,
-      "lon": -122.4209,
+      "lat": 37.8799,
+      "lon": -122.4294,
       "kind": "waypoint",
       "station": null,
       "confidence": "n",
       "corridor_nm": 0.2,
       "checked": false,
-      "note": "moved off land onto water in the ENC land check (37.862, -122.43 was on land)"
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): moved north to the middle of the strait's east entrance; trips to and from the north used to dip south to the corner of Angel Island"
     },
     "stfyc": {
       "name": "St. Francis Yacht Club",
@@ -641,6 +642,86 @@
       "confidence": "n",
       "corridor_nm": 0.15,
       "note": "round 13 (2026-12-22, draft for review): route waypoint in the middle of Raccoon Strait where Ayala Cove joins, so trips from the west no longer pass the cove and double back"
+    },
+    "angel_e": {
+      "name": "Angel Island, north-east",
+      "lat": 37.8695,
+      "lon": -122.418,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.2,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): turning point off the corner of Angel Island"
+    },
+    "alcatraz_n": {
+      "name": "Between Alcatraz and Angel Island",
+      "lat": 37.8436,
+      "lon": -122.4216,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.4,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): crossing point for trips between the Golden Gate, Sausalito, Raccoon Strait, Treasure Island and Berkeley"
+    },
+    "berkeley_j": {
+      "name": "Off Berkeley Pier",
+      "lat": 37.8511,
+      "lon": -122.3733,
+      "kind": "waypoint",
+      "station": "SFB1218/1",
+      "confidence": "h",
+      "corridor_nm": 0.6,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): north of Treasure Island and west of the Berkeley Pier; trips passing by use this point, trips into Berkeley Marina use the pier end"
+    },
+    "richmond_j": {
+      "name": "Off Richmond entrance",
+      "lat": 37.905638,
+      "lon": -122.394137,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.2,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): where Richmond Yacht Club joins; lines fan out from here"
+    },
+    "sausalito_j": {
+      "name": "Off Belvedere",
+      "lat": 37.857,
+      "lon": -122.463,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.15,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): where Sausalito joins for trips from the east"
+    },
+    "rr_channel": {
+      "name": "Red Rock, start of the ship channel line",
+      "lat": 37.901,
+      "lon": -122.4385,
+      "kind": "waypoint",
+      "station": "SFB1309/11",
+      "confidence": "h",
+      "corridor_nm": 0.3,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): start of one Red Rock line, so trips from Raccoon Strait and Richmond go straight to it instead of through Southampton Shoal"
+    },
+    "rr_smallboat": {
+      "name": "Red Rock, start of the middle line",
+      "lat": 37.9038,
+      "lon": -122.4215,
+      "kind": "waypoint",
+      "station": "SFB1309/11",
+      "confidence": "h",
+      "corridor_nm": 0.3,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): start of one Red Rock line, so trips from Raccoon Strait and Richmond go straight to it instead of through Southampton Shoal"
+    },
+    "rr_shore": {
+      "name": "Red Rock, start of the inside line",
+      "lat": 37.915,
+      "lon": -122.416,
+      "kind": "waypoint",
+      "station": "SFB1309/11",
+      "confidence": "h",
+      "corridor_nm": 0.3,
+      "note": "round 14 (2026-12-23, drawn by the user, positions approximate): start of one Red Rock line, so trips from Raccoon Strait and Richmond go straight to it instead of through Southampton Shoal"
     }
   },
   "edges": [
@@ -1174,35 +1255,6 @@
       "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
-      "from": "richmond_marina",
-      "to": "southampton",
-      "via": [
-        [
-          37.904963,
-          -122.381312
-        ],
-        [
-          37.905863,
-          -122.390432
-        ],
-        [
-          37.905638,
-          -122.394137
-        ],
-        [
-          37.900913,
-          -122.398412
-        ],
-        [
-          37.900463,
-          -122.400123
-        ]
-      ],
-      "note": "spur: draft joins the chain at Southampton Shoal; check the Richmond channel",
-      "via_source": "routed",
-      "via_note": "kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores (no connected water 12 ft or deeper) with scripts/center.mjs"
-    },
-    {
       "from": "estuary",
       "to": "bbw",
       "via": [
@@ -1268,13 +1320,6 @@
       "via_note": "no centerline within 1.2 nm of Treasure Island, north"
     },
     {
-      "from": "ti_north",
-      "to": "raccoon_e",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "no centerline within 1.2 nm of Treasure Island, north"
-    },
-    {
       "from": "alcatraz_s",
       "to": "stfyc",
       "via": [],
@@ -1331,18 +1376,6 @@
       "via_note": "both ends attach to the same centerline point"
     },
     {
-      "from": "raccoon_w",
-      "to": "sausalito",
-      "via": [
-        [
-          37.857,
-          -122.463
-        ]
-      ],
-      "via_source": "drawn",
-      "via_note": "round 13 (2026-12-22, draft for review): second access line, for trips from the east: round the south end of Belvedere, 12 ft or deeper, checked against NOAA ENC"
-    },
-    {
       "from": "yellow_bluff",
       "to": "raccoon_w",
       "via": [],
@@ -1365,57 +1398,10 @@
     },
     {
       "from": "ayala_j",
-      "to": "raccoon_e",
-      "via": [
-        [
-          37.8755,
-          -122.4315
-        ],
-        [
-          37.8758,
-          -122.4265
-        ],
-        [
-          37.8735,
-          -122.4222
-        ]
-      ],
-      "via_source": "drawn",
-      "via_note": "round 13 (2026-12-22, draft for review): down the deep middle of Raccoon Strait (the old line ran within 25 m of Angel Island over a spot that dries), checked against NOAA ENC"
-    },
-    {
-      "from": "ayala_j",
       "to": "ayala",
       "via": [],
       "via_source": "straight",
       "via_note": "round 13 (2026-12-22, draft for review): access line from mid-strait, checked against NOAA ENC"
-    },
-    {
-      "from": "raccoon_e",
-      "to": "southampton",
-      "via": [],
-      "via_source": "straight",
-      "via_note": "centerlines do not connect"
-    },
-    {
-      "from": "alcatraz_s",
-      "to": "raccoon_e",
-      "via": [
-        [
-          37.82666,
-          -122.4195
-        ],
-        [
-          37.853438,
-          -122.416937
-        ],
-        [
-          37.86244,
-          -122.41722
-        ]
-      ],
-      "via_source": "routed",
-      "via_note": "no centerline within 1.2 nm of Alcatraz, south; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "davis",
@@ -2141,11 +2127,6 @@
       "via_note": "review 2026-12-17: redrawn; kept off land with scripts/check-land.mjs (NOAA ENC land areas); centred in the water between the shores with scripts/center.mjs"
     },
     {
-      "from": "berkeley",
-      "to": "southampton",
-      "via_source": "straight"
-    },
-    {
       "from": "pittsburg",
       "to": "pittsburg_j",
       "via": [],
@@ -2189,116 +2170,6 @@
       ],
       "via_source": "routed",
       "via_note": "channel west of Chain Island (review 2026-12-17); centred in the water between the shores with scripts/center.mjs"
-    },
-    {
-      "from": "southampton",
-      "to": "sanpablo",
-      "reach": "redrock",
-      "line": "channel",
-      "via": [
-        [
-          37.901,
-          -122.4385
-        ],
-        [
-          37.9136,
-          -122.4475
-        ],
-        [
-          37.9305,
-          -122.446
-        ],
-        [
-          37.9548,
-          -122.4445
-        ]
-      ],
-      "via_source": "ENC aids",
-      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: San Francisco Bay North Channel west of Red Rock, inside red buoys 10, 12, 14, 16 and 18"
-    },
-    {
-      "from": "southampton",
-      "to": "sanpablo",
-      "reach": "redrock",
-      "line": "smallboat",
-      "via": [
-        [
-          37.9038,
-          -122.4215
-        ],
-        [
-          37.9161,
-          -122.4238
-        ],
-        [
-          37.928,
-          -122.4239
-        ],
-        [
-          37.934,
-          -122.4272
-        ],
-        [
-          37.962,
-          -122.4395
-        ]
-      ],
-      "via_source": "ENC aids",
-      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: Southampton Shoal Channel between buoys 3/4, 5/6 and 7, west of Castro Rocks buoy 2CR and Richmond Harbor Channel buoy 2, west of the bridge east channel buoy 6; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
-    },
-    {
-      "from": "southampton",
-      "to": "sanpablo",
-      "reach": "redrock",
-      "line": "shore",
-      "via": [
-        [
-          37.915,
-          -122.416
-        ],
-        [
-          37.928138,
-          -122.416082
-        ],
-        [
-          37.928138,
-          -122.415798
-        ],
-        [
-          37.933,
-          -122.415
-        ],
-        [
-          37.933538,
-          -122.414943
-        ],
-        [
-          37.934888,
-          -122.416367
-        ],
-        [
-          37.934663,
-          -122.416937
-        ],
-        [
-          37.944338,
-          -122.427767
-        ],
-        [
-          37.945463,
-          -122.428337
-        ],
-        [
-          37.96,
-          -122.429
-        ],
-        [
-          37.9648,
-          -122.4318
-        ]
-      ],
-      "via_source": "ENC aids",
-      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: east of Castro Rocks, past the Chevron Long Wharf and Point Molate, between East Brother Island and Point San Pablo; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
     },
     {
       "from": "benicia_j",
@@ -2350,6 +2221,347 @@
       "via": [],
       "via_source": "straight",
       "via_note": "review 2026-12-19: from the marina entrance to Off Martinez"
+    },
+    {
+      "from": "southampton",
+      "to": "rr_channel",
+      "reach": "redrock",
+      "line": "channel",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "raccoon_e",
+      "to": "rr_channel",
+      "reach": "redrock",
+      "line": "channel",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "richmond_j",
+      "to": "rr_channel",
+      "reach": "redrock",
+      "line": "channel",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "rr_channel",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "channel",
+      "via": [
+        [
+          37.9136,
+          -122.4475
+        ],
+        [
+          37.9305,
+          -122.446
+        ],
+        [
+          37.9548,
+          -122.4445
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: San Francisco Bay North Channel west of Red Rock, inside red buoys 10, 12, 14, 16 and 18"
+    },
+    {
+      "from": "southampton",
+      "to": "rr_smallboat",
+      "reach": "redrock",
+      "line": "smallboat",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "raccoon_e",
+      "to": "rr_smallboat",
+      "reach": "redrock",
+      "line": "smallboat",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "richmond_j",
+      "to": "rr_smallboat",
+      "reach": "redrock",
+      "line": "smallboat",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "rr_smallboat",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "smallboat",
+      "via": [
+        [
+          37.9161,
+          -122.4238
+        ],
+        [
+          37.928,
+          -122.4239
+        ],
+        [
+          37.934,
+          -122.4272
+        ],
+        [
+          37.962,
+          -122.4395
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: Southampton Shoal Channel between buoys 3/4, 5/6 and 7, west of Castro Rocks buoy 2CR and Richmond Harbor Channel buoy 2, west of the bridge east channel buoy 6; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "southampton",
+      "to": "rr_shore",
+      "reach": "redrock",
+      "line": "shore",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "raccoon_e",
+      "to": "rr_shore",
+      "reach": "redrock",
+      "line": "shore",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "richmond_j",
+      "to": "rr_shore",
+      "reach": "redrock",
+      "line": "shore",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "rr_shore",
+      "to": "sanpablo",
+      "reach": "redrock",
+      "line": "shore",
+      "via": [
+        [
+          37.928138,
+          -122.416082
+        ],
+        [
+          37.928138,
+          -122.415798
+        ],
+        [
+          37.933,
+          -122.415
+        ],
+        [
+          37.933538,
+          -122.414943
+        ],
+        [
+          37.934888,
+          -122.416367
+        ],
+        [
+          37.934663,
+          -122.416937
+        ],
+        [
+          37.944338,
+          -122.427767
+        ],
+        [
+          37.945463,
+          -122.428337
+        ],
+        [
+          37.96,
+          -122.429
+        ],
+        [
+          37.9648,
+          -122.4318
+        ]
+      ],
+      "via_source": "ENC aids",
+      "via_note": "review 2026-12-17: drawn through gates between NOAA ENC buoys: east of Castro Rocks, past the Chevron Long Wharf and Point Molate, between East Brother Island and Point San Pablo; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+    },
+    {
+      "from": "richmond_marina",
+      "to": "richmond_j",
+      "via": [
+        [
+          37.904963,
+          -122.381312
+        ],
+        [
+          37.905863,
+          -122.390432
+        ]
+      ],
+      "via_source": "routed",
+      "via_note": "the harbor end of the former line to Southampton Shoal"
+    },
+    {
+      "from": "richmond_j",
+      "to": "southampton",
+      "via": [
+        [
+          37.9035,
+          -122.396
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "richmond_j",
+      "to": "raccoon_e",
+      "via": [
+        [
+          37.904,
+          -122.401
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "ayala_j",
+      "to": "raccoon_e",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "raccoon_e",
+      "to": "angel_e",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "angel_e",
+      "to": "southampton",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "angel_e",
+      "to": "berkeley_j",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "angel_e",
+      "to": "alcatraz_n",
+      "via": [
+        [
+          37.8528,
+          -122.4145
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "berkeley_j",
+      "to": "southampton",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "berkeley_j",
+      "to": "alcatraz_n",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "berkeley_j",
+      "to": "ti_north",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "berkeley_j",
+      "to": "treasure",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "berkeley",
+      "to": "berkeley_j",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "alcatraz_n",
+      "to": "gg_center",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "alcatraz_n",
+      "to": "sausalito_j",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "alcatraz_n",
+      "to": "ti_north",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "alcatraz_n",
+      "to": "alcatraz_s",
+      "via": [
+        [
+          37.8265,
+          -122.4165
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "raccoon_w",
+      "to": "sausalito_j",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
+    },
+    {
+      "from": "sausalito_j",
+      "to": "sausalito",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 14 (2026-12-23, drawn by the user, positions approximate), checked against NOAA ENC"
     }
   ],
   "reaches": {
@@ -2442,14 +2654,14 @@
     },
     "sausalito": {
       "name": "Sausalito",
-      "note": "Route access area (round 13, draft): Sausalito joins at Yellow Bluff for trips from the Golden Gate and at the west end of Raccoon Strait for trips from the east.",
+      "note": "Route access area (rounds 13 and 14): Sausalito joins at Yellow Bluff for trips from the Golden Gate and off Belvedere for trips from the east.",
       "stops": [
         "sausalito",
         "fortbaker"
       ],
       "ends": [
         "yellow_bluff",
-        "raccoon_w",
+        "sausalito_j",
         "fortbaker_j"
       ]
     },

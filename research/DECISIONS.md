@@ -175,6 +175,14 @@ Prototype: [mockups/planner-v2.html](../mockups/planner-v2.html). It supersedes 
     - Not changed: Richmond Yacht Club, where trips north on the "Inside" line double back by about 1 nm. Its natural join is inside the Red Rock reach, and a stop can't join inside a reach yet.
     - Phones: comparison tables become cards, the wind page's map text and touch targets are larger, and inputs are 16 px so iOS doesn't zoom in.
     - `scripts/smoke.mjs --only map|wind|review|planner` runs one page's checks, so the pages can run side by side.
+  - **Round 14 (branch `round14`, 2026-12-23): central Bay lines as the user drew them on a screenshot (Q36, F38).** Positions are approximate.
+    - **Raccoon Strait, east** moved north to the middle of the strait's east entrance. A turning point off the north-east corner of Angel Island takes trips to and from the south and east.
+    - **Between Alcatraz and Angel Island** (new) joins the Golden Gate, Sausalito, the east side of Angel Island, Treasure Island, Berkeley and the City front.
+    - **Red Rock lines:** each alternative has its own starting waypoint, reached directly from Raccoon Strait, Richmond or Southampton Shoal. All three approaches belong to the `redrock` reach, so the route code did not change. This also fixed Richmond Yacht Club doubling back (I37).
+    - **Off Berkeley Pier** (new) is for trips passing by. The pier end stays as Berkeley Marina's route end, so Alameda to Berkeley doesn't grow by about 1 nm.
+    - **Richmond and Sausalito** join at new route ends close in (Off Richmond entrance, Off Belvedere). Access segments are timed as motoring without current, so a long one would hide open-water sailing.
+    - Kept although not drawn: Southampton Shoal to the east side of Angel Island (Richmond to the City front), and the old point north of Treasure Island.
+    - Southampton Shoal moved about 0.15 nm south-west onto the drawn line.
   - **Line editing tool, when it becomes one:** review a whole area at once, with each line switched on or off and every option of a reach visible together. Show summary facts (length, depth profile along the line from the ENC depth areas). Drag points to move them, and add or remove points on a line. Comments and edits still apply to one line at a time. Not now: other parts of the app come first.
     - **Two stages (idea, 18 Dec 2026):** the developer first sketches the general route, then a **smoothing / refining tool** works on it:
       - smooths the line, with the developer steering it to the actual path, while showing shallow areas, depth areas and obstructions;
