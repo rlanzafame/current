@@ -14,4 +14,4 @@ Use one chat at a time, unless each has its own git worktree. CLAUDE.md and DECI
 > Data and skills. Read CLAUDE.md and research/GEODATA.md. Skills live in `~/.claude/skills/` (`marine-data-probe`, `map-dashboard-ui`). Open items are the `[data]` lines in research/INBOX.md.
 
 ## 4. Review and merge (`review`)
-> Review and merge. List the open branches with their preview links, walk me through what each changed, and tell me which are ready to merge. I merge to main myself (Claude's settings refuse it); after main's Publish run succeeds, delete the merged branches.
+> Review and merge. List the open branches with their preview links, walk me through what each changed, and tell me which are ready to merge. Rounds go into `dev`, and `dev` into `main` for a release. I do the merging myself (Claude's settings refuse it); after the target branch's Publish run succeeds, delete the merged branches.

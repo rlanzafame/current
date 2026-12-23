@@ -17,8 +17,10 @@ Browser JS (no framework, no build step beyond inlining) for planning sailboat t
 - Phone screenshots need DevTools device metrics, not `--window-size` (see the `map-dashboard-ui` skill, `scripts/shot.mjs`). NOAA/ENC questions: the `marine-data-probe` skill.
 
 ## Branches and publishing
-- One branch per round, from the top branch: rounds 9–13 and the reach-ends draft are on `main`; `round14` (central Bay lines) is up for review (merge commit or squash, not rebase). The next round branches from main once that is merged. Claude can open PRs, but `gh pr merge` is denied in the user's global settings, so the user merges. Stack a round on the previous one if that one isn't merged yet. GitHub Pages publishes `main` at the root and each branch at `/preview/<branch>/`.
-- Merging to main is the user's: Claude's settings refuse pushes to main and `git merge`. When a round is ready, give the user the preview links and say it can be merged (fast-forward, e.g. a pull request on GitHub). After main's Publish run succeeds, merged branches can be deleted. Never force-push, `reset --hard` or `branch -D`.
+- **Always build from `dev`, never from `main`** (user's rule, 2026-12-23). `main` is the released site; `dev` collects finished work. One branch per round, made from an up-to-date `origin/dev`, with its pull request into `dev` (merge commit or squash, not rebase). Stack a round on the previous one if that one isn't merged into `dev` yet. Rounds 9–14 are on both.
+- Releasing is a pull request from `dev` to `main`, when the user asks for it. Use a merge commit, not squash, so the two branches keep the same history. Never delete `dev`.
+- GitHub Pages publishes `main` at the root and every other branch at `/preview/<branch>/`, so `dev` is at `/preview/dev/`.
+- Merging is the user's, into `dev` and `main` alike: Claude can open PRs, but its settings refuse `gh pr merge`, `git merge` and pushes to main. When a round is ready, give the user the preview links and the PR. After the target branch's Publish run succeeds, the merged round branch can be deleted. Never force-push, `reset --hard` or `branch -D`.
 - Commit and push the round branch when the user asks or the round's plan says so; run all three checks first. Every push updates the "Latest build" card in `index.html`.
 - Feedback requests come with one-click links: the live page (preview or main, deep-linked) and the file path, plus what to look at.
 

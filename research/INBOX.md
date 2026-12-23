@@ -4,12 +4,11 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
-Last capture: 2026-12-23T14:59:56Z
-Next number: 43
+Last capture: 2026-12-23T15:10:19Z
+Next number: 44
 
 ## Needs you
 
-- **Q42** [review] Round 14: do the central Bay lines match your drawing, and can it be merged? Look: [Golden Gate to Benicia](https://rlanzafame.github.io/current/preview/round14/mockups/reach-ends.html?a=ggcenter&b=benicia&zoom=raccoon_e), [Berkeley to the Golden Gate](https://rlanzafame.github.io/current/preview/round14/mockups/reach-ends.html?a=berkeley&b=ggcenter&zoom=alcatraz_n), [Richmond to Benicia](https://rlanzafame.github.io/current/preview/round14/mockups/reach-ends.html?a=richmond&b=benicia&zoom=richmond_j) · `mockups/reach-ends.html` *(12-23)*
 - **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [reach ends page](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
 
 ## Claude can do
@@ -24,6 +23,8 @@ Next number: 43
 
 ## Done
 
+- **F43** [workflow] "Update strategy to always build new features from dev, not main" → `dev` branch made from main; rounds branch from it and merge into it, and `dev` goes to `main` for a release (CLAUDE.md). *(12-23)*
+- **Q42** [review] Round 14 lines and merge → PR #4 merged by you, branches deleted. *(12-23)*
 - **F38** [network] Central Bay lines as you drew them → built, round14. *(12-23)*
 - **I37** [network] Richmond doubling back on trips north → each Red Rock line has its own start, reached directly, round14. *(12-23)*
 - **Q39** [network] Combine the Berkeley Pier point → "go ahead": trips passing by use the new point, the pier end stays for Berkeley Marina, round14. *(12-23)*
