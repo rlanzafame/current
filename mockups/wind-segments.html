@@ -98,6 +98,18 @@ body.embed main{padding:6px}
 @media (prefers-color-scheme:dark){.unsaved-pin{border-color:#f87171;color:#f87171}}
 /* phones in portrait: a slightly narrower map leaves a strip either side to scroll the page with a thumb */
 @media (max-width:700px) and (orientation:portrait){.mapwrap{width:86%;margin:0 auto}.side{width:30px;height:44px}}
+a{color:var(--route)}
+.maphelp summary{cursor:pointer;font-weight:600}
+/* phones (round 13): readable map labels, bigger touch targets, 16px inputs (smaller ones make iOS zoom in), a table that fits */
+@media (max-width:700px){
+#map .lbl{font-size:27px}#map .spd{display:none}#map .spd.sel,.zoomed #map .spd{display:block}
+#map .seghit{stroke-width:44}
+select,input,button{font-size:16px}button:not(.fold):not(.unsaved-pin),select,input[type=number]{min-height:40px}
+.fold{min-height:36px}input[type=checkbox]{width:20px;height:20px;vertical-align:-4px}
+label:has(input[type=checkbox]){display:inline-flex;align-items:center;gap:6px;min-height:40px}
+input[type=number]{width:76px}
+#tbl:not(.full){font-size:13px}#tbl:not(.full) th,#tbl:not(.full) td{white-space:normal;padding:7px 4px}
+}
 dialog.meta-dialog{border:1px solid var(--line);border-radius:10px;width:min(440px,92vw);background:var(--card);color:var(--ink)}
 dialog.meta-dialog label{display:block;margin:6px 0}
 dialog.meta-dialog input,dialog.meta-dialog textarea{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
@@ -125,12 +137,12 @@ dialog.meta-dialog button.pri{background:var(--ink);color:var(--card)}
         <div id="zinfo" class="note"></div>
         <div class="row"><button type="button" id="zDm">−5°</button><button type="button" id="zDp">+5°</button><button type="button" id="zSm">−1 kt</button><button type="button" id="zSp">+1 kt</button><button type="button" id="zAlign">Align</button><button type="button" id="zReset">Reset</button></div>
       </div>
-      <div class="note mapnote" style="margin-top:6px">
+      <details class="note mapnote maphelp" id="mapHelp" style="margin-top:6px" open><summary>How to use the map</summary>
         <b>Reading the barbs:</b> as on a GRIB chart, the shaft points to where the wind comes <i>from</i>, and a longer shaft means more wind. The feathers are only a style; they do not count knots. Grey = follows the general wind; orange = has its own setting; purple = selected.<br>
         <span class="touch"><b>Touch:</b> tap a segment or a table row to select it; drag the end of a barb to set direction and speed. <b>Zoom to segment</b> shows one segment at a time, with ◀ ▶ to step and simple buttons below.</span>
         <span class="desk"><b>Mouse:</b> click a segment to select it. <kbd>Shift</kbd>-click selects every segment from the last one you picked to this one; <kbd>Ctrl</kbd>-click adds or removes one. Drag the end of a barb to set direction and speed; <kbd>Shift</kbd>-drag changes speed only, <kbd>Alt</kbd>-drag direction only.<br>
         <b>Keys</b> (click the map first): <kbd>←</kbd> <kbd>→</kbd> previous / next segment, with <kbd>Shift</kbd> to select a run of segments · <kbd>↑</kbd> <kbd>↓</kbd> speed ±1 kt · <kbd>[</kbd> <kbd>]</kbd> turn 5°, with <kbd>Shift</kbd> 1° · <kbd>A</kbd> align · <kbd>Esc</kbd> clear.</span>
-      </div>
+      </details>
     </div>
     <div class="card" data-fold="segs">
       <div class="chead"><button type="button" class="fold" aria-expanded="true">Segments</button>
@@ -210,6 +222,7 @@ import {norm, signed, resolve, encode, alignWith, twa, fromDrag, pointOfSail} fr
 import {newMeta, withMeta, touch, store, newId, slug, download, pickFile, metaDialog, SaveStatus} from '../src/appfile.js';
 
 const $ = id => document.getElementById(id);
+const PHONE = matchMedia('(max-width: 700px)').matches;   // the map is drawn 800 wide and shown at about 300 px there
 const W = 800, H = 520, NS = 'http://www.w3.org/2000/svg', PXKT = 3;
 const S = {a: 'alameda', b: 'stockton', g: {dir: 270, spd: 15}, rel: true, sel: new Set(), focus: null, anchor: null, store: {}};
 // Embedded in the planner (round 8: the "Detailed wind" tab, ?embed=1): the planner hands over its route legs
@@ -279,7 +292,7 @@ function drawBase() {
     const hit = el('path', {d, class: 'seghit', fill: 'none'}, gBase);
     hit.addEventListener('click', e => select(i, clickMode(e)));
   }
-  pts.forEach((p, i) => { if (i === 0 || i === nSeg() || (S.zoom != null && (i === S.zoom || i === S.zoom + 1))) { const c = proj(p.lon, p.lat); el('circle', {cx: c[0], cy: c[1], r: 4, fill: 'var(--route)'}, gBase); const right = c[0] > W - 160; el('text', {x: c[0] + (right ? -6 : 6), y: c[1] + 15, class: 'lbl', 'text-anchor': right ? 'end' : 'start'}, gBase).textContent = p.name; } });
+  pts.forEach((p, i) => { if (i === 0 || i === nSeg() || (S.zoom != null && (i === S.zoom || i === S.zoom + 1))) { const c = proj(p.lon, p.lat); el('circle', {cx: c[0], cy: c[1], r: 4, fill: 'var(--route)'}, gBase); const right = c[0] > W - (PHONE ? 340 : 160); el('text', {x: c[0] + (right ? -6 : 6), y: c[1] + (PHONE ? 30 : 15), class: 'lbl', 'text-anchor': right ? 'end' : 'start'}, gBase).textContent = p.name; } });
 }
 // generic barb: station circle at the segment midpoint, shaft toward the wind source, two fixed feathers
 function barb(parent, m, dir, spd, cls) {
@@ -296,10 +309,10 @@ function drawBarbs() {
   for (let i = 0; i < nSeg(); i++) {
     const w = windOf(i), m = mid(i), cls = S.sel.has(i) ? 'sel' : w.set ? '' : 'def';
     const t = barb(gBarbs, m, w.dir, w.spd, cls);
-    const hit = el('circle', {cx: t[0], cy: t[1], r: 11, class: 'tip', 'data-i': i}, gBarbs);
+    const hit = el('circle', {cx: t[0], cy: t[1], r: PHONE ? 34 : 11, class: 'tip', 'data-i': i}, gBarbs);
     el('circle', {cx: t[0], cy: t[1], r: 3.5, class: 'tipdot ' + cls}, gBarbs);
     const a = w.dir * Math.PI / 180;
-    el('text', {x: t[0] + Math.sin(a) * 9 - 6, y: t[1] - Math.cos(a) * 9 + 4, class: 'lbl'}, gBarbs).textContent = Math.round(w.spd);
+    el('text', {x: t[0] + Math.sin(a) * 9 - 6, y: t[1] - Math.cos(a) * 9 + 4, class: 'lbl spd ' + cls}, gBarbs).textContent = Math.round(w.spd);
     hit.addEventListener('pointerdown', e => startDrag(e, i));
   }
 }
@@ -412,6 +425,7 @@ function table() {
 }
 $('full').checked = !matchMedia('(max-width: 700px)').matches;   // phones start with the simple table
 $('full').onchange = () => table();
+$('mapHelp').open = !PHONE;   // and with the help folded
 function windBody() {
   const out = []; for (let i = 0; i < nSeg(); i++) out.push(segs()[i] ? {...segs()[i]} : null);
   for (const s of out) if (s) for (const k in s) s[k] = Math.round(s[k] * 100) / 100;

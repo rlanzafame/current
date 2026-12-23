@@ -113,7 +113,7 @@ function draw() {
     const x = j.joins[+li.dataset.k]; map.fitBounds(L.latLngBounds([...x.at, [net.nodes[x.node].lat, net.nodes[x.node].lon]]).pad(1.5), {maxZoom: 15});
   });
   const ar = [$('a').value, $('b').value].map(p => areaOf(net, net.places[p].node)).find(Boolean) || Object.entries(net.areas || {}).map(([id, a]) => ({id, ...a}))[0];
-  $('area').innerHTML = ar ? `<b>${esc(ar.name)}</b>: ${ar.stops.map(s => `${esc(nodeName(s))} joins at ${ar.ends.filter(r => net.edges.some(e => (e.from === s && e.to === r) || (e.from === r && e.to === s))).map(r => esc(nodeName(r))).join(' and ')}`).join('; ')}. ${esc(ar.note || '')} Choose Benicia or Martinez as start or finish to see the access join.` : '';
+  $('area').innerHTML = ar ? `<b>${esc(ar.name)}</b>: ${ar.stops.map(s => `${esc(nodeName(s))} joins at ${ar.ends.filter(r => net.edges.some(e => (e.from === s && e.to === r) || (e.from === r && e.to === s))).map(r => esc(nodeName(r))).join(' and ')}`).join('; ')}. ${esc(ar.note || '')} Choose one of its stops as start or finish to see the access join.` : '';
   window.__reachEnds = {r, j};
 }
 draw();

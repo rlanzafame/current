@@ -2,6 +2,7 @@
 // that it runs without script errors and that the main interactions work: route map (library route, save a
 // route file), wind page (range select, fine turn, typed values, save a wind file, phone table), line review
 // page, planner with the NOAA map. Local only (CI has no browser): npm run smoke
+// One page only (run the pages side by side to save time): node scripts/smoke.mjs --only map|wind|review|planner
 // Set BROWSER to the browser's path if it is not in the usual place.
 import {spawn} from 'node:child_process';
 import {createServer} from 'node:http';
@@ -12,6 +13,9 @@ import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const PARTS = ['map', 'wind', 'review', 'planner'], only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
+if (only && !PARTS.includes(only)) { console.error('--only must be one of ' + PARTS.join(', ')); process.exit(2); }
+const run = part => !only || only === part;
 const BROWSER = process.env.BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(existsSync);
 if (!BROWSER) { console.log('smoke: no Edge or Chrome found; set BROWSER. Skipped.'); process.exit(0); }
@@ -28,7 +32,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 // ---------- browser and DevTools protocol ----------
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const prof = await mkdtemp(join(tmpdir(), 'smoke-'));
-const port = 9400 + Math.floor(Math.random() * 400);
+const port = 9400 + 80 * (PARTS.indexOf(only) + 1) + Math.floor(Math.random() * 80);   // apart, for runs side by side
 const proc = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--no-first-run', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--window-size=1400,1000', 'about:blank'], {stdio: 'ignore'});
 let targets; for (let k = 0; k < 60 && !targets; k++) { await sleep(250); try { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch {} }
 const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
@@ -67,6 +71,7 @@ const noErrors = () => errors.length ? 'script errors: ' + errors.slice(0, 3).jo
 const tilesOnly = () => { errors.splice(0, errors.length, ...errors.filter(e => !/Failed to load resource|net::ERR/.test(e))); return noErrors(); };
 
 // route map
+if (run('map')) {
 await open('mockups/map.html?libroute=pittsburg_montezuma&base=Shoreline%20(NOAA%20ENC)', {wait: `document.getElementById('len').textContent.includes('nm')`});
 await check('map: loads without script errors', tilesOnly);
 await check('map: Montezuma library route has a length and its limits', async () => {
@@ -81,7 +86,10 @@ await check('map: saving a route file stores it with metadata', async () => {
   const st = await ev(`document.getElementById('save-status').textContent`);
   return /Smoke route/.test(f) && /pittsburg/.test(f) && /"via":\["chain_w"/.test(f) && /Saved/.test(st) || f + ' / ' + st; });
 
+}
+
 // wind page
+if (run('wind')) {
 await open('mockups/wind-segments.html', {wait: `window.__wind && document.querySelector('#summary b')`});
 await check('wind: loads without script errors, with a summary', async () => noErrors() === true && /nm/.test(await ev(`document.getElementById('summary').innerText`)) || noErrors());
 await check('wind: Shift-click selects the run of segments between', async () => {
@@ -143,7 +151,14 @@ await check('wind (phone): narrower map, and boxes fold', async () => {
   const sw = await ev(`document.documentElement.scrollWidth - innerWidth`);
   return w < 95 && n >= 7 && sw <= 1 || `map ${w}% of the box, ${n} fold buttons, page ${sw}px wider than the screen`; });
 
+await check('wind (phone): the short table fits its box and the map help starts folded', async () => {
+  await ev(`document.getElementById('full').click()`); await sleep(100);   // back to the short table
+  const r = await ev(`JSON.stringify({over: document.getElementById('tbl').parentElement.scrollWidth - document.getElementById('tbl').parentElement.clientWidth, open: document.getElementById('mapHelp').open, full: document.getElementById('tbl').classList.contains('full')})`), o = JSON.parse(r);
+  return o.over <= 1 && !o.open && !o.full || r; });
+}
+
 // line review page
+if (run('review')) {
 await open('mockups/review-lines.html', {wait: `window.__review && document.querySelector('.it')`});
 await check('review: loads without script errors and lists every line', async () => {
   tilesOnly(); const n = await ev(`window.__review.items.length`), edges = (await (await fetch(base + 'data/network.draft.json')).json()).edges.length;
@@ -152,7 +167,10 @@ await check('review: key 1 marks OK and moves on; the mark is kept', async () =>
   await key('1', {code: 'Digit1', vk: 49});
   const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"status":"ok"/.test(r) || r; });
 
+}
+
 // planner: routes from the route network, NOAA outline map
+if (run('planner')) {
 // ?src=synth: the made-up tide, so the checks don't depend on reaching NOAA
 await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && window.__planner.started && window.__planner.M && document.querySelector('#map svg')`});
 await sleep(500);
@@ -233,6 +251,15 @@ await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && wind
 await check('planner: no synthetic-currents button; ?src=synth is a test switch only', async () => {
   tilesOnly(); const r = await ev(`JSON.stringify({btn: !!document.getElementById('dsrc'), data: __planner.S.data, note: document.getElementById('dataNote').textContent})`), o = JSON.parse(r);
   return !o.btn && o.data === 'synth' && /Test mode/.test(o.note) && noErrors() === true || r; });
+
+await open('mockups/planner-v2.html?src=synth', {width: 390, height: 844, wait: `window.__planner && window.__planner.started && window.__planner.M && document.querySelector('#map svg')`});
+await check('planner (phone): Compare alternatives fits the screen, with time with current and depth in view', async () => {
+  await ev(`document.getElementById('routeBtn').click()`); await sleep(400);
+  await ev(`document.querySelector('[data-cmp]').click()`); await sleep(400);
+  const r = await ev(`JSON.stringify({over: Math.max(...[document.querySelector('.pop-b'), document.querySelector('table.xt').parentElement].map(e => e.scrollWidth - e.clientWidth)), out: [...document.querySelectorAll('table.xt tr[data-j] td')].filter(t => t.getBoundingClientRect().right > innerWidth + 1).length, cur: !!document.querySelector('td[data-l="With current"]')})`), o = JSON.parse(r);
+  await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Cancel').click()`);
+  return o.over <= 1 && o.out === 0 && o.cur && noErrors() === true || r + ' ' + noErrors(); });
+}
 
 ws.close(); proc.kill(); server.close();
 await sleep(300); await rm(prof, {recursive: true, force: true}).catch(() => {});

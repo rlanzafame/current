@@ -631,6 +631,16 @@
       "confidence": "i",
       "corridor_nm": 0.4,
       "note": "review 2026-12-19: route waypoint where Martinez Marina joins the strait route, on the line to the Benicia Bridge; 30 ft or deeper"
+    },
+    "ayala_j": {
+      "name": "Off Ayala Cove",
+      "lat": 37.8732,
+      "lon": -122.4378,
+      "kind": "waypoint",
+      "station": null,
+      "confidence": "n",
+      "corridor_nm": 0.15,
+      "note": "round 13 (2026-12-22, draft for review): route waypoint in the middle of Raccoon Strait where Ayala Cove joins, so trips from the west no longer pass the cove and double back"
     }
   },
   "edges": [
@@ -1272,6 +1282,13 @@
       "via_note": "no centerline within 1.2 nm of Alcatraz, south"
     },
     {
+      "from": "gg_inner",
+      "to": "stfyc",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "round 13 (2026-12-22, draft for review): second access line, for trips from the Golden Gate: 30 ft or deeper, checked against NOAA ENC"
+    },
+    {
       "from": "alcatraz_s",
       "to": "gg_inner",
       "via": [],
@@ -1314,6 +1331,18 @@
       "via_note": "both ends attach to the same centerline point"
     },
     {
+      "from": "raccoon_w",
+      "to": "sausalito",
+      "via": [
+        [
+          37.857,
+          -122.463
+        ]
+      ],
+      "via_source": "drawn",
+      "via_note": "round 13 (2026-12-22, draft for review): second access line, for trips from the east: round the south end of Belvedere, 12 ft or deeper, checked against NOAA ENC"
+    },
+    {
       "from": "yellow_bluff",
       "to": "raccoon_w",
       "via": [],
@@ -1329,31 +1358,37 @@
     },
     {
       "from": "raccoon_w",
+      "to": "ayala_j",
+      "via": [],
+      "via_source": "drawn",
+      "via_note": "round 13 (2026-12-22, draft for review): down the deep middle of Raccoon Strait (the old line ran within 25 m of Angel Island over a spot that dries), checked against NOAA ENC"
+    },
+    {
+      "from": "ayala_j",
       "to": "raccoon_e",
       "via": [
         [
-          37.87346,
-          -122.42805
-        ]
-      ],
-      "via_source": "routed",
-      "via_note": "centerlines do not connect; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
-    },
-    {
-      "from": "raccoon_e",
-      "to": "ayala",
-      "via": [
-        [
-          37.87324,
-          -122.42805
+          37.8755,
+          -122.4315
         ],
         [
-          37.87166,
-          -122.43432
+          37.8758,
+          -122.4265
+        ],
+        [
+          37.8735,
+          -122.4222
         ]
       ],
-      "via_source": "routed",
-      "via_note": "channel path 2.6 nm is a long detour; kept off land with scripts/check-land.mjs (NOAA ENC land areas)"
+      "via_source": "drawn",
+      "via_note": "round 13 (2026-12-22, draft for review): down the deep middle of Raccoon Strait (the old line ran within 25 m of Angel Island over a spot that dries), checked against NOAA ENC"
+    },
+    {
+      "from": "ayala_j",
+      "to": "ayala",
+      "via": [],
+      "via_source": "straight",
+      "via_note": "round 13 (2026-12-22, draft for review): access line from mid-strait, checked against NOAA ENC"
     },
     {
       "from": "raccoon_e",
@@ -2391,6 +2426,42 @@
       "ends": [
         "benicia_j",
         "martinez_j"
+      ]
+    },
+    "raccoon": {
+      "name": "Raccoon Strait",
+      "note": "Route access area (round 13, draft): Ayala Cove joins in the middle of the strait and the San Francisco Yacht Club at its west end.",
+      "stops": [
+        "ayala",
+        "sfyc"
+      ],
+      "ends": [
+        "ayala_j",
+        "raccoon_w"
+      ]
+    },
+    "sausalito": {
+      "name": "Sausalito",
+      "note": "Route access area (round 13, draft): Sausalito joins at Yellow Bluff for trips from the Golden Gate and at the west end of Raccoon Strait for trips from the east.",
+      "stops": [
+        "sausalito",
+        "fortbaker"
+      ],
+      "ends": [
+        "yellow_bluff",
+        "raccoon_w",
+        "fortbaker_j"
+      ]
+    },
+    "cityfront": {
+      "name": "City front",
+      "note": "Route access area (round 13, draft): St. Francis Yacht Club joins south of Alcatraz for trips from the east and inside the Golden Gate for trips from the west.",
+      "stops": [
+        "stfyc"
+      ],
+      "ends": [
+        "alcatraz_s",
+        "gg_inner"
       ]
     }
   }
