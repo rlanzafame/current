@@ -293,3 +293,19 @@ test('joined line per part: the parts meet end to end, add up to the joined line
     assert.ok(j.parts[0].curveAfter > 0 && j.parts.at(-1).curve > 0);
   }
 });
+
+test('route access areas round the central Bay: trips join from either direction without sailing past and back', () => {
+  const ids = (a, b) => n.routeFromNetwork(net, a, b).map(p => p.id);
+  assert.equal(n.areaOf(net, 'ayala').id, 'raccoon'); assert.equal(n.areaOf(net, 'sausalito').id, 'sausalito'); assert.equal(n.areaOf(net, 'stfyc').id, 'cityfront');
+  // Ayala Cove joins in the middle of Raccoon Strait: no detour to its east end from the Golden Gate
+  assert.deepEqual(ids('ggcenter', 'ayala').slice(-3), ['raccoon_w', 'ayala_j', 'ayala']);
+  assert.deepEqual(ids('richmond', 'ayala').slice(-3), ['raccoon_e', 'ayala_j', 'ayala']);
+  // Sausalito and St. Francis join at a different waypoint from each side
+  assert.equal(ids('ggcenter', 'sausalito').at(-2), 'yellow_bluff'); assert.equal(ids('richmond', 'sausalito').at(-2), 'raccoon_w');
+  assert.equal(ids('ggcenter', 'stfyc').at(-2), 'gg_inner'); assert.equal(ids('alameda', 'stfyc').at(-2), 'alcatraz_s');
+});
+
+test('Raccoon Strait: the shared line stays in water charted 30 ft or deeper', () => {
+  const depths = JSON.parse(readFileSync(new URL('../data/depths.json', import.meta.url), 'utf8'));
+  for (const k of ['raccoon_w>ayala_j', 'ayala_j>raccoon_e']) for (const r of depths.lines[k].runs) assert.ok(r[2] >= 9.1, `${k} ${r}`);   // the charts' 30 ft contour is 9.1 m
+});

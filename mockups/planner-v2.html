@@ -134,6 +134,15 @@ table.cmpt td:nth-child(2){min-width:10em;max-width:22em;white-space:normal}tabl
 ul.acc{margin:2px 0;padding-left:1.2rem;font-size:14px}
 .accbox{margin-top:8px;font-size:14px}.accbox summary{cursor:pointer;font-weight:600}.accrow{margin:8px 0 0}
 .acceff{display:flex;flex-direction:column;gap:0;padding-left:8px}.acceff label{margin-top:2px}.acceff input[type=number]{width:4.5em;min-height:32px}
+/* phones (round 13): bigger targets in Route access; each comparison row is a small card, so nothing is off to the side */
+.cmpnote summary{cursor:pointer}
+@media(max-width:700px){.acceff label{min-height:40px;margin-top:0}.acceff input[type=number]{min-height:40px}.accbox summary{padding:8px 0}
+table.xt,table.xt tbody{display:block}table.xt tr:first-child{display:none}
+table.xt tr[data-j]{display:grid;grid-template-columns:30px repeat(3,minmax(0,1fr));gap:4px 8px;padding:10px 4px;border-bottom:1px solid rgba(127,127,127,.35)}
+table.xt td,table.xt td:nth-child(2){display:block;padding:0;border:0;white-space:normal;min-width:0;max-width:none}
+table.xt td:nth-child(1){grid-row:1/span 5}table.xt td:nth-child(2){grid-column:2/-1;font-weight:600}
+table.xt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:400;color:var(--mut)}
+table.xt td small{display:block}table.xt td.wide{grid-column:2/-1}table.xt td.c2{grid-column:3/-1}table.xt td.c1{grid-column:2}table.xt td:empty{display:none}}
 .routebtn .binbar{display:block;margin-top:4px}
 .joinstag{background:#6a4fa3;color:#fff;font-size:13px;padding:4px 12px;text-align:center}.joinstag a{color:#fff}
 /* Depth information on phones: the "Usually" text moves under the band name, so the preference fits */
@@ -796,7 +805,7 @@ function pathFor(a, b, prefs, alt) {
   out.profileStart = onRoute.length && rp[0].access ? rp[1].d : 0;   // where the profile starts along the trip (after the start access)
   out.accessInfo = rl.parts.map((p, i) => ({p, i})).filter(x => N.isAccess(NET.net, x.p.e)).map(({p, i}) => {
     const stop = [p.e.from, p.e.to].find(id => N.isStop(NET.net.nodes[id])), runs = jr ? jr[i] : NET.dp.routeProfile([p], NET.depths);
-    return {end: i === 0 ? 'start' : 'finish', name: NET.net.nodes[stop].name, runs, nm: runs && runs.length ? runs.at(-1)[1] : 0};
+    return {end: i === 0 ? 'start' : 'finish', name: NET.net.nodes[stop].name, join: NET.net.nodes[p.e.from === stop ? p.e.to : p.e.from].name, runs, nm: runs && runs.length ? runs.at(-1)[1] : 0};
   });
   routeCache.set(k, out); return out;
 }
@@ -1267,10 +1276,10 @@ function netRoutePopup(o) {
       '<button type="button" data-s="' + v + '" aria-pressed="' + (srt === v) + '">' + t + '</button>').join('') + '</span>' + (dep ? '' : ' <span class="note">(with current once you have a candidate departure)</span>') + '</p>';
     const rows = shown.map(([c, j]) => { const s = c.stats;
       return '<tr data-j="' + j + '"' + (j === i ? ' class="on"' : '') + '><td><input type="radio" name="xsel"' + (j === i ? ' checked' : '') + ' aria-label="Choose this route"></td><td>' + esc(comboName(c.ch, reach)) + '</td>' +
-        '<td>' + s.L.toFixed(1) + ' nm' + dd(s.L - cs.L, x => x.toFixed(1) + ' nm', 0.05) + '</td><td>' + fmtDur(s.T) + dd(s.T - cs.T, x => Math.round(x * 60) + ' min', 0.75 / 60) + '</td>' +
-        (dep ? '<td>' + (isFinite(s.Tc) ? (s.interp ? '≈' : '') + fmtDur(s.Tc) + dd(s.Tc - cs.Tc, x => Math.round(x * 60) + ' min', 0.75 / 60) : '—') + '</td>' : '') +
-        '<td>' + D.binBarSVG(s.st, {width: 150, height: 12}) + '</td><td>' + D.pct(s.st.channel_nm, s.st.nm) + '</td><td>' + leastText(s.st) + '</td><td>' + tagsHTML(c) + flagsHTML(s.flags, true) + '</td></tr>'; }).join('');
-    const table = '<div style="overflow-x:auto"><table class="cmpt"><tr><th></th><th>' + (reach ? 'Alternative' : 'Route') + '</th><th>Distance</th><th title="Whole trip, in still water">Still water</th>' + (dep ? '<th title="Whole trip with the predicted current, leaving ' + esc(dep.label) + '">With current</th>' : '') + '<th>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</th><th title="Share in dredged ship channel">Channel</th><th>Least depth</th><th>Notes</th></tr>' + rows + '</table></div>' +
+        '<td data-l="Distance">' + s.L.toFixed(1) + ' nm' + dd(s.L - cs.L, x => x.toFixed(1) + ' nm', 0.05) + '</td><td data-l="Still water">' + fmtDur(s.T) + dd(s.T - cs.T, x => Math.round(x * 60) + ' min', 0.75 / 60) + '</td>' +
+        (dep ? '<td data-l="With current">' + (isFinite(s.Tc) ? (s.interp ? '≈' : '') + fmtDur(s.Tc) + dd(s.Tc - cs.Tc, x => Math.round(x * 60) + ' min', 0.75 / 60) : '—') + '</td>' : '') +
+        '<td class="wide" data-l="' + (reach ? 'Depth in this reach' : 'Depth along the route') + '">' + D.binBarSVG(s.st, {width: 150, height: 12}) + '</td><td class="c1" data-l="In channel">' + D.pct(s.st.channel_nm, s.st.nm) + '</td><td class="c2" data-l="Least depth">' + leastText(s.st) + '</td><td class="wide">' + tagsHTML(c) + flagsHTML(s.flags, true) + '</td></tr>'; }).join('');
+    const table = '<div style="overflow-x:auto"><table class="cmpt xt"><tr><th></th><th>' + (reach ? 'Alternative' : 'Route') + '</th><th>Distance</th><th title="Whole trip, in still water">Still water</th>' + (dep ? '<th title="Whole trip with the predicted current, leaving ' + esc(dep.label) + '">With current</th>' : '') + '<th>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</th><th title="Share in dredged ship channel">Channel</th><th>Least depth</th><th>Notes</th></tr>' + rows + '</table></div>' +
       (list.length > 8 ? '<p><button type="button" class="btn sm" id="xAll">' + (xall ? 'Show the key routes only' : 'Show all ' + list.length + ' routes') + '</button> <span class="note">' + (xall ? '' : shown.length + ' key routes shown: the selected one, the shortest, longest, shallowest and deepest, and the ship channel.') + '</span></p>' : '');
     // beside the map on wider screens: the selected route's depth summary
     const side = '<div><p style="margin:0 0 4px"><b>' + (reach ? 'Depth in this reach' : 'Depth along the route') + '</b></p>' + D.binBarSVG(cs.st, {width: 300, height: 14}) + binLegend(cs.st) +
@@ -1285,10 +1294,10 @@ function netRoutePopup(o) {
       '<p><button type="button" class="btn sm" disabled>Draw from this alternative</button> <button type="button" class="btn sm" disabled>Save to my routes file</button></p></details>';
     const head = '<div class="xhead"><button type="button" class="btn sm" id="xBack">‹ Back</button> <b>' + (reach ? 'Compare alternatives · ' + esc(NET.net.reaches[reach].name) : 'Route explorer · ' + esc(placeLabel(sel[0], true)) + ' → ' + esc(placeLabel(sel[1], true))) + '</b>' +
       (narrow() ? ' <span class="seg" id="xv"><button type="button" data-v="table" aria-pressed="' + (xv === 'table') + '">Table</button><button type="button" data-v="map" aria-pressed="' + (xv === 'map') + '">Map</button></span>' : '') + '</div>' +
-      '<p class="note" style="margin:4px 0">' + (reach ? 'Each alternative in this reach, with the rest of the route as chosen. Distance and time are for the whole trip; depth is for this reach.' : 'Every combination of alternatives between these ends. The highlighted one is selected; the others are grey on the map.') +
-      ' Times use your boat and the trip\'s general wind: in still water, and ' + (dep ? 'with the predicted current leaving ' + esc(dep.label) + ' (your reference candidate; ≈ where a station is interpolated)' : 'with current once you have a candidate departure') + '. Differences are against the selected one.' + (hasDepthPrefs() ? ' Your depth preferences are applied (Depth information).' : '') + '</p>';
+      (narrow() ? '<details class="note cmpnote"><summary>What the numbers mean</summary>' : '<p class="note" style="margin:4px 0">') + (reach ? 'Each alternative in this reach, with the rest of the route as chosen. Distance and time are for the whole trip; depth is for this reach.' : 'Every combination of alternatives between these ends. The highlighted one is selected; the others are grey on the map.') +
+      ' Times use your boat and the trip\'s general wind: in still water, and ' + (dep ? 'with the predicted current leaving ' + esc(dep.label) + ' (your reference candidate; ≈ where a station is interpolated)' : 'with current once you have a candidate departure') + '. Differences are against the selected one.' + (hasDepthPrefs() ? ' Your depth preferences are applied (Depth information).' : '') + (narrow() ? '</details>' : '</p>');
     const strip = reach ? '' : reachStrip(cur.pts) + '<p class="note" style="margin:0 0 6px">Along the route: grey is shared by every option; each reach shows its alternative (blue on the ship channel, pink on another).</p>';
-    body.innerHTML = head + info + strip + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table).replace('<div style="overflow-x:auto"><table class="cmpt">', sortBar + '<div style="overflow-x:auto"><table class="cmpt">') + mock;
+    body.innerHTML = head + info + strip + (narrow() ? (xv === 'map' ? map + side : table) : '<div class="xgrid">' + map + side + '</div>' + table).replace('<div style="overflow-x:auto"><table class="cmpt xt">', sortBar + '<div style="overflow-x:auto"><table class="cmpt xt">') + mock;
     body.querySelector('#xsort')?.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { xsort = S.xsort = b.dataset.s; save(); Popup.rerender(); } });
     const xa = body.querySelector('#xAll'); if (xa) xa.addEventListener('click', () => { xall = !xall; Popup.rerender(); });
     const go = j => { setPrefs(list[(j + list.length) % list.length].prefs); Popup.rerender(); };
@@ -2001,8 +2010,8 @@ function renderAccess(pts) {
   const A = S.access, rows = ['start', 'finish'].map(e => {
     const a = accInfo(pts, e), o = A[e]; if (!a) return '';
     const canCur = a.nm >= ACC_CUR_NM, min = Math.round(a.nm / (A.spd || 5) * 60);
-    return '<div class="accrow" data-end="' + e + '"><b>' + (e === 'start' ? 'Start' : 'Finish') + ':</b> ' + esc(a.name) + ' · ' + a.nm.toFixed(2) + ' nm, default ' + (o.ignore ? '<s>' + min + ' min</s>' : min + ' min') + '<div class="acceff">' +
-      '<label' + (canCur ? '' : ' class="off" title="Too short to meet any current (inside the marina or harbour)"') + '><input type="checkbox" data-f="cur"' + (o.cur && canCur ? ' checked' : '') + (canCur ? '' : ' disabled') + '> Current</label>' +
+    return '<div class="accrow" data-end="' + e + '"><b>' + (e === 'start' ? 'Start' : 'Finish') + ':</b> ' + esc(a.name) + ', joins the route at ' + esc(a.join) + ' · ' + a.nm.toFixed(2) + ' nm, default ' + (o.ignore ? '<s>' + min + ' min</s>' : min + ' min') + '<div class="acceff">' +
+      '<label' + (canCur ? '' : ' class="off" title="Too short to meet any current (inside the marina or harbour)"') + '><input type="checkbox" data-f="cur"' + (o.cur && canCur ? ' checked' : '') + (canCur ? '' : ' disabled') + '> Current' + (canCur ? '' : ' (too short to meet any)') + '</label>' +
       '<label><input type="checkbox" data-f="user"' + (o.user ? ' checked' : '') + '> User-defined <input type="number" data-f="extra" min="0" max="240" step="5" value="' + (o.extra || 0) + '"' + (o.user ? '' : ' disabled') + ' aria-label="Extra minutes"> min</label>' +
       '<label><input type="checkbox" data-f="ignore"' + (o.ignore ? ' checked' : '') + '> Ignore the default for this access segment</label></div></div>';
   }).join('');

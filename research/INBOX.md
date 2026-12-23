@@ -4,30 +4,32 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
-Last capture: 2026-12-20T05:10:00Z
-Next number: 36
+Last capture: 2026-12-22T00:00:00Z
+Next number: 38
 
 ## Needs you
 
-- **Q32** [data] SFBOFS check results: measured currents favour NOAA's predictions over the SFBOFS model (Martinez: prediction 0.25 kt RMS, model about half strength), so the SFBOFS correction overlay goes on hold. Which next: (a) a river-flow warning from the NWPS 5-day forecast (I34), (b) live USGS and PORTS measured currents shown along the route (I35), (c) Stage 2 uncertainty from measured-versus-predicted (0.25 kt RMS, ±10 min at slack), or (d) leave data work for now? Look: [SFBOFS_CHECK.md on round12](https://github.com/rlanzafame/current/blob/round12/research/SFBOFS_CHECK.md), "What this means" · `research/SFBOFS_CHECK.md` *(12-20)*
+- **Q36** [network] Are the new access lines how you would sail them? And should the waypoint at the east end of Raccoon Strait move north, so trips to Richmond don't dip south to it first? Look: [Ayala Cove](https://rlanzafame.github.io/current/preview/round13/mockups/reach-ends.html?a=ggcenter&b=ayala&zoom=ayala_j), [Sausalito](https://rlanzafame.github.io/current/preview/round13/mockups/reach-ends.html?a=richmond&b=sausalito&zoom=raccoon_w), [St. Francis](https://rlanzafame.github.io/current/preview/round13/mockups/reach-ends.html?a=ggcenter&b=stfyc&zoom=gg_inner) · `mockups/reach-ends.html` *(12-22)*
 - **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [reach ends page](https://rlanzafame.github.io/current/preview/round11/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
 
 ## Claude can do
 
-- **T8** [screens] Phone pass for the wind page, Compare alternatives and the route access box. *(12-18)*
-- **T9** [network] More route access areas, like Carquinez. *(12-18)*
 
 ## Doing
 
 ## Parked
 
+- **I37** [network] Richmond Yacht Club: trips north on the "Inside" line double back by about 1 nm. Fixing it means letting a stop join inside a reach (Red Rock). *(12-22)*
 - **I12** [network] Route creator with a smoothing and refining stage: compare with shallow areas, other routes, reaches and segments (FUTURE_IDEAS §8). Wait until the app is further along. *(12-18)*
 - **I19** [workflow] Other tools for starting projects, besides the `new-pages-repo` skill: a GitHub template repo, one shared publish workflow that every repo calls, a hook that warns when a push leaves "Latest build" unchanged, a plugin to carry the setup to another machine. *(12-18)*
-- **I34** [data] River-flow warning: NWPS forecasts Sacramento flow at Freeport (FPOC1) 5 days ahead, CORS-open. In high flow, warn that ebbs run stronger and floods weaker than predicted. Waits on Q32. *(12-20)*
-- **I35** [data] Live measured currents along the route: USGS Jersey Point and Rio Vista, PORTS Martinez, Southampton Shoal and Oakland, all CORS-open. Waits on Q32. *(12-20)*
 
 ## Done
 
+- **T8** [screens] Phone pass → comparison cards, wind page map text, table and touch targets, route access box, round13. *(12-22)*
+- **T9** [network] More route access areas → Raccoon Strait, Sausalito, City front (draft lines, see Q36); Raccoon Strait line moved to the deep middle, round13. *(12-22)*
+- **Q32** [data] What data work next → "I don't really see why we need any of this, it's too precise for our purposes." No more data precision work: no SFBOFS overlay, no Stage 2 uncertainty from measurements. *(12-22)*
+- **I34** [data] River-flow warning from the NWPS forecast → dropped with Q32. *(12-22)*
+- **I35** [data] Live measured currents along the route → dropped with Q32. *(12-22)*
 - **T33** [data] Planner's interpolated current at Jersey Point against the USGS gauge → matches well: r 0.96, 0.30 kt RMS, timing within 5 min, peaks within ~10% (`scripts/jersey-check.mjs`, December 1–19). round12. *(12-20)*
 - **T11** [data] SFBOFS and the deferred data ideas → [research/SFBOFS_CHECK.md](SFBOFS_CHECK.md), with `scripts/sfbofs-check.mjs` and `scripts/usgs-check.mjs`. Over 28 days, NOAA predictions matched measured currents (about 0.25 kt RMS, ±10 min at slack). SFBOFS was weaker in Carquinez–Suisun and broken at Antioch. USGS, NWPS and PORTS sources work from a browser. round12. *(12-20)*
 - **T31** [workflow] "What can we do overnight with little approval?" → T10 and T11 in this session with the PC on; pre-approved pushing round12 and curl to NOAA hosts. *(12-20)*
