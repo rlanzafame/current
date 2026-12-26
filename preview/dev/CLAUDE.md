@@ -19,10 +19,10 @@ Browser JS (no framework, no build step beyond inlining) for planning sailboat t
 ## Branches and publishing
 - **Always build from `dev`, never from `main`** (user's rule, 2026-12-23). `main` is the released site; `dev` collects finished work. One branch per round, made from an up-to-date `origin/dev`, with its pull request into `dev` (merge commit or squash, not rebase). Stack a round on the previous one if that one isn't merged into `dev` yet. Rounds 9–14 are on both.
 - Releasing is a pull request from `dev` to `main`, when the user asks for it. Use a merge commit, not squash, so the two branches keep the same history. Never delete `dev`.
-- GitHub Pages publishes only three branches: `main` at the root, `dev` at `/dev/` and `review` at `/review/` (user's rule, 2026-12-26; round branches are not published). `review` is long-lived: when something needs the user's feedback, Claude brings `review` up to the round branch (a fast-forward or merge commit pushed to `review`, never a force-push) and links to `/current/review/…`. Each landing page lists the inbox's Needs you items at the top. Feedback on routes and lines goes through `mockups/review-lines.html` (questions from `data/review-questions.json`, kept in step with the inbox; the user downloads a review file).
+- GitHub Pages publishes `main` at the root and every other branch at `/preview/<branch>/`, so `dev` is at `/preview/dev/`.
 - Merging is the user's, into `dev` and `main` alike: Claude can open PRs, but its settings refuse `gh pr merge`, `git merge` and pushes to main. When a round is ready, give the user the preview links and the PR. After the target branch's Publish run succeeds, the merged round branch can be deleted. Never force-push, `reset --hard` or `branch -D`.
 - Commit and push the round branch when the user asks or the round's plan says so; run all three checks first. Every push updates the "Latest build" card in `index.html`.
-- Feedback requests come with one-click links: the live page (review, dev or main, deep-linked) and the file path, plus what to look at.
+- Feedback requests come with one-click links: the live page (preview or main, deep-linked) and the file path, plus what to look at.
 
 ## Working with the user
 - The user starts sessions with `/go <time> [review|noreview] [tag]` (global skill `go`). Every point they make goes into `research/INBOX.md` as a numbered item (F feedback, I idea, T task, Q question) before work starts; that file is the one list of open points. Tags: screens, network, data, review, workflow.

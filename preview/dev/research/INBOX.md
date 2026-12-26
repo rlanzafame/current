@@ -4,22 +4,20 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
-Last capture: 2026-12-26T15:30:00Z
-Next number: 59
+Last capture: 2026-12-26T14:50:00Z
+Next number: 55
 
 ## Needs you
 
-- **Q51** [network] Port Chicago reach: its "ship channel" line (default, on Alameda → Pittsburg) cuts the bend with 0.54 nm charted under 6 ft, while the "Shallow cut-off" alternative has none under 12 ft. Redraw it down the dredged channel (about 5.5 nm, 30 ft)? Look: [review tool, first item](https://rlanzafame.github.io/current/review/mockups/review-lines.html) · `data/network.draft.json` edge `benicia_bridge>roe` *(12-26)*
-- **Q52** [network] Missing or detour lines found in the review (each would add or move a line, your call): South Beach → Berkeley via the Estuary (9.9 nm, about 7.5 direct west of Treasure Island); Antioch → Rio Vista round by Pittsburg (no `antioch_j`–`sac_mouth` line, about 3 nm extra); Vallejo trips out to Davis Point and back (no `carquinez`–`mare_strait`, 1.2 nm); the Vallejo access line runs 0.2 nm past the club and back; St. Francis → Sausalito, SFYC, Ayala detours of 1.1–1.7 nm. Look: [review tool, items Q52a–d](https://rlanzafame.github.io/current/review/mockups/review-lines.html); draw the missing lines with Draw a line. *(12-26)*
+- **Q51** [network] Port Chicago reach: its "ship channel" line (default, on Alameda → Pittsburg) cuts the bend with 0.54 nm charted under 6 ft, while the "Shallow cut-off" alternative has none under 12 ft. Redraw it down the dredged channel (about 5.5 nm, 30 ft)? Look: [planner, Alameda → Pittsburg, route button](https://rlanzafame.github.io/current/preview/round15/mockups/planner-v2.html) · `data/network.draft.json` edge `benicia_bridge>roe` *(12-26)*
+- **Q52** [network] Missing or detour lines found in the review (each would add or move a line, your call): South Beach → Berkeley via the Estuary (9.9 nm, about 7.5 direct west of Treasure Island); Antioch → Rio Vista round by Pittsburg (no `antioch_j`–`sac_mouth` line, about 3 nm extra); Vallejo trips out to Davis Point and back (no `carquinez`–`mare_strait`, 1.2 nm); the Vallejo access line runs 0.2 nm past the club and back; St. Francis → Sausalito, SFYC, Ayala detours of 1.1–1.7 nm. No page: answer on the card. *(12-26)*
 
-- **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [review tool, item Q6](https://rlanzafame.github.io/current/review/mockups/review-lines.html) or the [reach ends page](https://rlanzafame.github.io/current/review/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
+- **Q6** [network] Route inspector: when you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? Look: [reach ends page](https://rlanzafame.github.io/current/preview/dev/mockups/reach-ends.html), "For the next review" in the side panel · `mockups/reach-ends.html` *(12-18)*
 
 ## Claude can do
 
-- **T53** [review] Rest of the review findings, confirmed by reading the code but not yet fixed: current understated where a trip starts or ends at a route end (station projection includes the access leg; up to 25% of time on short trips; the best rule is a judgement call); daylight-saving nights an hour off; user minutes counting on an end with no access segment; still-water time in the popup ignoring access settings; trips over 48 h shown as arrivals; Route box draft warning not refreshed after candidates change; boat list not loading the boat's draft; ~95 s "Loading" when offline; wind and polar tables losing the next entry; "Clear all" on Detailed wind; Timeline bar jumps on click; popup closes on a drag that ends outside; vessel name not escaped. Candidates vanishing on "Use this route" or a changed date may be a design choice. Details: the round 15 PR. *(12-26)*
+- **T53** [review] Rest of the review findings, confirmed by reading the code but not yet fixed: current understated where a trip starts or ends at a route end (station projection includes the access leg; up to 25% of time on short trips; the best rule is a judgement call); daylight-saving nights an hour off; user minutes counting on an end with no access segment; still-water time in the popup ignoring access settings; "±45 min" word using ±30; trips over 48 h shown as arrivals; Route box draft warning not refreshed after candidates change; boat list not loading the boat's draft; ~95 s "Loading" when offline; wind and polar tables losing the next entry; "Clear all" on Detailed wind; Timeline bar jumps on click; popup closes on a drag that ends outside; vessel name not escaped. Candidates vanishing on "Use this route" or a changed date may be a design choice. Details: the round 15 PR. *(12-26)*
 - **T54** [screens] After-trip page: logic, tests and a made-up example are on branch `wip-aftertrip` (108 tests pass); the page itself is not built. *(12-26)*
-
-- **I58** [review] Place points or draw lines on the map in the review tool: first version in round16 (points and lines with labels, saved in the review file). Later: drag to edit, snap to the network. *(12-26)*
 
 ## Doing
 
@@ -33,10 +31,6 @@ Next number: 59
 - **I19** [workflow] Other tools for starting projects, besides the `new-pages-repo` skill: a GitHub template repo, one shared publish workflow that every repo calls, a hook that warns when a push leaves "Latest build" unchanged, a plugin to carry the setup to another machine. *(12-18)*
 
 ## Done
-
-- **F55** [workflow] Routes buried in many preview pages → round16: one review site and the review tool. *(12-26)*
-- **T56** [workflow] Only `/current/dev/` and `/current/review/` besides main, each landing page listing the questions waiting on you → round16 (takes effect once the publish workflow reaches `dev`; see the PR). *(12-26)*
-- **T57** [review] Review tool → round16: [review routes and lines](https://rlanzafame.github.io/current/review/mockups/review-lines.html), with questions, 171 stop-to-stop routes, every line, notes and a download. *(12-26)*
 
 - **T45** [screens] Arrival odds (Stage 2) first draft → round15: Arrival odds tab, chance before sunset and by a chosen time, leave-by time for 90%, what drives the spread. *(12-26)*
 - **T46** [screens] Save and open a whole trip → round15: trip bar, `src/tripfile.js`, research/FILES.md. *(12-26)*

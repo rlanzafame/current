@@ -1770,7 +1770,7 @@ function renderTray() {
     cs.map(c => {
       const e = evals[c.id]; if (!e) return '';
       const T = e.c.r.T, dd = T - e.fastT, ds = T - bestShown, nom = dep ? e.c.arr : e.c.dep, pm = Math.max(e.hi - nom, nom - e.lo);
-      const smax = Math.max(0.2, ...e.sens.map(Math.abs)), drop = e.sens[3] - Math.min(e.sens[0], e.sens[6]);
+      const smax = Math.max(0.2, ...e.sens.map(Math.abs)), drop = e.sens[3] - Math.min(e.sens[1], e.sens[5]);
       const bars = e.sens.map((b, i) => '<i title="' + [-45, -30, -15, 0, 15, 30, 45][i] + ' min: ' + fmtKt(b) + '" style="height:' + (4 + 16 * Math.abs(b) / smax).toFixed(0) + 'px;background:' + rgb(colorFor('ben', b)) + (i === 3 ? ';outline:2px solid var(--ink)' : '') + '"></i>').join('');
       const hl = hlCls(T, c.on);
       return '<tr class="' + (c.on ? '' : 'hid') + '" data-id="' + c.id + '">' +
