@@ -165,6 +165,10 @@ table.cmpt.dtab td{white-space:normal}.dtab .ph{display:none}
 header .seg{color:var(--seaink)}
 #toast.flash{outline:3px solid var(--acc)}
 .cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+/* arrival odds: one sentence per candidate above the chart, and what drives the spread below it */
+.oddsl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;font-size:15px}.oddsl li{display:flex;gap:4px;align-items:baseline;max-width:95ch}.oddsl .sw{flex:none}
+.drvh{margin:16px 0 0}.drvh+.note{margin:2px 0 8px}.drv th{white-space:normal;line-height:1.2;vertical-align:bottom}.drv i{display:block;height:8px;min-width:2px;border-radius:0 4px 4px 0;margin-top:2px}
+#oEarly,#oLate,#oP{width:4.2em}
 /* timeline */
 .axis{position:relative;height:22px;font-size:13px;color:var(--mut)}
 .axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
@@ -172,6 +176,18 @@ header .seg{color:var(--seaink)}
 .rl b{display:block;font-size:15px}.rl small{color:var(--mut);font-size:13px}
 .trk{position:relative;height:38px;background:var(--panel);border-radius:6px;cursor:ew-resize;touch-action:none;overflow:hidden}
 .trk div{position:absolute;top:0;bottom:0}
+/* trip bar and trip files (Open window, details dialog) */
+.tripbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid rgba(234,244,250,.25);font-size:14px}
+.tripbar[hidden],.tripbar [hidden]{display:none}
+.tripbar .btn{border-color:rgba(234,244,250,.35);background:rgba(255,255,255,.1);color:inherit;min-height:34px;padding:3px 12px;font-size:14px}.tripbar .btn:disabled{opacity:.45;cursor:default}
+.save-status{margin-right:auto;overflow-wrap:anywhere}.save-status.saved{color:#4ade80}.save-status.dirty,.save-status.new-dirty{color:#fb923c}
+.tripnote{display:flex;gap:8px;align-items:flex-start;width:100%;margin:0;overflow-wrap:anywhere}.tripnote span{flex:1}
+.triprow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.triprow>div{flex:1 1 240px;overflow-wrap:anywhere}.triprow small{display:block;color:var(--mut);font-size:13px}
+.tripask{border:1px solid var(--adv);border-radius:8px;padding:8px 10px;margin:8px 0;width:100%}.tripask p{margin:0 0 8px;overflow-wrap:anywhere}
+dialog.meta-dialog{border:1px solid var(--line);border-radius:10px;width:min(440px,92vw);background:var(--bg);color:var(--ink)}dialog.meta-dialog::backdrop{background:rgba(5,15,22,.55)}
+dialog.meta-dialog label{display:block;margin:6px 0}dialog.meta-dialog input,dialog.meta-dialog textarea{font:inherit;font-size:16px;padding:6px 8px;border:1px solid light-dark(#b9c6ce,#5d7383);border-radius:7px;background:var(--panel);color:var(--ink)}
+dialog.meta-dialog button{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}dialog.meta-dialog button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(max-width:700px),(max-height:500px) and (pointer:coarse){.tripbar .desk{display:none}.tripbar .btn{min-height:40px}}
 .nt{background:var(--night)}.wn{background:var(--win);border-left:1px dashed var(--acc);border-right:1px dashed var(--acc)}
 .trip{top:11px!important;bottom:11px!important;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .bz{top:6px!important;bottom:6px!important;border:2px solid var(--ink);border-radius:5px;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--night) 4px 8px)}
@@ -212,7 +228,11 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <p class="note" id="dataNote" aria-live="polite"></p></div>
 <div><span class="seg big" id="rmode" role="group" aria-label="Planning mode"><button type="button" data-v="qtd">Quick time &amp; distance</button><button type="button" data-v="drd">Detailed route</button></span>
 <p class="note" id="rmodeNote"></p></div>
-</div></header>
+</div>
+<div class="wrap tripbar" id="tripBar" role="group" aria-label="Trip file" hidden><b>Trip</b><span id="tripStatus" class="save-status"></span>
+<button type="button" class="btn desk" id="tripSave">Save</button><button type="button" class="btn desk" id="tripSaveAs">Save as…</button><button type="button" class="btn" id="tripOpen">Open…</button><button type="button" class="btn" id="tripDetails">Details…</button>
+<p class="tripnote" id="tripNote" role="status" hidden></p></div>
+</header>
 
 <section class="band ctl"><div class="wrap grid">
 <fieldset><legend>Route</legend>
@@ -231,7 +251,11 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 </fieldset>
 <fieldset><legend>Prediction uncertainty</legend>
 <label>Current timing error ± <input type="number" id="terr" min="0" max="90" step="5"> min</label>
-<p class="note">How far the real slack and peak current may be from NOAA's predicted times. It widens the arrival spread. Defaults for now; calibrated against observations later.</p>
+<p class="note">How far the real slack and peak current may be from NOAA's predicted times. It widens the arrival spread.</p>
+<label>May leave <input type="number" id="oEarly" min="0" max="240" step="5" aria-label="Minutes early"> min early to <input type="number" id="oLate" min="0" max="240" step="5" aria-label="Minutes late"> min late</label>
+<label>You want to arrive by <select id="oBy"></select></label>
+<label id="oPL">Chance you want <input type="number" id="oP" min="50" max="99" step="5">%</label>
+<p class="note">Used for the arrival odds: how likely each candidate is to arrive in time. The chance you want sets the time to leave when you plan by arrival.</p>
 </fieldset>
 </div>
 
@@ -270,7 +294,7 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 
 <section class="band" id="cmp"><div class="wrap">
 <div class="head"><div><h2>Compare candidates</h2></div><button type="button" class="btn lgbtn" data-legend="tab">Legend</button></div>
-<div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" data-t="table">Table</button><button type="button" role="tab" data-t="tl">Timeline</button><button type="button" role="tab" data-t="gain">Gain along route</button><button type="button" role="tab" data-t="cur">Current along route</button><button type="button" role="tab" data-t="td">Time–distance</button></div>
+<div class="tabs" role="tablist" id="tabs"><button type="button" role="tab" data-t="table">Table</button><button type="button" role="tab" data-t="odds">Arrival odds</button><button type="button" role="tab" data-t="tl">Timeline</button><button type="button" role="tab" data-t="gain">Gain along route</button><button type="button" role="tab" data-t="cur">Current along route</button><button type="button" role="tab" data-t="td">Time–distance</button></div>
 <div id="chips" class="chips"></div>
 <div id="tabNote" class="note" style="margin:0 0 8px"></div>
 <div class="tray" id="tray"></div>
@@ -284,7 +308,8 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <li><b>Quick time &amp; distance</b> uses a stored minimum-distance line along the navigable channels between two places, the average speed ± spread, and the current interpolated along that line. Wind, polars and tack angles are not used.</li>
 <li><b>Detailed route</b> uses a route file from the library: a line plus a corridor width. The wind is a true compass direction and speed, converted to an angle off the course on each segment. Inside the no-go zone or near dead downwind the boat tacks or gybes; the extra distance is cos α / cos β. The corridor only bounds where current is sampled; it adds no distance.</li>
 <li><b>Average speed</b>: average speed ± spread, plus your tack and gybe angles. <b>Speed from polar</b>: speed = polar speed × efficiency, interpolated from the upwind efficiency (at the tacking angle) to the downwind efficiency (at the gybing angle). Tack and gybe angles come from the polar's best VMG. Polars are generic placeholders.</li>
-<li>The arrival spread is quick runs of speed ± spread (average-speed modes) and current timing ± error, not Monte Carlo; that is Stage 2. Net current is the trip-average current along the route; positive pushes you along.</li>
+<li>The ± beside the travel time comes from a few quick runs of speed ± spread (average-speed modes) and current timing ± error. Net current is the trip-average current along the route; positive pushes you along.</li>
+<li><b>Arrival odds</b>: each candidate is sailed 1,000 times. Each run changes, a little and at random, the boat speed (± is one standard deviation: about two runs in three stay within it), when you leave, and the timing and strength of the current (±12%). When boat speed comes from a polar, the wind (±20°, ±25%) and the boat speed (±10%) change too. The chance of arriving by a time is the share of the runs that has arrived. Every candidate gets the same random changes, so differences between candidates come from the tide.</li>
 <li>Moon phases are computed in the page (Meeus' mean lunation plus the main correction terms, accurate to about an hour).</li>
 <li><b>Currents:</b> NOAA CO-OPS current predictions (shallowest bin) are fetched in your browser, one station-month at a time, and cached in local storage. Only max and slack times are fetched: the curve between them is rebuilt with quarter-sine and cosine shapes, which matches NOAA's own 30-minute predictions to about 0.05 kt (RMS). Between two stations, the current is a distance-weighted blend, time-shifted by the lag between them (found by cross-correlation), and projected onto the route direction using each station's flood and ebb direction. Stretches with no nearby station (Jersey Point to Prisoners Point, and Stockton) are low confidence. Small squares on the maps mark the stations used.</li>
 <li>The shoreline comes from NOAA charts (ENC). Routes follow the route network; depths are the charted bands at MLLW.</li>
@@ -513,7 +538,8 @@ function windFactor(alpha, tack, gybe) {
 function sailState(cfg, dir, spd, hd) {
   var alpha = angDiff(dir, hd), st = {hd: hd, dir: dir, spd: spd, alpha: alpha, twa: alpha, fac: 1, v: cfg.avg, awa: null};
   if (cfg.quick || cfg.motor) { st.desc = cfg.motor ? 'motoring' : '—'; return st; }
-  var polar = cfg.src === 'polar', ang = polar ? vmgAngles(cfg.P, cfg.spin, spd) : {tack: cfg.tack, gybe: cfg.gybe};
+  // cfg.angAt: an optional lookup of the polar's angles by wind speed, for callers that ask many times (arrival odds)
+  var polar = cfg.src === 'polar', ang = polar ? (cfg.angAt ? cfg.angAt(spd) : vmgAngles(cfg.P, cfg.spin, spd)) : {tack: cfg.tack, gybe: cfg.gybe};
   var b = ang.tack / 2, dl = ang.gybe / 2;
   st.tack = ang.tack; st.gybe = ang.gybe;
   st.twa = alpha < b ? b : (dl > 0 && 180 - alpha < dl ? 180 - dl : alpha);
@@ -527,22 +553,33 @@ function sailState(cfg, dir, spd, hd) {
   }
   return st;
 }
+// Point of sail on segment j of cfg's route, in its own wind or the general one. turn (degrees) and scale change that
+// wind (arrival odds); left out, the wind is as set.
+function segState(cfg, j, turn, scale) {
+  var p = cfg.pts[j], sw = cfg.segWind && cfg.segWind[j] || {}, wd = sw.dir != null ? sw.dir : cfg.wdir, ws = sw.spd != null ? sw.spd : cfg.wspd;
+  if (turn) wd += turn;
+  if (scale != null) ws *= scale;
+  return p.line && p.line.length > 2 ? legState(cfg, wd, ws, p.line) : sailState(cfg, wd, ws, bearing(p, cfg.pts[j + 1]));
+}
+// speed made good along a segment (kt), never quite stopped
+function madeGood(st) { return Math.max(0.3, st.v / st.fac); }
 // cfg: {pts, quick, motor, src:'avg'|'polar', avg, P, spin, effUp, effDn, tack, gybe, wdir, wspd, segWind:[{dir,spd}]}
 // A point with a line (network routes) is sailed along every bend of that line to the next point (legState).
 function buildModel(cfg) {
   var pts = cfg.pts, L = pts[pts.length - 1].d, ds = 0.25, n = Math.ceil(L / ds) + 1;
-  var M = {pts: pts, L: L, ds: ds, n: n, amp: [], lag: [], riv: [], conf: [], vk: [], seg: [], segInfo: []};
-  for (var j = 0; j < pts.length - 1; j++) {
-    var sw = cfg.segWind && cfg.segWind[j] || {}, wd = sw.dir != null ? sw.dir : cfg.wdir, ws = sw.spd != null ? sw.spd : cfg.wspd;
-    M.segInfo.push(pts[j].line && pts[j].line.length > 2 ? legState(cfg, wd, ws, pts[j].line) : sailState(cfg, wd, ws, bearing(pts[j], pts[j + 1])));
-  }
+  // knots: the places along the route whose current can be varied on its own (arrival odds). ka, kb: each cell's knots
+  // behind and ahead; kf: how far the cell is between them. Here the route points; with NOAA the stations (attachNoaa).
+  var M = {pts: pts, L: L, ds: ds, n: n, amp: [], lag: [], riv: [], conf: [], vk: [], seg: [], segInfo: [], cfg: cfg,
+    knots: pts.map(function (p) { return {key: p.name, d: p.d}; }), ka: [], kb: [], kf: []};
+  for (var j = 0; j < pts.length - 1; j++) M.segInfo.push(segState(cfg, j));
   for (var k = 0, js = 0; k < n; k++) {
     var s = Math.min(k * ds, L);
     while (js < pts.length - 2 && s > pts[js + 1].d) js++;
     var p = pts[js], q = pts[js + 1], f = (s - p.d) / (q.d - p.d || 1), I = M.segInfo[js];
     M.amp.push(p.amp + f * (q.amp - p.amp)); M.lag.push(p.lag + f * (q.lag - p.lag)); M.riv.push(p.riv + f * (q.riv - p.riv));
     var good = function (c) { return c === 'h' || c === 's'; };
-    M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
+    M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(madeGood(I));
+    M.ka.push(js); M.kb.push(js + 1); M.kf.push(f);
   }
   if (cfg.noaa) attachNoaa(M, cfg.noaa);
   // Route access (round 9): the segments from the start stop to the route and from the route to the finish stop
@@ -556,7 +593,9 @@ function buildModel(cfg) {
     var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
     M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
   }
-  M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
+  // no current at all (NOAA could not be loaded, or none of this route's stations is): times in still water,
+  // never the synthetic tide
+  M.still = !!cfg.still || (!!cfg.noaa && !M.noaa);
   return M;
 }
 
@@ -577,6 +616,9 @@ function attachNoaa(M, store) {
   // waypoints whose station could not be loaded: the stretch around them becomes interpolated (low confidence)
   var gaps = pts.filter(function (p) { return p.sta && !store.st[p.sta]; }).map(function (p) { return p.d; });
   M.noaa = true; M.anchors = anchors; M.ga = []; M.gb = []; M.ca = []; M.cb = []; M.f = []; M.lg = [];
+  // one knot per station, also where two waypoints share a station
+  M.knots = []; M.ka = []; M.kb = []; M.kf = M.f;
+  anchors.forEach(function (a) { a.kn = M.knots.findIndex(function (x) { return x.key === a.key; }); if (a.kn < 0) { a.kn = M.knots.length; M.knots.push({key: a.key, d: a.d}); } });
   for (var k = 0, ai = 0; k < M.n; k++) {
     var s = Math.min(k * M.ds, M.L);
     while (ai < anchors.length - 2 && s >= anchors[ai + 1].d) ai++;
@@ -584,7 +626,7 @@ function attachNoaa(M, store) {
     var lo = Math.min(A.d, s), hi = Math.max(B.d, s);
     if (gaps.some(function (d) { return d >= lo - 0.01 && d <= hi + 0.01; })) M.conf[k] = 'i';
     if (s <= A.d || A === B) { f = 0; B = A; } else if (s >= B.d) f = 1; else f = (s - A.d) / (B.d - A.d);
-    M.ga.push(A.G); M.gb.push(B.G); M.ca.push(A.c); M.cb.push(B.c); M.f.push(f);
+    M.ga.push(A.G); M.gb.push(B.G); M.ca.push(A.c); M.cb.push(B.c); M.f.push(f); M.ka.push(A.kn); M.kb.push(B.kn);
     M.lg.push(A === B ? 0 : store.lag(A.key, B.key, A.c * B.c < 0 ? -1 : 1));
   }
 }
@@ -619,17 +661,30 @@ function tideF(tu) {
   if (!TT.tab || i < 0 || i >= TT.n - 1) return tide(tu);
   var f = x - i; return TT.tab[i] + f * (TT.tab[i + 1] - TT.tab[i]);
 }
-function uAt(M, k, tu, shift) {
+// pt (optional, one run of the arrival odds): pt.a[i] = strength factor and pt.s[i] = time shift (h, + later) at knot i.
+// All factors 1 and shifts 0 give exactly the same current as no pt.
+function uAt(M, k, tu, shift, pt) {
   if (M.still) return 0;
-  if (!M.noaa) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
-  var t = tu - shift, f = M.f[k], L = M.lg[k];
-  return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
+  var i = M.ka[k], j = M.kb[k], f = M.kf[k];
+  if (!M.noaa) {
+    if (!pt) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
+    return (pt.a[i] + f * (pt.a[j] - pt.a[i])) * (M.amp[k] * tideF(tu - M.lag[k] - shift - (pt.s[i] + f * (pt.s[j] - pt.s[i]))) - M.riv[k]);
+  }
+  var t = tu - shift, L = M.lg[k];
+  if (!pt) return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
+  return (1 - f) * M.ca[k] * pt.a[i] * gridV(M.ga[k], t - f * L - pt.s[i]) + (f ? f * M.cb[k] * pt.a[j] * gridV(M.gb[k], t + (1 - f) * L - pt.s[j]) : 0);
+}
+// Boat speed factor of one run, dt hours after leaving, on segment j: the whole trip's (pt.v), the slow change along the
+// way (pt.w, one value per pt.dt hours) and the changed wind (pt.g per segment; null without a polar).
+function speedFactor(pt, dt, j) {
+  var i = Math.floor(dt / pt.dt), w = pt.w[i < pt.w.length ? i : pt.w.length - 1];
+  return pt.v * w * (pt.g ? pt.g[j] : 1);
 }
 
-// One trip. vm = speed multiplier (spread).
+// One trip. vm = speed multiplier (spread). pt = one run of the arrival odds (src/odds.js), or nothing.
 // Returns T, ben (trip-average current), minU / maxU (most adverse / most favourable current met, with where (s nm)
 // and when (hours after departure) each happens), stall, tr = [[tRel, s, u]]
-function transit(M, tu0, vm, shift, rec) {
+function transit(M, tu0, vm, shift, rec, pt) {
   var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
   shift = shift || 0; vm = vm || 1;
   t += M.dw0 || 0;   // user-defined minutes before reaching the start of the route access
@@ -637,8 +692,8 @@ function transit(M, tu0, vm, shift, rec) {
     var k = Math.min(M.n - 1, Math.round(s / M.ds));
     var acc = !M.accA ? null : s < M.a0 ? M.accA.start : M.a1 && s > M.L - M.a1 ? M.accA.finish : null;
     if (acc && acc.ignore) { if (s < M.a0) { s = M.a0; continue; } break; }   // no time for this access segment
-    var u = uAt(M, k, t, shift); if (acc && !acc.cur) u = 0;
-    var sog = (acc ? M.accA.spd || 5 : M.vk[k] * vm) + u;
+    var u = uAt(M, k, t, shift, pt); if (acc && !acc.cur) u = 0;
+    var sog = (acc ? M.accA.spd || 5 : pt ? M.vk[k] * vm * speedFactor(pt, t - tu0, M.seg[k]) : M.vk[k] * vm) + u;
     if (sog < 0.2) { sog = 0.2; stall += h; }
     if (rec) tr.push([t - tu0, s, u]);
     var step = sog * h;
@@ -742,6 +797,7 @@ const KEY = 'current-mockup-v2b',VKEY = 'current-vessels-v1';
 const tomorrow = (() => { const t = new Date(); t.setDate(t.getDate() + 1); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); })();
 const DEF = {xsort: 'L', rmode: 'qtd', a: 'alameda', b: 'pittsburg', file: 'centre', pmode: 'dep', from: tomorrow, days: 14,
   hours: [6, 18], tdX: 'clock',
+  odds: {early: 10, late: 30, by: '16:00', p: 90},   // arrival odds: may leave min early / late; arrive by; wanted chance %
   motor: false, src: 'avg', boat: 'disp30', avg: 5.5, spr: 0.5, effUp: 80, effDn: 90, tack: 90, gybe: 60, spin: true,
   wdir: 270, wspd: 15, segWind: {}, terr: 20, metric: 'ben', cands: null, ref: null, tab: 'table', tdBg: null, data: 'noaa', depth: {draft: null, plan: null, unit: 'ft', pref: {}},
   access: {spd: 5, start: {cur: true, user: false, extra: 0, ignore: false}, finish: {cur: true, user: false, extra: 0, ignore: false}},
@@ -759,7 +815,7 @@ try { SAVED = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (e) 
 if (!S.prefs || typeof S.prefs !== 'object') S.prefs = {};
 if (!Array.isArray(S.hours)) S.hours = (S.hours && Array.isArray(S.hours.dep)) ? S.hours.dep.slice() : DEF.hours.slice(); // older saves kept hours per mode
 if (!BOATS[S.boat] && !SAVED[S.boat]) S.boat = DEF.boat;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} tripCheck(); };
 const saveVessels = () => { try { localStorage.setItem(VKEY, JSON.stringify(SAVED)); } catch (e) {} };
 const vessel = id => SAVED[id] || genPolar(id);
 // ---------- route network (round 8) ----------
@@ -767,15 +823,17 @@ const vessel = id => SAVED[id] || genPolar(id);
 // depth profiles (data/depths.json), through src/network.js and src/depths.js. Each route point is a network node
 // with the line of its leg to the next node; wind segments are those legs. If the network cannot be loaded (for
 // example from file://), the planner keeps the old hand-drawn chain (routePath in the model).
-let NET = null;
+let NET = null, ODDS = null;   // ODDS: src/odds.js (arrival odds); the rest of the page works without it
 const routeCache = new Map();
 const netReady = (async () => {
+  const odds = import('../src/odds.js').catch(e => { console.warn('Arrival odds not loaded.', e); return null; });
   try {
     const get = async p => { const r = await fetch(p); if (!r.ok) throw new Error('HTTP ' + r.status + ' for ' + p); return r.json(); };
     const [nw, dp, net, lib, depths] = await Promise.all([import('../src/network.js'), import('../src/depths.js'),
       get('../data/network.draft.json'), get('../data/places.json'), get('../data/depths.json')]);
     NET = {nw, dp, net: nw.attachPlaces(net, lib).net, depths};
   } catch (e) { NET = null; console.warn('Route network not loaded; using the old channel chain.', e); }
+  ODDS = await odds;
   const ok = id => NET ? !!NET.net.places[id] : !!PORTS[id];
   if (!ok(S.a) || !ok(S.b) || S.a === S.b) { S.a = DEF.a; S.b = DEF.b; }
 })();
@@ -888,7 +946,7 @@ const NOAA = (() => {
   const missing = keys => keys.filter(k => !store.st[k]);
   const errors = keys => [...new Set(Object.keys(failed).filter(f => keys.includes(f.split('@')[0])).map(f => failed[f]))];
   const retry = () => { for (const f in failed) delete failed[f]; };
-  return {store, ensure, missing, errors, retry, info: () => Object.keys(store.st).length};
+  return {store, raw, ensure, missing, errors, retry, info: () => Object.keys(store.st).length};
 })();
 
 // ---------- colors ----------
@@ -1055,7 +1113,8 @@ const planFt = () => S.depth && S.depth.plan > 0 ? S.depth.plan : null;
 const depthPref = () => (S.depth && S.depth.pref) || {};
 const hasDepthPrefs = () => !!(draftFt() || planFt() || Object.values(depthPref()).some(v => v && v !== 'none'));
 // nm of a profile charted shallower than ft at low water
-const shallowerNm = (runs, ft) => (runs || []).reduce((s, r) => s + (r[2] != null && r[2] * NET.dp.FT < ft ? r[1] - r[0] : 0), 0);
+// (charted contours are whole feet stored in metres, e.g. 6 ft as 1.8 m = 5.91 ft: 0.1 ft of slack keeps them at their depth)
+const shallowerNm = (runs, ft) => (runs || []).reduce((s, r) => s + (r[2] != null && r[2] * NET.dp.FT < ft - 0.1 ? r[1] - r[0] : 0), 0);
 function depthFlags(runs, st) {
   const out = [], dr = draftFt(), pf = planFt(), pref = depthPref();
   if (dr) { const n = shallowerNm(runs, dr); if (n > 0.005) out.push({cls: 'bad', text: n.toFixed(1) + ' nm charted shallower than your draft at low water'}); }
@@ -1082,7 +1141,9 @@ function routeStats(pts, reach) {
     const m = buildModel(Object.assign(cfg(), {pts, segWind: null, noaa: null})); T = m.L * m.vk.reduce((a, v) => a + 1 / v, 0) / m.n;
     // with current: the same route sailed from the reference departure (the planner's reference or fastest candidate)
     const dep = refDep();
-    if (dep != null) { mc = buildModel(Object.assign(cfg(), {pts, segWind: null}, lastCur)); Tc = transit(mc, dep.tu, 1, 0).T; }
+    // only when at least one of this route's stations is loaded: never a made-up tide (shown as "—" until it is)
+    const usable = !lastCur.noaa || pts.some(p => p.sta && lastCur.noaa.st[p.sta]);
+    if (dep != null && usable) { mc = buildModel(Object.assign(cfg(), {pts, segWind: null}, lastCur)); Tc = transit(mc, dep.tu, 1, 0).T; }
   } catch (e) {}
   // stations this route uses that the planner has not loaded (another alternative's): interpolated from neighbours
   const interp = !!(lastCur.noaa && pts.some(p => p.sta && !lastCur.noaa.st[p.sta]));
@@ -1681,7 +1742,7 @@ function tripFor(day, t, vm, shift, rec) {
   if (S.pmode === 'dep') { const r = transit(M, tu, vm, shift, rec); return {dep: t, arr: t + r.T, r}; }
   const d = solveDep(M, tu, vm, shift), r = transit(M, d, vm, shift, rec); return {dep: d - day.t0, arr: d - day.t0 + r.T, r};
 }
-// speed spread: average-speed modes only; polar mode relies on timing error (and Stage 2 Monte Carlo)
+// speed spread: average-speed modes only; polar mode relies on timing error (the arrival odds do vary its speed)
 const sprFrac = () => (S.rmode === 'drd' && !S.motor && S.src === 'polar') ? 0 : S.spr / Math.max(0.5, S.avg);
 function evalCand(c) {
   const day = R.days.find(d => d.key === c.k); if (!day) return null;
@@ -1703,8 +1764,9 @@ function renderTray() {
   const cs = S.cands || [];
   if (!cs.length) { $('tray').innerHTML = '<p class="empty">No candidates yet. Click the heatmap above to add days and times.</p>'; return; }
   const tb = tbCand(), bestShown = tb ? evals[tb.id].c.r.T : NaN, ref = refCand(), dep = S.pmode === 'dep';
-  $('tray').innerHTML = '<table><thead><tr><th rowspan="2" class="stk">Candidate</th><th rowspan="2">' + (dep ? 'Leave' : 'Arrive') + '</th><th rowspan="2">' + (dep ? 'Arrive' : 'Leave') + '</th><th rowspan="2" title="Travel time ± the spread of arrival times"><i>t</i></th><th rowspan="2" title="Difference from the fastest time on this candidate\'s day">' + DTBI + '</th><th rowspan="2" title="Difference from t_b, the fastest of the shown candidates">' + DTB + '</th><th colspan="3" style="text-align:center">Current met</th><th rowspan="2">±45 min</th><th rowspan="2">Ref</th><th rowspan="2"></th></tr>' +
-    '<tr><th title="Trip-average current">Net</th><th title="Most adverse current at any moment">Worst</th><th title="Strongest favourable current at any moment">Best</th></tr></thead><tbody>' +
+  trayOdds = S.tab === 'table';   // the odds are worked out only when the table shows; renderTab() fills them in later
+  $('tray').innerHTML = '<table><thead><tr><th rowspan="2" class="stk">Candidate</th><th rowspan="2">' + (dep ? 'Leave' : 'Arrive') + '</th><th rowspan="2">' + (dep ? 'Arrive' : 'Leave') + '</th><th rowspan="2" title="Travel time ± the spread of arrival times"><i>t</i></th>' + oddsHead(1) + '<th rowspan="2" title="Difference from the fastest time on this candidate\'s day">' + DTBI + '</th><th rowspan="2" title="Difference from t_b, the fastest of the shown candidates">' + DTB + '</th><th colspan="3" style="text-align:center">Current met</th><th rowspan="2">±45 min</th><th rowspan="2">Ref</th><th rowspan="2"></th></tr>' +
+    '<tr>' + oddsHead(2) + '<th title="Trip-average current">Net</th><th title="Most adverse current at any moment">Worst</th><th title="Strongest favourable current at any moment">Best</th></tr></thead><tbody>' +
     cs.map(c => {
       const e = evals[c.id]; if (!e) return '';
       const T = e.c.r.T, dd = T - e.fastT, ds = T - bestShown, nom = dep ? e.c.arr : e.c.dep, pm = Math.max(e.hi - nom, nom - e.lo);
@@ -1714,7 +1776,7 @@ function renderTray() {
       return '<tr class="' + (c.on ? '' : 'hid') + '" data-id="' + c.id + '">' +
         '<td class="stk"><span class="sw" style="background:' + slotVar(c.slot) + '"></span><b>' + e.day.long + '</b></td>' +
         '<td>' + timeWithIcon(e.day, dep ? e.c.dep : e.c.arr) + '</td><td>' + timeWithIcon(e.day, dep ? e.c.arr : e.c.dep) + '</td>' +
-        '<td><span class="hl ' + hl + '">' + fmtDur(T) + '</span> <span class="best">±' + fmtHMm(pm * 60).replace(/^[+−]/, '') + '</span></td>' +
+        '<td><span class="hl ' + hl + '">' + fmtDur(T) + '</span> <span class="best">±' + fmtHMm(pm * 60).replace(/^[+−]/, '') + '</span></td>' + oddsCells(c, e) +
         '<td>' + fmtHMm(dd * 60, true) + '</td>' +
         '<td>' + (c.on ? fmtHMm(Math.max(0, ds * 60), true) : '<span class="best">hidden</span>') + '</td>' +
         '<td><b>' + fmtKt(e.c.r.ben) + '</b></td><td>' + fmtKt(e.c.r.minU) + '</td><td>' + fmtKt(e.c.r.maxU) + '</td>' +
@@ -1761,9 +1823,10 @@ function renderTab() {
   const t = S.tab, sh = shown(), isTable = t === 'table';
   $('tray').hidden = !isTable; chart.hidden = isTable; $('chips').hidden = !(S.cands || []).length;
   renderChips();
+  if (isTable && !trayOdds) renderTray();
   if (isTable) { $('tabNote').innerHTML = tbLine() + 'Click a chip to hide or show a candidate. ' + DTBI + ' is the difference from the fastest time on that candidate\'s day <i>i</i> (within the hours plotted); ' + DTB + ' is the difference from ' + TB + '. "—" marks the fastest. The reference sets the zero line of the gain chart.'; return; }
   if (!sh.length && t !== 'tl') { chart.innerHTML = '<p class="empty">Show at least one candidate to compare.</p>'; $('tabNote').textContent = ''; return; }
-  if (t === 'gain') gainChart(sh); else if (t === 'cur') curChart(sh); else if (t === 'td') tdChart(sh); else timeline();
+  if (t === 'odds') oddsChart(sh); else if (t === 'gain') gainChart(sh); else if (t === 'cur') curChart(sh); else if (t === 'td') tdChart(sh); else timeline();
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tab = b.dataset.t; save(); document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b)); renderTab(); });
 
@@ -1878,6 +1941,132 @@ function tdChart(sh) {
   c.addEventListener('mouseleave', () => tip.style.display = 'none');
 }
 
+// ---------- arrival odds: src/odds.js sails each candidate 1,000 times, each time a little different ----------
+let trayOdds = false;   // whether the table's odds columns are filled in
+const ODDS_IN = [['oEarly', 'early', 0, 240], ['oLate', 'late', 0, 240], ['oBy', 'by'], ['oP', 'p', 50, 99]];   // input, S.odds key, limits
+// the settings, with defaults for anything missing or out of bounds (older saves, files)
+const oddsSet = () => {
+  const o = Object.assign({}, DEF.odds, S.odds);
+  for (const [, k, lo, hi] of ODDS_IN) o[k] = k === 'by' ? (/^([01]\d|2[0-3]):[0-5]\d$/.test(o.by) ? o.by : DEF.odds.by) : Math.max(lo, Math.min(hi, num(o[k], DEF.odds[k])));
+  return o;
+};
+const clockH = t => { const [h, m] = t.split(':').map(Number); return h + m / 60; };
+const polarOn = () => S.rmode === 'drd' && !S.motor && S.src === 'polar';
+// the spreads, each one standard deviation (hours, degrees or fractions); the wind only matters with a polar
+function oddsSpec() {
+  const o = oddsSet(), p = polarOn();
+  return {speed: p ? ODDS.POLAR_SPEED : sprFrac(), early: o.early / 60, late: o.late / 60, timing: S.terr / 60, strength: ODDS.STRENGTH, windDir: p ? ODDS.WIND_DIR : 0, windSpd: p ? ODDS.WIND_SPD : 0};
+}
+const MODEL = {transit, solveDep, vmgAngles, segState, madeGood};
+const OD = {route: '', trip: '', key: '', done: new Map()};
+// Everything the runs depend on, read from the model itself, so results are kept exactly until one of them changes.
+const tripKey = () => M.oddsKey || (M.oddsKey = JSON.stringify([M.L, M.vk, M.still, M.accA, M.dw0, M.dw1, M.a0, M.a1, M.knots, M.noaa ? [M.ca, M.cb, M.f, M.lg] : [M.amp, M.lag, M.riv],
+  polarOn() ? [M.cfg.P, M.cfg.spin, M.cfg.effUp, M.cfg.effDn, M.cfg.wdir, M.cfg.wspd, M.cfg.segWind] : 0]));
+function oddsReady() {
+  const route = JSON.stringify([M.knots, M.segInfo.length]), trip = tripKey(), spec = oddsSpec(), key = trip + JSON.stringify(spec);
+  if (route !== OD.route) { OD.route = route; OD.draws = ODDS.draws(M); OD.few = ODDS.draws(M, 200); }
+  if (trip !== OD.trip) { OD.trip = trip; OD.table = polarOn() ? ODDS.windTable(MODEL, M) : null; }
+  if (key !== OD.key || OD.done.size > 300) { OD.key = key; OD.spec = spec; OD.runs = ODDS.vary(OD.draws, spec, M, OD.table); OD.done.clear(); }
+}
+// The odds of one candidate, in clock hours of its day: planned departure (by arrival: the latest one that gives the
+// wanted chance), sorted arrival times, the range 8 trips in 10 arrive in, and the chance (p) of arriving before sunset and
+// by the chosen time on the day it leaves (p null: it leaves after that). drives: also what drives the spread.
+function oddsFor(c, drives) {
+  const e = evals[c.id]; if (!ODDS || !M || !e) return null;
+  oddsReady();
+  const o = oddsSet(), dep = S.pmode === 'dep', key = [S.pmode, c.k, c.t, dep ? '' : o.p].join('|'), t0 = e.day.t0;
+  let r = OD.done.get(key);
+  if (!r) {
+    const x = dep ? {dep: t0 + c.t, arr: ODDS.arrivals(MODEL, M, t0 + c.t, OD.runs)} : ODDS.latestDeparture(MODEL, M, t0 + c.t, o.p / 100, OD.runs);
+    r = {dep: x.dep - t0, arr: x.arr.map(t => t - t0)}; r.lo = ODDS.timeFor(r.arr, 0.1); r.hi = ODDS.timeFor(r.arr, 0.9);
+    OD.done.set(key, r);
+  }
+  if (drives && !r.drives) r.drives = ODDS.drivers(MODEL, M, t0 + r.dep, OD.few, OD.spec, OD.table);
+  const at = h => { const {t, after} = ODDS.onDayLeft(h, r.dep); return {t, p: after ? null : ODDS.chanceBy(r.arr, t)}; };
+  return Object.assign({}, r, {set: at(e.day.set), by: at(clockH(o.by)), want: o.p});
+}
+const fmtPct = p => p === 0 ? '0%' : p < 0.005 ? '&lt;1%' : p > 0.995 ? '&gt;99%' : Math.round(p * 100) + '%';
+// the table's odds columns: headings (row 1 and 2) and one candidate's cells
+function oddsHead(row) {
+  const o = oddsSet(), dep = S.pmode === 'dep';
+  return row === 1 ? '<th colspan="' + (dep ? 2 : 3) + '" style="text-align:center">Arrival odds</th>'
+    : (dep ? '' : '<th title="The latest time to leave that still gives the chance you want">Leave by, for ' + o.p + '%</th>') + '<th title="Chance of arriving before sunset">Before sunset</th><th title="Chance of arriving by the time you chose">By ' + esc(o.by) + '</th>';
+}
+function oddsCells(c, e) {
+  const dep = S.pmode === 'dep', x = trayOdds && c.on ? oddsFor(c) : null;
+  if (!x) return ('<td class="best">' + (trayOdds && !c.on ? 'hidden' : '—') + '</td>').repeat(dep ? 2 : 3);
+  const cell = (k, m) => '<td data-odds="' + k + '">' + (m.p == null ? '<span class="best">leaves after</span>' : '<b>' + fmtPct(m.p) + '</b>') + '</td>';
+  return (dep ? '' : '<td data-odds="leave"><b>' + timeWithIcon(e.day, x.dep) + '</b></td>') + cell('set', x.set) + cell('by', x.by);
+}
+// one candidate's odds in a sentence
+function oddsLine(c) {
+  const e = evals[c.id], x = oddsFor(c), dep = S.pmode === 'dep', r5 = h => fmtT(Math.round(h * 12) / 12);
+  const range = x.hi - x.lo < 1 / 60 ? (dep ? 'every' : 'Every') + ' trip arrives at ' + fmtT(x.lo) : '8 trips in 10 ' + (dep ? '' : 'then ') + 'arrive between ' + r5(x.lo) + ' and ' + r5(x.hi);
+  const odds = [], past = [], set = 'sunset (' + fmtT(x.set.t) + ')', by = fmtT(x.by.t);
+  if (x.set.p == null) past.push(set); else odds.push('<b>' + fmtPct(x.set.p) + '</b> before ' + set);
+  if (x.by.p == null) past.push(by); else odds.push('<b>' + fmtPct(x.by.p) + '</b> by ' + by);
+  return '<li data-id="' + c.id + '"><span class="sw" style="background:' + slotVar(c.slot) + '"></span><span><b>' + e.day.short + ', ' + (dep ? 'leave ' : 'arrive by ') + fmtT(c.t) + ':</b> ' +
+    (dep ? '' : 'leave by <b>' + fmtT(x.dep) + '</b> for a ' + x.want + '% chance. ') + range + '.' + (odds.length ? ' ' + odds.join(', ') + '.' : '') + (past.length ? ' It leaves after ' + past.join(' and after ') + '.' : '') + '</span></li>';
+}
+// What drives the spread: a small bar per cause and candidate
+const CAUSES = {speed: 'Boat speed', slip: 'Leaving early or late', timing: 'Current timing', strength: 'Current strength', wind: 'Wind'};
+function drivesHTML(xs) {
+  const on = Object.keys(CAUSES).filter(k => ODDS.SOURCES[k].some(f => OD.spec[f] > 0) && !(M.still && (k === 'timing' || k === 'strength')));
+  if (!on.length) return '';
+  return '<h3 class="drvh">What drives the spread</h3><p class="note">How much of the spread in each candidate\'s arrival times comes from each cause.</p><div class="tray"><table class="drv"><thead><tr><th>Candidate</th>' + on.map(k => '<th>' + CAUSES[k] + '</th>').join('') + '</tr></thead><tbody>' +
+    xs.map(q => '<tr data-id="' + q.c.id + '"><td><span class="sw" style="background:' + slotVar(q.c.slot) + '"></span>' + esc(candLabel(q.c)) + '</td>' +
+      on.map(k => { const v = Math.round(q.x.drives[k] * 100); return '<td>' + v + '%<i style="width:' + v + '%;background:' + slotVar(q.c.slot) + '"></i></td>'; }).join('') + '</tr>').join('') + '</tbody></table></div>';
+}
+// Arrival odds tab: a sentence per candidate, and a curve per candidate of the chance of having arrived by each clock time
+function oddsChart(sh) {
+  if (!ODDS) { $('tabNote').textContent = ''; chart.innerHTML = '<p class="empty">The arrival odds could not be loaded. Reload the page to try again.</p>'; return; }
+  const dep = S.pmode === 'dep', o = oddsSet(), xs = sh.map(c => ({c, e: evals[c.id], x: oddsFor(c, true)}));
+  $('tabNote').innerHTML = 'How likely each candidate is to have arrived by each time of day. Each one is sailed ' + ODDS.RUNS.toLocaleString('en-US') + ' times, each time with a slightly different boat speed, departure' + (polarOn() ? ', current and wind' : ' and current') + '; the chance is the share of those trips that has arrived. ' +
+    (M.still ? '<b class="warn">No current is included: NOAA predictions could not be loaded.</b> ' : '') + (dep ? '' : 'Each line is for leaving at the "leave by" time. ') + 'Press Legend for more.';
+  const W = chart.clientWidth || 700, H = W < 480 ? 290 : 330, l = 44, r = 14, t = 36, b = 38;
+  let x0 = Math.min(...xs.map(q => ODDS.timeFor(q.x.arr, 0.005))) - 0.25, x1 = Math.max(...xs.map(q => ODDS.timeFor(q.x.arr, 0.99))) + 0.25;
+  // sunset and the chosen time: one line each, or one per day when some trips leave the day before
+  const marks = [['sunset', 'set', 'var(--ink)'], ['by', 'by', 'var(--acc)']].flatMap(([k, f, col], row) => {
+    const out = [], at = xs.map(q => q.x[f]).filter(m => m.p != null).map(m => m.t).sort((p, q) => p - q);
+    for (const v of at) { const g = out[out.length - 1]; if (g && v - g.lo < 2) g.hi = v; else out.push({k, row, col, lo: v, hi: v}); } return out;
+  });
+  for (const m of marks) { if (m.lo < x0 && m.lo > x0 - 1.5) x0 = m.lo - 0.25; if (m.hi > x1 && m.hi < x1 + 1.5) x1 = m.hi + 0.25; }
+  x0 = Math.floor(x0 * 4) / 4; x1 = Math.ceil(x1 * 4) / 4;
+  const X = h => l + (h - x0) / (x1 - x0) * (W - l - r), Y = p => t + (1 - p) * (H - t - b), line = (xa, ya, xb, yb, more) => '<line x1="' + xa.toFixed(1) + '" y1="' + ya.toFixed(1) + '" x2="' + xb.toFixed(1) + '" y2="' + yb.toFixed(1) + '" ' + more + '/>';
+  const text = (x, y, s, more) => '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" font-size="12" fill="var(--mut)" ' + (more || '') + '>' + s + '</text>';
+  let s = '';
+  const day = xs[0].e.day;
+  for (const n of [-24, 0, 24]) { const a = Math.max(x0, day.set + n), z = Math.min(x1, day.rise + 24 + n); if (z > a) s += '<rect x="' + X(a) + '" y="' + t + '" width="' + (X(z) - X(a)) + '" height="' + (H - t - b) + '" fill="var(--night)"/>'; }
+  for (const p of [0, .25, .5, .75, 1]) s += line(l, Y(p), W - r, Y(p), 'stroke="var(--line)"') + text(l - 6, Y(p) + 4, p * 100 + '%', 'text-anchor="end"');
+  const pxh = (W - l - r) / (x1 - x0), ev = pxh >= 120 ? 0.5 : pxh >= 48 ? 1 : pxh >= 24 ? 2 : 3; let lastDay = 0;
+  for (let h = Math.ceil(x0 / ev) * ev; h <= x1 + 1e-9; h += ev) {
+    const d = Math.floor(h / 24), an = X(h) < l + 14 ? 'start' : X(h) > W - r - 14 ? 'end' : 'middle';
+    s += line(X(h), H - b, X(h), H - b + 5, 'stroke="var(--mut)"') + text(X(h), H - b + 18, fmtT(h).slice(0, 5), 'text-anchor="' + an + '"');
+    if (d !== lastDay) { s += text(X(h), H - b + 32, (d > 0 ? '+' : '−') + Math.abs(d) + 'd', 'text-anchor="' + an + '"'); lastDay = d; }
+  }
+  for (const m of marks) {
+    const lab = (m.k === 'by' ? 'by ' : 'sunset ') + fmtT(m.lo) + (m.hi - m.lo > 1.5 / 60 ? '–' + fmtT(m.hi) : ''), y = 12 + 15 * m.row, mid = (m.lo + m.hi) / 2, half = lab.length * 3.2;
+    if (mid < x0 || mid > x1) { if (marks.filter(q => q.k === m.k).length < 2) s += text(mid < x0 ? l : W - r, y, mid < x0 ? '← ' + lab : lab + ' →', 'text-anchor="' + (mid < x0 ? 'start' : 'end') + '"'); continue; }
+    s += line(X(mid), y + 4, X(mid), H - b, 'stroke="' + m.col + '" stroke-width="1.5" stroke-dasharray="' + (m.k === 'by' ? '2 3' : '5 3') + '" data-mark="' + m.k + '"') +
+      text(Math.max(l + half, Math.min(W - r - half, X(mid))), y, lab, 'text-anchor="middle" style="fill:var(--ink)"');
+  }
+  if (!dep) s += line(l, Y(o.p / 100), W - r, Y(o.p / 100), 'stroke="var(--mut)" stroke-dasharray="2 3"') + ([25, 50, 75].some(p => Math.abs(p - o.p) < 6) || o.p > 94 ? '' : text(l - 6, Y(o.p / 100) + 4, o.p + '%', 'text-anchor="end"'));
+  for (const q of xs) {
+    let d = ''; for (let px = l; px <= W - r; px += 2) d += (d ? 'L' : 'M') + px + ',' + Y(ODDS.chanceBy(q.x.arr, x0 + (px - l) / (W - l - r) * (x1 - x0))).toFixed(1);
+    s += '<path d="' + d + '" fill="none" stroke="var(--bg)" stroke-width="5" stroke-linejoin="round"/><path d="' + d + '" fill="none" stroke="' + slotVar(q.c.slot) + '" stroke-width="2.25" stroke-linejoin="round" data-id="' + q.c.id + '"/>';
+  }
+  if (!dep) for (const q of xs) s += '<circle cx="' + X(q.c.t).toFixed(1) + '" cy="' + Y(ODDS.chanceBy(q.x.arr, q.c.t)).toFixed(1) + '" r="5" fill="' + slotVar(q.c.slot) + '" stroke="var(--bg)" stroke-width="2"/>';
+  s += line(0, t, 0, H - b, 'id="xh" stroke="var(--ink)" stroke-opacity=".4" visibility="hidden"');
+  chart.innerHTML = '<ul class="oddsl">' + xs.map(q => oddsLine(q.c)).join('') + '</ul><svg id="lc" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chance of having arrived by each time of day, one line per candidate">' + s + '</svg>' + drivesHTML(xs);
+  const svgEl = $('lc');
+  svgEl.addEventListener('mousemove', ev => {
+    const bb = svgEl.getBoundingClientRect(), x = (ev.clientX - bb.left) / bb.width * W; if (x < l || x > W - r) { tip.style.display = 'none'; $('xh').setAttribute('visibility', 'hidden'); return; }
+    const h = Math.round((x0 + (x - l) / (W - l - r) * (x1 - x0)) * 12) / 12; $('xh').setAttribute('x1', X(h)); $('xh').setAttribute('x2', X(h)); $('xh').setAttribute('visibility', 'visible');
+    showTip(ev, 'Arrived by ' + fmtT(h) + '\n' + xs.map(q => '● ' + candLabel(q.c) + ': ' + fmtPct(ODDS.chanceBy(q.x.arr, h)).replace('&lt;', '<').replace('&gt;', '>')).join('\n'));
+  });
+  svgEl.addEventListener('mouseleave', () => { tip.style.display = 'none'; $('xh').setAttribute('visibility', 'hidden'); });
+}
+
 // ---------- timeline (trip bars, drag to change time) ----------
 function updateAxis(reset) {
   const pad = 1.5, dep = S.pmode === 'dep';
@@ -1937,6 +2126,7 @@ function legendPopup(start) {
       '<li>The small moon beside each day shows the phase that evening. A dark disc in a row marks the hour of a new moon. The line above the plot lists new and full moons. Spring tides (stronger currents) follow new and full moon by 1–2 days.</li></ul>',
     table: '<h4>Columns</h4><ul><li><b>' + (dep ? 'Leave / Arrive' : 'Arrive / Leave') + '</b>: clock times; "+1d" is the next day. ' + TI.rise + ' or ' + TI.set + ' means within one nautical-twilight length (sun 12° below the horizon) of sunrise or sunset; ' + TI.night + ' means night.</li>' +
       '<li><b><i>t</i></b>: travel time, ± how much the ' + (dep ? 'arrival' : 'departure') + ' may shift with the speed spread and the current timing error.</li>' +
+      '<li><b>Arrival odds</b>: ' + (dep ? '' : '<b>Leave by</b> is the latest time to leave that still gives the chance you want of arriving in time. Leaving then, ') + '<b>Before sunset</b> and <b>By ' + esc(oddsSet().by) + '</b> are the chances of arriving before sunset, and by the time you chose under Prediction uncertainty, on the day you leave. "Leaves after" means the trip starts later than that. More on the Arrival odds tab.</li>' +
       '<li><b>' + DTBI + '</b>: difference from the fastest time on that candidate\'s day <i>i</i>, within the hours plotted. Negative means faster than anything plotted (the candidate lies outside the hours shown).</li>' +
       '<li><b>' + DTB + '</b>: difference from <i>t</i><sub>b</sub>, the fastest of the shown candidates.</li><li>"—" marks the fastest (zero difference).</li>' +
       '<li><b>Current met</b>: <b>Net</b> is the trip average; <b>Worst</b> is the most adverse current at any moment; <b>Best</b> is the strongest favourable current at any moment.</li>' +
@@ -1944,16 +2134,147 @@ function legendPopup(start) {
       '<li><b>Ref</b>: the candidate the gain chart is measured against. Buttons move the time by 15 min, jump to the day\'s best, or remove the candidate.</li></ul>' +
       '<h4>Highlights</h4><p>' + box('tb') + ' magenta: equals <i>t</i><sub>b</sub>. ' + box('tg') + ' gold: equals the fastest on any day shown. ' + box('tb tg') + ' both. The same colours mark the heatmap.</p>' +
       '<h4>Show and hide</h4><p>Click a candidate\'s chip above the table or chart. Hidden candidates are dimmed and left out of <i>t</i><sub>b</sub> and the charts.</p>',
+    odds: '<p><b>Arrival odds</b> are how likely a candidate is to have arrived by a given time. Each candidate is sailed 1,000 times; each time the boat speed, the time you leave and the current' + (polarOn() ? ', and the wind,' : '') + ' are a little different. If 720 of those trips have arrived by 15:30, the chance is 72%.</p>' +
+      '<h4>Reading the plot</h4><ul><li>Across: time of day, the same for every candidate, also when they are on different days. "+1d" is the next day. Up: the chance of having arrived.</li><li>A steep line means the arrival time is fairly certain. A line further left arrives earlier.</li><li>Dashed lines mark sunset and the time you want to arrive by, on the day you leave. A trip that leaves later than that has no chance to give for it: it says "leaves after". Shading is night.</li>' + (dep ? '' : '<li>The dots mark each candidate\'s arrival time, at the chance you want.</li>') + '</ul>' +
+      (dep ? '' : '<h4>Leave by</h4><p>The latest time to plan to leave that still gives the chance you want of arriving by the candidate\'s time. It is earlier than the "Leave" time in the table, which assumes that everything goes as predicted.</p>') +
+      '<h4>What drives the spread</h4><p>The bars under the plot show what makes a candidate\'s arrival time uncertain. Each cause is varied on its own, with the rest as planned, and the results are compared.</p>' +
+      '<h4>Settings</h4><p>Under <b>Prediction uncertainty</b>: how early or late you may leave (most often on time), the current timing error, the time you want to arrive by, and the chance you want when you plan by arrival. The boat speed\'s ± is in the vessel box. Each ± is one standard deviation: about two trips in three stay within it.</p>',
     tl: '<p>One row per candidate, on a shared clock axis. The bar runs from departure to arrival and is coloured by the current met (blue with you, orange against). The hatched box is the spread of ' + (dep ? 'arrival' : 'departure') + ' times. Grey shading is night. The coloured tick is the candidate\'s chosen time.</p><p><b>Drag</b> along a row to move that candidate; the table and charts follow when you let go.</p>',
     gain: '<p>Across: distance along the route, with the waypoints named. Up: how far ahead (+) or behind (−) of the reference candidate (dashed) each trip is at that point, in hours and minutes. The value at the right edge is the total difference in travel time. Where lines pull apart is where one trip gains. Shaded stretches have no nearby NOAA station (interpolated currents).</p>',
     cur: '<p>Across: distance along the route. Up: the current each trip meets where and when it passes (+ pushes you along). The lowest point of a line is its worst current and the highest its best, as in the table. Shaded stretches have no nearby NOAA station.</p>',
     td: '<p>Up: distance along the route (waypoints on the left, nm on the right). Across: clock time, or time from each departure if you choose "start = 0". Each line is a trip; steeper is faster, flat is stalled.</p><p>The background is the current field: in clock mode, the current at every place and time on the chosen day; in "start = 0" mode, the current met by a trip leaving at the chosen candidate\'s time. Blue pushes you along, orange is against you, dark bands are night. A thick line is the background candidate; dashed lines are trips on other days (clock mode) or at other times (start = 0).</p>'
   };
-  const tabs = [['hm', 'Overview plot'], ['table', 'Table'], ['tl', 'Timeline'], ['gain', 'Gain along route'], ['cur', 'Current along route'], ['td', 'Time–distance']]
+  const tabs = [['hm', 'Overview plot'], ['table', 'Table'], ['odds', 'Arrival odds'], ['tl', 'Timeline'], ['gain', 'Gain along route'], ['cur', 'Current along route'], ['td', 'Time–distance']]
     .map(([id, label]) => ({id, label, render: b => { b.innerHTML = '<div class="lgpop">' + P[id] + '</div>'; }}));
   Popup.open({title: 'Legend', size: 'md', tabs, tab: start, actions: [{label: 'Close', primary: true, onClick: c => c()}]});
 }
 document.querySelectorAll('[data-legend]').forEach(b => b.addEventListener('click', () => legendPopup(b.dataset.legend === 'hm' ? 'hm' : S.tab)));
+
+// ---------- trip files (src/tripfile.js, src/appfile.js; format in research/FILES.md) ----------
+// The trip bar in the header saves and opens a whole trip: what the user chose, and the plan (a snapshot of what the
+// planner predicted at that moment). A change is found by comparing the choices with the ones in the file (tripCheck,
+// called by save()), so another tab or measure does not count as one. trip is the file open here: {id: its id in this
+// browser's files, or null, file, key: its choices as a string}; without a file, key is where changes count from.
+const TRIPKEY = 'bay-delta-trip-open';
+let TF = null, AF = null, tripStat = null, trip = {id: null, file: null, key: null}, tripNew = false;   // tripNew: the choices of a trip just opened, until its results are in
+const tripPhone = () => matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)').matches;   // phones open trips; saving is on the desktop
+const tripBody = () => TF.tripChoices(S, {lines: routeChoices(routePts(), S.prefs), segments: S.segWind[routeKey()], polar: SAVED[S.boat] || null});
+const tripName = () => { const c = refCand(); return placeLabel(S.a, true) + ' → ' + placeLabel(S.b, true) + (c ? ', ' + evals[c.id].day.long : ''); };
+const tripSay = (text, extra) => { $('tripNote').hidden = !text; $('tripNote').innerHTML = text ? '<span>' + esc(text) + '</span>' + (extra || '') + '<button type="button" class="btn" data-hide aria-label="Hide this note">✕</button>' : ''; };
+function tripPlanNow() {
+  const {noaa, still} = lastCur, events = {}, names = {};
+  if (noaa) for (const k of routeStations()) if (noaa.st[k]) { const r = NOAA.raw[k]; events[k] = {flood: r.flood, ebb: r.ebb, ev: Object.values(r.months).flat()}; names[k] = STATIONS[k] ? STATIONS[k][0] : k; }
+  return TF.tripPlan({cfg: Object.assign(cfg(), {noaa, still}), currents: noaa ? 'noaa' : still ? 'none' : 'synthetic', events, names, lags: noaa ? noaa.lagC : {},
+    trips: S.cands.map((c, i) => { const e = evals[c.id], t = e.day.t0; return {candidate: i, leave: t + e.c.dep, arrive: t + e.c.arr, of: S.pmode === 'dep' ? 'arrive' : 'leave', lo: t + e.lo, hi: t + e.hi, track: e.c.r.tr}; })});
+}
+function tripShow(same) {
+  Object.assign(tripStat, {state: trip.file ? (same ? 'saved' : 'dirty') : same ? 'new' : 'new-dirty', name: trip.file ? trip.file.meta.name : '', where: trip.id ? 'this browser' : 'a downloaded file (Save keeps it in this browser)'}); tripStat.render();
+  if (!trip.file && tripPhone()) $('tripStatus').textContent = 'None open. Trips are saved on a desktop.';
+  $('tripDetails').disabled = !trip.file && tripPhone();
+}
+// after every save() of the page's state: the badge, and which file is open (kept together with the state, for a reload)
+function tripCheck() {
+  if (!TF) return;
+  const ready = started && !waitOpts && M && S.cands;   // still loading: checked again when the results are in
+  if (ready) { const key = TF.choicesKey(tripBody()); if (trip.key == null) trip.key = key; tripShow(key === trip.key); }
+  try { localStorage.setItem(TRIPKEY, JSON.stringify(trip.id ? {id: trip.id} : trip.file ? {file: trip.file} : {key: trip.key})); } catch (e) {}
+  if (ready && tripNew) {   // just opened and the results are in: do they match the saved plan? (unless changed meanwhile)
+    const now = tripNew === TF.choicesKey(tripBody()); tripNew = false; if (!now) return;
+    let d = ''; try { d = TF.planDiff(trip.file, {candidates: tripBody().candidates, plan: tripPlanNow()}); } catch (e) { console.warn('Saved plan not compared.', e); }
+    if (d) tripSay([$('tripNote').hidden ? '' : $('tripNote').firstChild.textContent, d].filter(Boolean).join(' '));
+  }
+}
+// the results for exactly what is set now (a control may have changed a moment ago, or predictions may be loading)
+async function tripSettled() { recompute(); while (waitOpts) await new Promise(r => setTimeout(r, 100)); }
+const tripDownload = file => AF.download(AF.slug(file.meta.name) + '.trip.json', file);
+function tripKeep(id, file) {
+  const put = () => { try { AF.store.put('trip', id, file); return true; } catch (e) { return false; } };
+  if (!put()) {   // storage full: NOAA predictions kept here can be fetched again, the user's trips cannot
+    for (const k of Object.keys(localStorage)) if (/^(noaa|tide)1:/.test(k)) localStorage.removeItem(k);
+    if (!put()) { tripSay('Could not save: this browser has no room left. Delete trips you no longer need (Open…), or download this one.', '<button type="button" class="btn" data-dl>Download</button>'); $('tripNote').querySelector('[data-dl]').onclick = () => tripDownload(file); return; }
+  }
+  trip = {id, file, key: TF.choicesKey(file)}; tripSay(''); tripCheck();
+}
+async function tripSave(as, title = 'Save trip', action = 'Save') {
+  await tripSettled();
+  const body = tripBody(), same = !!trip.file && TF.choicesKey(body) === trip.key;
+  if (!as && trip.id && same && AF.store.get('trip', trip.id)) { tripSay('Nothing to save: no changes since this trip was saved.'); return; }
+  let id = trip.id, meta = trip.file ? {...trip.file.meta} : AF.newMeta(tripName());
+  if (as || !id) {
+    if (id) meta.name += ' (copy)';
+    meta = await AF.metaDialog(meta, {title, action}); if (!meta) return;
+    if (as) meta.created = new Date().toISOString(); id = AF.newId();
+  }
+  // a file opened from disk and kept here unchanged keeps the plan it came with
+  tripKeep(id, TF.makeTrip(AF.touch(meta), body, !as && same && trip.file.plan || tripPlanNow()));
+}
+// name, description and notes only: the choices and the plan in the file stay as they were saved
+async function tripDetails() {
+  const f = trip.file; if (!f) return tripSave(true, 'Trip details', 'Save as new file');
+  const p = f.plan, extra = p ? 'Plan saved ' + esc(String(p.saved).slice(0, 16).replace('T', ' ')) + ', with ' + ({noaa: 'NOAA predictions', none: 'no currents'}[p.currents] || 'made-up currents') + ' (times in UTC)' : 'No saved plan in this file';
+  const meta = await AF.metaDialog(f.meta, {title: 'Trip details', action: trip.id ? 'Save' : 'Save as new file', readOnly: tripPhone(), extra}); if (!meta) return;
+  tripKeep(trip.id || AF.newId(), {...f, meta: AF.touch(meta)});
+}
+// Put a file into the planner. Returns '' when it is open, or why not; then nothing has changed.
+function tripApply(file, id) {
+  const R = NET.net.reaches, r = TF.readTrip(file, {places: Object.fromEntries(Object.keys(NET.net.places).map(k => [k, placeLabel(k, true)])), reaches: Object.fromEntries(Object.keys(R).map(k => [k, {name: reachShort(k), lines: reachLines(k)}])),
+    boats: Object.keys(BOATS).concat(Object.keys(SAVED)), base: TF.tripChoices(DEF)});
+  if (!r.ok) return r.warnings.join(' ');
+  const was = JSON.stringify([S, SAVED]), wasTrip = trip, v = r.choices.vessel, put = (o, x) => { for (const k in o) delete o[k]; Object.assign(o, x); };
+  try {
+    if (v.polar) {   // a boat the user made: the same one if it is here, otherwise it joins the saved boats
+      const own = Object.keys(SAVED).find(k => TF.samePolar(SAVED[k], v.polar)); if (own) v.boat = own;
+      else { if (SAVED[v.boat] || v.boat === 'v0') v.boat = 'v' + Date.now().toString(36); SAVED[v.boat] = v.polar; }
+    }
+    Object.assign(S, TF.toState(r.choices));
+    const w = TF.fitSegments(r.choices.wind.segments, r.plan && r.plan.points, routePts()), k = routeKey();
+    if (w.segments) S.segWind[k] = w.segments; else delete S.segWind[k];
+    if (w.lost) r.warnings.push('The route has changed since: the wind set for ' + w.lost + ' segment' + (w.lost > 1 ? 's' : '') + ' could not be placed.');
+    trip = {id, file: {...file, meta: r.meta, plan: r.plan}, key: TF.choicesKey(file)}; tripNew = TF.choicesKey(tripBody());
+    tripSay(r.warnings.join(' ')); tripShow(true); syncUI(); recompute({resetScale: true, resetAxis: true}); saveVessels(); save(); return '';
+  } catch (e) {
+    console.warn('Trip not opened.', e); const [s, b] = JSON.parse(was); put(S, s); put(SAVED, b); trip = wasTrip; tripNew = false; tripSay('');
+    syncUI(); recompute({resetScale: true, resetAxis: true}); return 'This trip could not be opened: the file is damaged.';
+  }
+}
+function tripOpenPopup() {
+  let ask = null, bad = '';   // ask: a question to answer first, {text, yes, go}
+  const day = s => { const t = new Date(s); return isNaN(t) ? '' : t.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
+  const go = (file, id) => { bad = tripApply(file, id); ask = null; if (bad) Popup.rerender(); else Popup.close(); };
+  const start = (file, id) => { if (!tripStat.unsaved || !file || file.format !== TF.FORMAT) return go(file, id);
+    ask = {text: (trip.file ? 'Your changes to “' + trip.file.meta.name + '” are not saved' : 'The trip you have now is not saved') + '. Opening a trip now loses them.', yes: 'Open anyway', go: () => go(file, id)}; Popup.rerender(); };
+  const render = body => {
+    const all = Object.entries(AF.store.list('trip') || {}).filter(([, f]) => f && typeof f === 'object').map(([id, f]) => [id, AF.withMeta(f, 'Trip')]).sort((a, b) => String(b[1].meta.modified).localeCompare(String(a[1].meta.modified)));
+    const row = ([id, f]) => { const r = f.route || {}, w = f.when || {}, m = f.meta;
+      return '<div class="triprow" data-id="' + esc(id) + '"><div><b>' + esc(m.name) + '</b>' + (id === trip.id ? ' <span class="tagc">open now</span>' : '') + (m.description ? '<small>' + esc(m.description) + '</small>' : '') +
+        '<small>' + esc(placeLabel(r.from, true) + ' → ' + placeLabel(r.to, true) + (w.from ? ' · ' + w.days + ' days from ' + day(w.from + 'T12:00') : '') + ' · changed ' + day(m.modified)) + '</small></div>' +
+        '<span class="acts"><button type="button" class="btn" data-a="open">Open</button><button type="button" class="btn" data-a="dl">Download</button><button type="button" class="btn" data-a="rm">Delete</button></span></div>'; };
+    body.innerHTML = (bad ? '<p class="flagl bad" role="alert" style="margin-top:0">' + esc(bad) + '</p>' : '') +
+      (ask ? '<div class="tripask" role="alert"><p>' + esc(ask.text) + '</p><button type="button" class="btn pri" data-a="yes">' + esc(ask.yes) + '</button> <button type="button" class="btn" data-a="no">Cancel</button></div>' : '') +
+      '<b>Trips in this browser</b>' + (all.length ? all.map(row).join('') : '<p class="note">No trips saved in this browser yet.</p>') +
+      '<p style="margin:16px 0 4px"><b>From a file</b></p><button type="button" class="btn" data-a="disk">Open a file…</button>' +
+      '<p class="note">Trips are kept in this browser only. Download one to keep a copy or to move it to another device.</p>';
+    body.onclick = async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const id = (b.closest('[data-id]') || {dataset: {}}).dataset.id, f = id && (all.find(x => x[0] === id) || [])[1], a = b.dataset.a; bad = '';
+      if (a === 'open') start(f, id); else if (a === 'dl') tripDownload(f); else if (a === 'yes') ask.go(); else if (a === 'no') { ask = null; Popup.rerender(); }
+      else if (a === 'rm') { ask = {text: 'Delete “' + f.meta.name + '” from this browser? This cannot be undone.', yes: 'Delete', go: () => { AF.store.remove('trip', id); if (id === trip.id) { trip = {id: null, file: null, key: ''}; tripCheck(); } ask = null; Popup.rerender(); }}; Popup.rerender(); }
+      else if (a === 'disk') { let x; try { x = await AF.pickFile(); } catch (err) { bad = 'This is not a trip file.'; return Popup.rerender(); } if (x !== null) start(x, null); }
+    };
+    if (ask) { body.scrollTop = 0; body.querySelector('[data-a=no]').focus(); }
+  };
+  Popup.open({title: 'Open a trip', size: 'md', render, actions: [{label: 'Close', onClick: c => c()}]});
+}
+netReady.then(async () => {
+  if (!NET) return;   // no route network (file://): no trip files either
+  const [af, tf] = await Promise.all([import('../src/appfile.js'), import('../src/tripfile.js')]);
+  AF = af; TF = tf; tripStat = new AF.SaveStatus($('tripStatus'));
+  try { const o = JSON.parse(localStorage.getItem(TRIPKEY) || 'null') || {}, f = o.id ? AF.store.get('trip', o.id) : o.file;
+    trip = f ? {id: o.id || null, file: AF.withMeta(f, 'Trip'), key: TF.choicesKey(f)} : {id: null, file: null, key: o.id ? '' : o.key ?? null}; } catch (e) {}
+  $('tripSave').onclick = () => tripSave(false); $('tripSaveAs').onclick = () => tripSave(true); $('tripOpen').onclick = tripOpenPopup; $('tripDetails').onclick = tripDetails;
+  $('tripNote').addEventListener('click', e => { if (e.target.closest('[data-hide]')) tripSay(''); });
+  matchMedia('(max-width: 700px)').addEventListener('change', tripCheck);
+  $('tripBar').hidden = false; tripCheck();
+}).catch(e => console.warn('Trip files not available.', e));
 
 // ---------- controls ----------
 function setDisabled(el, off) { el.querySelectorAll('input,select,button').forEach(x => x.disabled = off); el.classList.toggle('off', off); }
@@ -1983,6 +2304,10 @@ function syncUI() {
   $('boat').value = S.boat; $('motor').checked = S.motor;
   document.querySelectorAll('#src button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (quick ? 'avg' : S.src)));
   for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).value = S[k];
+  const od = oddsSet(), half = Array.from({length: 48}, (_, i) => String(i >> 1).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
+  $('oBy').innerHTML = [...new Set(half.concat(od.by))].sort().map(v => '<option>' + v + '</option>').join('');
+  for (const [id, k] of ODDS_IN) $(id).value = od[k];
+  setDisabled($('oPL'), S.pmode === 'dep');
   if (polar) { const a = vmgAngles(vessel(S.boat), S.spin, S.wspd); $('tack').value = a.tack; $('gybe').value = a.gybe; }
   setDisabled($('motorL'), quick); setDisabled($('srcBox'), !sail); setDisabled($('avgL'), polar);
   setDisabled($('angL'), !sail || polar); setDisabled($('polBox'), !polar);
@@ -2038,7 +2363,11 @@ function recompute(opts) {
     }
     const miss = NOAA.missing(keys), retryBtn = ' <button type="button" class="btn" data-retry style="min-height:30px;padding:2px 10px;font-size:13px">Retry</button>';
     const errs = NOAA.errors(keys).slice(0, 2).map(esc).join('; ');
-    if (miss.length === keys.length) {
+    if (!keys.length) {
+      // no NOAA current station is assigned along this route: times are in still water, and retrying cannot help
+      still = true;
+      setLoading(false); $('dataNote').innerHTML = '<b class="warn">No NOAA current station along this route.</b> Times below are in still water, with no current.';
+    } else if (miss.length === keys.length) {
       // nothing usable: no made-up currents; times are in still water until a retry works
       still = true;
       setLoading(false); $('dataNote').innerHTML = '<b class="warn">Could not load NOAA current predictions</b> (' + errs + '). Times below are in still water, with no current.' + retryBtn;
@@ -2088,7 +2417,14 @@ $('accBody').addEventListener('change', e => {
   syncUI(); recompute();
 });
 $('map').addEventListener('click', () => routePopup());
-$('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
+// Typing a date fires a change per keystroke, with half-typed years (0002, 0020, 0202): take only a sensible year,
+// after a pause, or the page fetches and grids a century of predictions
+let fromT = 0;
+$('from').addEventListener('change', e => {
+  const v = e.target.value, y = +v.slice(0, 4); clearTimeout(fromT);
+  if (!v || !(y >= 2000 && y <= 2100)) return;
+  fromT = setTimeout(() => { if (v === S.from) return; S.from = v; S.cands = null; recompute({resetScale: true, resetAxis: true}); }, 500);
+});
 let daysT = 0;
 $('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; clearTimeout(daysT); daysT = setTimeout(() => recompute(), 150); });
 for (const [id, i] of [['hA', 0], ['hB', 1]]) $(id).addEventListener('change', e => {
@@ -2101,11 +2437,16 @@ $('src').addEventListener('click', e => { const b = e.target.closest('button'); 
 $('boat').addEventListener('change', e => { S.boat = e.target.value; recompute(); });
 $('polarBtn').addEventListener('click', polarPopup);
 for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).addEventListener('change', e => { S[k] = num(e.target.value, S[k]); if (k === 'wdir') S[k] = ((S[k] % 360) + 360) % 360; syncUI(); recompute(); });
+// arrival odds settings: only the odds change, so the plot above is left alone
+for (const [id, k] of ODDS_IN) $(id).addEventListener('change', e => {
+  const o = oddsSet(); if (e.target.value !== '') o[k] = e.target.value;
+  S.odds = o; S.odds = oddsSet(); save(); syncUI(); if (R) { renderTray(); renderTab(); }
+});
 $('segBtn').addEventListener('click', segPopup);
 $('metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metric = b.dataset.m; syncUI(); recompute({resetScale: true}); });
 $('refit').addEventListener('click', () => { updateScale(true); renderCompare(true); });
 
-window.__planner = {get R() { return R; }, get M() { return M; }, get geo() { return geo; }, get evals() { return evals; }, get NET() { return NET; }, get started() { return started; }, S, NOAA, recompute, routePts}; // test hook
+window.__planner = {get R() { return R; }, get M() { return M; }, get geo() { return geo; }, get evals() { return evals; }, get NET() { return NET; }, get started() { return started; }, S, NOAA, recompute, routePts, get ODDS() { return ODDS; }, oddsFor, OD}; // test hook
 // start once the route network has loaded (or failed to, which falls back to the old chain)
 netReady.then(() => {
   started = true; readColors(); syncUI(); recompute({resetScale: true, resetAxis: true});

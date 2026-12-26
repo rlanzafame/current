@@ -1,5 +1,43 @@
 # Stage 2 Monte Carlo: design note for discussion (2026-12-16)
 
+## First draft built (2026-12-25): arrival odds
+The planner has a draft, called **Arrival odds** on the page. The code is [src/odds.js](../src/odds.js) (pure functions, tests in `test/odds.test.js`); `transit()` and `uAt()` in `src/model.js` take one run's changes as an optional last argument.
+
+**What it does**
+- Each candidate is sailed 1,000 times with small random changes. The chance of arriving by a time is the share of the runs that has arrived.
+- **Arrival odds tab:** a sentence and a curve per candidate, with sunset and the chosen time marked, and what drives the spread.
+- **Table:** chance before sunset and chance by the chosen time. When planning by arrival, also the time to leave by for the wanted chance.
+- **Settings**, in "Prediction uncertainty": minutes early and late, the time to arrive by (16:00), the wanted chance (90%).
+
+**Answers to the questions at the end of this note**
+1. ± spread is one standard deviation.
+2. Departure slip is triangular: 10 min early to 30 min late, most often on time. Both numbers can be edited.
+3. The results that matter: before sunset, and by a chosen time.
+4. No probability heatmap; candidates only.
+5. A fixed seed and the same draws for every candidate.
+6. Boat speed varies mostly for the whole trip.
+7. Planning by arrival aims at a probability, 90% by default.
+
+**What is sampled** (one standard deviation)
+
+| Source | Spread | How it is shared |
+|---|---|---|
+| Boat speed | The vessel's ±; ±10% with a polar | 80% of the variance for the whole trip, the rest changes over about 1 h |
+| Departure slip | Triangular, see above | Per run |
+| Current timing | The page's "current timing error" (20 min) | 70% of the variance shared by all stations, 30% per station |
+| Current strength | ±12%, average 1 | Stations vary together, less with distance (falls off over 10 nm) |
+| Wind, only with a polar | ±20°, ±25% | 80% of the variance for the whole trip, 20% per segment |
+
+**Choices made while building**
+- Sunset and the chosen time are those of the day the trip leaves. A trip that leaves later than that shows "leaves after" instead of a chance; otherwise an overnight trip would look almost sure to arrive before (the next) sunset.
+- What drives the spread: each source is varied alone, and the shares are of the variance. A source that spreads arrivals twice as much gets four times the share.
+- Route access stays at its set speed (motoring), without a spread.
+- Percentages never show 100%: above 99.5% the page says ">99%".
+
+**Left out**, because the user closed the work on more precise currents (2026-12-22): interpolation error, lateral position, and anything based on measurements. Also not built: worst foul current and stall chances, a quantile strip on the timeline, stops and delays. The sections below are the original note.
+
+## The original note
+
 This is a proposal to react to, not a decision. [DECISIONS.md](DECISIONS.md) says the Monte Carlo design is to be reviewed together before building. Recommended defaults are marked **(rec.)**. The questions at the end are yours to decide.
 
 ## What Stage 2 answers

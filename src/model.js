@@ -216,7 +216,8 @@ export function windFactor(alpha, tack, gybe) {
 export function sailState(cfg, dir, spd, hd) {
   var alpha = angDiff(dir, hd), st = {hd: hd, dir: dir, spd: spd, alpha: alpha, twa: alpha, fac: 1, v: cfg.avg, awa: null};
   if (cfg.quick || cfg.motor) { st.desc = cfg.motor ? 'motoring' : '—'; return st; }
-  var polar = cfg.src === 'polar', ang = polar ? vmgAngles(cfg.P, cfg.spin, spd) : {tack: cfg.tack, gybe: cfg.gybe};
+  // cfg.angAt: an optional lookup of the polar's angles by wind speed, for callers that ask many times (arrival odds)
+  var polar = cfg.src === 'polar', ang = polar ? (cfg.angAt ? cfg.angAt(spd) : vmgAngles(cfg.P, cfg.spin, spd)) : {tack: cfg.tack, gybe: cfg.gybe};
   var b = ang.tack / 2, dl = ang.gybe / 2;
   st.tack = ang.tack; st.gybe = ang.gybe;
   st.twa = alpha < b ? b : (dl > 0 && 180 - alpha < dl ? 180 - dl : alpha);
@@ -230,22 +231,33 @@ export function sailState(cfg, dir, spd, hd) {
   }
   return st;
 }
+// Point of sail on segment j of cfg's route, in its own wind or the general one. turn (degrees) and scale change that
+// wind (arrival odds); left out, the wind is as set.
+export function segState(cfg, j, turn, scale) {
+  var p = cfg.pts[j], sw = cfg.segWind && cfg.segWind[j] || {}, wd = sw.dir != null ? sw.dir : cfg.wdir, ws = sw.spd != null ? sw.spd : cfg.wspd;
+  if (turn) wd += turn;
+  if (scale != null) ws *= scale;
+  return p.line && p.line.length > 2 ? legState(cfg, wd, ws, p.line) : sailState(cfg, wd, ws, bearing(p, cfg.pts[j + 1]));
+}
+// speed made good along a segment (kt), never quite stopped
+export function madeGood(st) { return Math.max(0.3, st.v / st.fac); }
 // cfg: {pts, quick, motor, src:'avg'|'polar', avg, P, spin, effUp, effDn, tack, gybe, wdir, wspd, segWind:[{dir,spd}]}
 // A point with a line (network routes) is sailed along every bend of that line to the next point (legState).
 export function buildModel(cfg) {
   var pts = cfg.pts, L = pts[pts.length - 1].d, ds = 0.25, n = Math.ceil(L / ds) + 1;
-  var M = {pts: pts, L: L, ds: ds, n: n, amp: [], lag: [], riv: [], conf: [], vk: [], seg: [], segInfo: []};
-  for (var j = 0; j < pts.length - 1; j++) {
-    var sw = cfg.segWind && cfg.segWind[j] || {}, wd = sw.dir != null ? sw.dir : cfg.wdir, ws = sw.spd != null ? sw.spd : cfg.wspd;
-    M.segInfo.push(pts[j].line && pts[j].line.length > 2 ? legState(cfg, wd, ws, pts[j].line) : sailState(cfg, wd, ws, bearing(pts[j], pts[j + 1])));
-  }
+  // knots: the places along the route whose current can be varied on its own (arrival odds). ka, kb: each cell's knots
+  // behind and ahead; kf: how far the cell is between them. Here the route points; with NOAA the stations (attachNoaa).
+  var M = {pts: pts, L: L, ds: ds, n: n, amp: [], lag: [], riv: [], conf: [], vk: [], seg: [], segInfo: [], cfg: cfg,
+    knots: pts.map(function (p) { return {key: p.name, d: p.d}; }), ka: [], kb: [], kf: []};
+  for (var j = 0; j < pts.length - 1; j++) M.segInfo.push(segState(cfg, j));
   for (var k = 0, js = 0; k < n; k++) {
     var s = Math.min(k * ds, L);
     while (js < pts.length - 2 && s > pts[js + 1].d) js++;
     var p = pts[js], q = pts[js + 1], f = (s - p.d) / (q.d - p.d || 1), I = M.segInfo[js];
     M.amp.push(p.amp + f * (q.amp - p.amp)); M.lag.push(p.lag + f * (q.lag - p.lag)); M.riv.push(p.riv + f * (q.riv - p.riv));
     var good = function (c) { return c === 'h' || c === 's'; };
-    M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(Math.max(0.3, I.v / I.fac));
+    M.conf.push(good(p.conf) && good(q.conf) ? 'h' : 'i'); M.seg.push(js); M.vk.push(madeGood(I));
+    M.ka.push(js); M.kb.push(js + 1); M.kf.push(f);
   }
   if (cfg.noaa) attachNoaa(M, cfg.noaa);
   // Route access (round 9): the segments from the start stop to the route and from the route to the finish stop
@@ -259,7 +271,9 @@ export function buildModel(cfg) {
     var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
     M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
   }
-  M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
+  // no current at all (NOAA could not be loaded, or none of this route's stations is): times in still water,
+  // never the synthetic tide
+  M.still = !!cfg.still || (!!cfg.noaa && !M.noaa);
   return M;
 }
 
@@ -280,6 +294,9 @@ export function attachNoaa(M, store) {
   // waypoints whose station could not be loaded: the stretch around them becomes interpolated (low confidence)
   var gaps = pts.filter(function (p) { return p.sta && !store.st[p.sta]; }).map(function (p) { return p.d; });
   M.noaa = true; M.anchors = anchors; M.ga = []; M.gb = []; M.ca = []; M.cb = []; M.f = []; M.lg = [];
+  // one knot per station, also where two waypoints share a station
+  M.knots = []; M.ka = []; M.kb = []; M.kf = M.f;
+  anchors.forEach(function (a) { a.kn = M.knots.findIndex(function (x) { return x.key === a.key; }); if (a.kn < 0) { a.kn = M.knots.length; M.knots.push({key: a.key, d: a.d}); } });
   for (var k = 0, ai = 0; k < M.n; k++) {
     var s = Math.min(k * M.ds, M.L);
     while (ai < anchors.length - 2 && s >= anchors[ai + 1].d) ai++;
@@ -287,7 +304,7 @@ export function attachNoaa(M, store) {
     var lo = Math.min(A.d, s), hi = Math.max(B.d, s);
     if (gaps.some(function (d) { return d >= lo - 0.01 && d <= hi + 0.01; })) M.conf[k] = 'i';
     if (s <= A.d || A === B) { f = 0; B = A; } else if (s >= B.d) f = 1; else f = (s - A.d) / (B.d - A.d);
-    M.ga.push(A.G); M.gb.push(B.G); M.ca.push(A.c); M.cb.push(B.c); M.f.push(f);
+    M.ga.push(A.G); M.gb.push(B.G); M.ca.push(A.c); M.cb.push(B.c); M.f.push(f); M.ka.push(A.kn); M.kb.push(B.kn);
     M.lg.push(A === B ? 0 : store.lag(A.key, B.key, A.c * B.c < 0 ? -1 : 1));
   }
 }
@@ -322,17 +339,30 @@ export function tideF(tu) {
   if (!TT.tab || i < 0 || i >= TT.n - 1) return tide(tu);
   var f = x - i; return TT.tab[i] + f * (TT.tab[i + 1] - TT.tab[i]);
 }
-export function uAt(M, k, tu, shift) {
+// pt (optional, one run of the arrival odds): pt.a[i] = strength factor and pt.s[i] = time shift (h, + later) at knot i.
+// All factors 1 and shifts 0 give exactly the same current as no pt.
+export function uAt(M, k, tu, shift, pt) {
   if (M.still) return 0;
-  if (!M.noaa) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
-  var t = tu - shift, f = M.f[k], L = M.lg[k];
-  return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
+  var i = M.ka[k], j = M.kb[k], f = M.kf[k];
+  if (!M.noaa) {
+    if (!pt) return M.amp[k] * tideF(tu - M.lag[k] - shift) - M.riv[k];
+    return (pt.a[i] + f * (pt.a[j] - pt.a[i])) * (M.amp[k] * tideF(tu - M.lag[k] - shift - (pt.s[i] + f * (pt.s[j] - pt.s[i]))) - M.riv[k]);
+  }
+  var t = tu - shift, L = M.lg[k];
+  if (!pt) return (1 - f) * M.ca[k] * gridV(M.ga[k], t - f * L) + (f ? f * M.cb[k] * gridV(M.gb[k], t + (1 - f) * L) : 0);
+  return (1 - f) * M.ca[k] * pt.a[i] * gridV(M.ga[k], t - f * L - pt.s[i]) + (f ? f * M.cb[k] * pt.a[j] * gridV(M.gb[k], t + (1 - f) * L - pt.s[j]) : 0);
+}
+// Boat speed factor of one run, dt hours after leaving, on segment j: the whole trip's (pt.v), the slow change along the
+// way (pt.w, one value per pt.dt hours) and the changed wind (pt.g per segment; null without a polar).
+export function speedFactor(pt, dt, j) {
+  var i = Math.floor(dt / pt.dt), w = pt.w[i < pt.w.length ? i : pt.w.length - 1];
+  return pt.v * w * (pt.g ? pt.g[j] : 1);
 }
 
-// One trip. vm = speed multiplier (spread).
+// One trip. vm = speed multiplier (spread). pt = one run of the arrival odds (src/odds.js), or nothing.
 // Returns T, ben (trip-average current), minU / maxU (most adverse / most favourable current met, with where (s nm)
 // and when (hours after departure) each happens), stall, tr = [[tRel, s, u]]
-export function transit(M, tu0, vm, shift, rec) {
+export function transit(M, tu0, vm, shift, rec, pt) {
   var s = 0, t = tu0, h = 0.05, sumU = 0, minU = 1e9, maxU = -1e9, minS = 0, minT = 0, maxS = 0, maxT = 0, stall = 0, tr = rec ? [] : null;
   shift = shift || 0; vm = vm || 1;
   t += M.dw0 || 0;   // user-defined minutes before reaching the start of the route access
@@ -340,8 +370,8 @@ export function transit(M, tu0, vm, shift, rec) {
     var k = Math.min(M.n - 1, Math.round(s / M.ds));
     var acc = !M.accA ? null : s < M.a0 ? M.accA.start : M.a1 && s > M.L - M.a1 ? M.accA.finish : null;
     if (acc && acc.ignore) { if (s < M.a0) { s = M.a0; continue; } break; }   // no time for this access segment
-    var u = uAt(M, k, t, shift); if (acc && !acc.cur) u = 0;
-    var sog = (acc ? M.accA.spd || 5 : M.vk[k] * vm) + u;
+    var u = uAt(M, k, t, shift, pt); if (acc && !acc.cur) u = 0;
+    var sog = (acc ? M.accA.spd || 5 : pt ? M.vk[k] * vm * speedFactor(pt, t - tu0, M.seg[k]) : M.vk[k] * vm) + u;
     if (sog < 0.2) { sog = 0.2; stall += h; }
     if (rec) tr.push([t - tu0, s, u]);
     var step = sog * h;
