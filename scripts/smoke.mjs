@@ -173,6 +173,16 @@ await check('review: P then a map click places a point, kept with the item', asy
   await key('p', {code: 'KeyP', vk: 80});
   await ev(`window.__review.map.fire('click', {latlng: L.latLng(37.85, -122.42)}), 1`);
   const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"kind":"point","pts":\[\[37\.85,-122\.42\]\]/.test(r) || r; });
+await check('review: drawing a line, right-click takes back the last point; a half-way dot adds one', async () => {
+  await ev(`document.activeElement.blur(), 1`);   // placing the point put the cursor in its label box
+  await key('l', {code: 'KeyL', vk: 76});
+  await ev(`(m => { [[37.80, -122.40], [37.81, -122.41], [37.82, -122.42]].forEach(p => m.fire('click', {latlng: L.latLng(p)})); m.fire('contextmenu', {latlng: L.latLng(37.8, -122.4), originalEvent: new MouseEvent('contextmenu')}); })(window.__review.map), 1`);
+  await key('l', {code: 'KeyL', vk: 76});
+  const get = async () => JSON.parse(await ev(`localStorage.getItem('bay-delta-review-lines-v1')`)), it = o => Object.values(o.items).find(v => v.marks?.some(m => m.kind === 'line'));
+  const a = it(await get())?.marks.find(m => m.kind === 'line');
+  if (!a || a.pts.length !== 2) return 'line points ' + JSON.stringify(a);
+  await ev(`document.querySelector('.vm').dispatchEvent(new MouseEvent('click', {bubbles: true})), 1`);
+  const b = it(await get()).marks.find(m => m.kind === 'line'); return b.pts.length === 3 || 'after insert ' + JSON.stringify(b); });
 await check('review: "Most roundabout first" puts the biggest detour on top', async () => {
   await ev(`(s => { s.value = 'detour'; s.onchange(); })(document.getElementById('order'))`);
   const o = JSON.parse(await ev(`JSON.stringify(window.__review.order().slice(0, 3).map(x => x.extra ?? -1))`)); return o[0] >= o[1] && o[1] >= o[2] && o[0] > 0.2 || JSON.stringify(o); });
