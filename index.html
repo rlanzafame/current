@@ -24,13 +24,52 @@
 </head>
 <body>
 <main>
-  <h1>current</h1>
+  <h1>current <span class="meta" style="font-size:.9rem;font-weight:400">v0.1.0</span></h1>
   <p class="lead">A planner for sailing trips on San Francisco Bay and the Delta, built on NOAA tidal current predictions. It is still being designed: everything here is a mockup or a draft for discussion, and none of it is for navigation.</p>
+
+  <p class="meta" id="site"></p>
+  <!-- Filled from research/INBOX.md ("Needs you"), so it is always current. -->
+  <h2>Needs your feedback</h2>
+  <div class="card new" id="needs"><p class="meta">Loading the open questions…</p></div>
+  <script>
+  (() => {
+    const p = location.pathname, here = /\/review\//.test(p) ? 'review' : /\/dev\//.test(p) ? 'dev' : /\/current\/?(index\.html)?$/.test(p) ? 'main' : 'local';
+    const root = here === 'review' || here === 'dev' ? p.replace(/\/(review|dev)\/.*$/, '/') : here === 'main' ? p.replace(/index\.html$/, '') : null;
+    const say = {review: 'Review site: what Claude wants feedback on now.', dev: 'Dev site: finished work, not yet released.', main: 'Released site.', local: 'Local copy.'}[here];
+    const links = root ? ' Also: ' + [['review', 'review/'], ['dev', 'dev/'], ['released', '']].filter(([n]) => n !== (here === 'main' ? 'released' : here)).map(([n, u]) => '<a href="' + root + u + '">' + n + '</a>').join(' · ') : '';
+    document.getElementById('site').innerHTML = say + links;
+    const esc = s => s.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+    // a light Markdown reading: **bold**, `code`, [text](link); links into other published sites are made local
+    const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\((\d\d-\d\d)\)\*/g, '<span class="meta">($1)</span>')
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, t, u) => '<a href="' + u.replace(/^https:\/\/rlanzafame\.github\.io\/current\/(preview\/[^/]+|review|dev)\//, '') + '">' + t + '</a>');
+    fetch('research/INBOX.md').then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+      const sec = (t.split(/^## Needs you\s*$/m)[1] || '').split(/^## /m)[0];
+      const items = sec.split('\n').filter(l => /^- \*\*[A-Z]\d+\*\*/.test(l)).map(l => l.slice(2));
+      document.getElementById('needs').innerHTML = items.length
+        ? '<p class="meta">Answer in the chat, or in the <a href="mockups/review-lines.html">review tool</a>, which can download a feedback file.</p><ul>' + items.map(l => '<li>' + md(l) + '</li>').join('') + '</ul>'
+        : '<p>Nothing is waiting on you.</p>';
+    }).catch(() => { document.getElementById('needs').innerHTML = '<p class="meta">Could not read the inbox. Open questions are in research/INBOX.md.</p>'; });
+  })();
+  </script>
 
   <!-- Update this section on every build: what changed, for whom, and where to look. -->
   <h2>Latest build</h2>
   <div class="card new">
-    <p class="meta">23 December 2026 · round 14: central Bay lines redrawn (preview: <a href="https://rlanzafame.github.io/current/preview/round14/mockups/planner-v2.html">round14</a>, not yet on the main site)</p>
+    <p class="meta">26 December 2026 · round 17: editing lines in the review tool</p>
+    <ul>
+      <li><b>Review tool</b> (<a href="mockups/review-lines.html">review routes and lines</a>): while drawing a line, right-click takes back the last point. Drag any point to move it, right-click a point on a line to remove it, click a small dot half-way along a line to add a point.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <p class="meta">26 December 2026 · round 16: one review site, review tool with routes, questions and map marks</p>
+    <ul>
+      <li><b>Two sites besides the released one:</b> <code>/current/review/</code> for what needs your feedback and <code>/current/dev/</code> for finished work. Other branches are no longer published; old preview links point here. Each landing page starts with the questions waiting on you, read from the inbox.</li>
+      <li><b>Review tool</b> (<a href="mockups/review-lines.html">review routes and lines</a>): the open questions first, then all 171 stop-to-stop routes (sort by most roundabout), then every network line. Mark OK, Needs work or Question, add notes, place points or draw lines on the map, and download one file for Claude.</li>
+      <li><b>Fix:</b> the forgiving / sensitive word in the candidate table now matches its ±45 min bars.</li>
+    </ul>
+  </div>
+    <div class="card">
+    <p class="meta">23 December 2026 · round 14: central Bay lines redrawn (on the main site)</p>
     <ul>
       <li><b>Trips north</b> go straight from Raccoon Strait or Richmond to the Red Rock line you choose, instead of through Southampton Shoal first. Golden Gate to Benicia is 26.6 nm instead of 29.3. See <a href="mockups/reach-ends.html?a=ggcenter&amp;b=benicia&amp;zoom=raccoon_e">Golden Gate to Benicia</a> and <a href="mockups/reach-ends.html?a=richmond&amp;b=benicia&amp;zoom=richmond_j">Richmond to Benicia</a>.</li>
       <li><b>A new crossing point between Alcatraz and Angel Island</b> joins the Golden Gate, Sausalito, Treasure Island and Berkeley. <a href="mockups/reach-ends.html?a=berkeley&amp;b=ggcenter&amp;zoom=alcatraz_n">Berkeley to the Golden Gate</a> is 8.4 nm instead of 11.0.</li>
@@ -118,8 +157,8 @@
     <p>Set a different wind for each part of a route, with wind files to save and share. In the planner it is the "Detailed wind" tab.</p>
   </div>
   <div class="card">
-    <h3><a href="mockups/review-lines.html">Review route lines</a></h3>
-    <p>For checking the route network: every line on the chart, one at a time, with its closest approach to shore. Mark each OK or needs work and download the review.</p>
+    <h3><a href="mockups/review-lines.html">Review routes and lines</a></h3>
+    <p>For giving feedback: open questions, every stop-to-stop route and every network line on the chart, one at a time. Mark each, add notes, place points or draw lines, and download one review file.</p>
   </div>
 
   <h2>Design notes</h2>
@@ -135,7 +174,7 @@
   </div>
 
   <h2>Work in progress</h2>
-  <p>Each branch on GitHub gets its own preview of these pages: <a href="https://rlanzafame.github.io/current/preview/">list of previews</a>. The list shows each branch's last change and when it was built.</p>
+  <p>Three copies of these pages are published: the <a href="https://rlanzafame.github.io/current/">released site</a>, <a href="https://rlanzafame.github.io/current/review/">review</a> (what needs your feedback now) and <a href="https://rlanzafame.github.io/current/dev/">dev</a> (finished work, not yet released).</p>
 </main>
 </body>
 </html>

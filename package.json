@@ -1,5 +1,6 @@
 {
   "name": "bay-delta-trip-planner",
+  "version": "0.1.0",
   "private": true,
   "description": "Tidal current trip planner for San Francisco Bay and the Delta",
   "type": "module",
