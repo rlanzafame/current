@@ -252,6 +252,52 @@ await check('planner: no synthetic-currents button; ?src=synth is a test switch 
   tilesOnly(); const r = await ev(`JSON.stringify({btn: !!document.getElementById('dsrc'), data: __planner.S.data, note: document.getElementById('dataNote').textContent})`), o = JSON.parse(r);
   return !o.btn && o.data === 'synth' && /Test mode/.test(o.note) && noErrors() === true || r; });
 
+// arrival odds: three candidates on three days; the third leaves after sunset
+const oddsCands = `(() => { const p = __planner, d = p.R.days; Object.assign(p.S, {pmode: 'dep', rmode: 'qtd', ref: null, tab: 'table', odds: {early: 10, late: 30, by: '16:00', p: 90}});
+  p.S.cands = [[0, 8], [1, 10.5], [2, 18.5]].map(([i, t], slot) => ({id: 't' + slot, k: d[i].key, t, slot, on: true})); p.recompute({}); document.querySelector('#tabs [data-t=table]').click(); })()`;
+await check('planner: the candidate table gives the chance before sunset and by the chosen time', async () => {
+  await ev(oddsCands); await sleep(400);
+  const r = await ev(`JSON.stringify({head: [...document.querySelectorAll('#tray th')].map(t => t.textContent).join('|'), set: [...document.querySelectorAll('#tray [data-odds=set]')].map(t => t.textContent), by: [...document.querySelectorAll('#tray [data-odds=by]')].map(t => t.textContent), p: __planner.S.cands.map(c => __planner.oddsFor(c).set.p)})`), o = JSON.parse(r);
+  const pct = t => /^(\d+%|<1%|>99%)$/.test(t);
+  return /Arrival odds/.test(o.head) && /Before sunset\|By 16:00/.test(o.head) && o.set.length === 3 && pct(o.set[0]) && pct(o.set[1]) && pct(o.by[0]) && o.set[2] === 'leaves after' && o.by[2] === 'leaves after' && o.p[2] === null && noErrors() === true || r + ' ' + noErrors(); });
+await check('planner: the Arrival odds tab has a sentence, a curve and drivers per shown candidate, with sunset and the chosen time marked', async () => {
+  await ev(`document.querySelector('#tabs [data-t=odds]').click()`); await sleep(300);
+  const get = () => ev(`JSON.stringify({next: document.querySelectorAll('#tabs button')[1].dataset.t, li: [...document.querySelectorAll('.oddsl li')].map(l => l.textContent), curves: document.querySelectorAll('#lc path[data-id]').length, marks: [...document.querySelectorAll('#lc [data-mark]')].map(l => l.dataset.mark).join(), drv: document.querySelectorAll('.drv tbody tr').length, svg: document.getElementById('lc').textContent})`).then(JSON.parse);
+  const a = await get(); await ev(`document.querySelector('#chips button').click()`); await sleep(200); const b = await get(); await ev(`document.querySelector('#chips button').click()`); await sleep(200);
+  return a.next === 'odds' && a.li.length === 3 && /leave 08:00: 8 trips in 10 arrive between \d\d:\d\d and \d\d:\d\d\. .+ before sunset \(\d\d:\d\d\), .+ by 16:00\.$/.test(a.li[0]) && /It leaves after sunset \(\d\d:\d\d\) and after 16:00\.$/.test(a.li[2]) &&
+    a.curves === 3 && a.drv === 3 && /sunset \d\d:\d\d/.test(a.svg) && /by 16:00/.test(a.svg) && b.li.length === 2 && b.curves === 2 && noErrors() === true || JSON.stringify([a, b]) + ' ' + noErrors(); });
+await check('planner: a wider slip lowers no sunset odds below 0 and widens the range; the settings are kept', async () => {
+  const w = () => ev(`(() => { const x = __planner.oddsFor(__planner.S.cands[0]); return x.hi - x.lo; })()`), set = (id, v) => ev(`(() => { const i = document.getElementById('${id}'); i.value = '${v}'; i.dispatchEvent(new Event('change', {bubbles: true})); })()`);
+  const a = await w(); await set('oLate', 180); await sleep(200); const b = await w(); await set('oBy', '15:30'); await sleep(200);
+  const r = await ev(`JSON.stringify({s: JSON.parse(localStorage.getItem('current-mockup-v2b')).odds, li: document.querySelector('.oddsl li').textContent})`), o = JSON.parse(r);
+  await set('oLate', 30); await set('oBy', '16:00'); await sleep(200);
+  return b > a * 1.2 && o.s.late === 180 && o.s.by === '15:30' && /by 15:30\.$/.test(o.li) && Math.abs(await w() - a) < 1e-9 || `${a} → ${b} ${r}`; });
+await check('planner: planned by arrival, the leave-by time gives the wanted chance, and a higher chance means leaving earlier', async () => {
+  await ev(`document.querySelector('#pmode [data-v=arr]').click()`); await sleep(500);
+  const get = () => ev(`JSON.stringify((() => { const p = __planner, c = p.S.cands[0], x = p.oddsFor(c); return {dep: x.dep, p: p.ODDS.chanceBy(x.arr, c.t), single: p.evals[c.id].c.dep, li: document.querySelector('.oddsl li').textContent, dots: document.querySelectorAll('#lc circle').length}; })())`).then(JSON.parse);
+  const a = await get(); await ev(`(() => { const i = document.getElementById('oP'); i.value = 97; i.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(300); const b = await get();
+  await ev(`document.querySelector('#tabs [data-t=table]').click()`); await sleep(200);
+  const head = await ev(`document.querySelector('#tray thead').textContent + document.querySelectorAll('#tray [data-odds=leave]').length`);
+  await ev(`__planner.S.odds.p = 90; document.querySelector('#pmode [data-v=dep]').click()`); await sleep(400);
+  return Math.abs(a.p - 0.9) < 0.01 && Math.abs(b.p - 0.97) < 0.01 && b.dep < a.dep && a.dep < a.single && a.dots === 3 && /leave by \d\d:\d\d for a 90% chance/.test(a.li) && /Leave by, for 97%/.test(head) && /3$/.test(head) && noErrors() === true || JSON.stringify([a, b, head]) + ' ' + noErrors(); });
+await check('planner: with a polar the wind counts too; the Legend has an Arrival odds tab', async () => {
+  await ev(`(() => { const S = __planner.S; S.rmode = 'drd'; S.src = 'polar'; S.tab = 'odds'; __planner.recompute({}); })()`); await sleep(700);
+  const r = await ev(`JSON.stringify({th: [...document.querySelectorAll('.drv th')].map(t => t.textContent).join('|'), li: document.querySelectorAll('.oddsl li').length})`), o = JSON.parse(r);
+  await ev(`document.querySelector('[data-legend=tab]').click()`); await sleep(200);
+  const lg = await ev(`document.querySelector('.pop .tabs [aria-selected=true]').textContent + ': ' + document.querySelector('.pop-b').textContent`);
+  await ev(`document.querySelector('.pop [data-p=close]').click(); (() => { const S = __planner.S; S.rmode = 'qtd'; S.src = 'avg'; __planner.recompute({}); })()`); await sleep(400);
+  return /Wind/.test(o.th) && o.li === 3 && /^Arrival odds: /.test(lg) && !/Monte Carlo|percentile|P90/.test(lg) && noErrors() === true || r + lg.slice(0, 80) + noErrors(); });
+await ev(`(() => { const k = 'current-mockup-v2b', o = JSON.parse(localStorage.getItem(k)); delete o.odds; o.tab = 'odds'; localStorage.setItem(k, JSON.stringify(o)); })()`);
+await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && window.__planner.started && document.querySelector('.oddsl li')`});
+await check('planner: a page saved before the arrival odds existed still opens, with the default settings', async () => {
+  const r = await ev(`JSON.stringify({n: document.querySelectorAll('.oddsl li').length, by: document.getElementById('oBy').value, early: document.getElementById('oEarly').value, late: document.getElementById('oLate').value, p: document.getElementById('oP').value})`);
+  return r === '{"n":3,"by":"16:00","early":"10","late":"30","p":"90"}' && noErrors() === true || r + ' ' + noErrors(); });
+
+await open('mockups/planner-v2.html?src=synth', {width: 390, height: 844, wait: `window.__planner && window.__planner.started && document.querySelector('.oddsl li')`});
+await check('planner (phone): the Arrival odds tab fits the screen', async () => {
+  const r = await ev(`JSON.stringify({page: document.documentElement.scrollWidth - innerWidth, svg: Math.round(document.getElementById('lc').getBoundingClientRect().right - innerWidth), out: [...document.querySelectorAll('#lc text')].filter(t => { const b = t.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth; }).length, drv: (e => e.scrollWidth - e.clientWidth)(document.querySelector('.drv').parentElement)})`), o = JSON.parse(r);
+  await ev(`document.querySelector('#tabs [data-t=table]').click()`);
+  return o.page <= 0 && o.svg <= 0 && o.out === 0 && o.drv <= 1 && noErrors() === true || r + ' ' + noErrors(); });
 await open('mockups/planner-v2.html?src=synth', {width: 390, height: 844, wait: `window.__planner && window.__planner.started && window.__planner.M && document.querySelector('#map svg')`});
 await check('planner (phone): Compare alternatives fits the screen, with time with current and depth in view', async () => {
   await ev(`document.getElementById('routeBtn').click()`); await sleep(400);

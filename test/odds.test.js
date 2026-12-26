@@ -90,6 +90,7 @@ test('planning by arrival: leaving at the time found gives about the wanted chan
     for (const p of [0.5, 0.9, 0.97]) {
       const tuA = t0 + 13, L = o.latestDeparture(m, M, tuA, p, runs);
       near(o.chanceBy(L.arr, tuA), p, 0.01, `${name} ${p}`);
+      near(o.chanceBy(o.arrivals(m, M, L.dep, runs), tuA), p, 0.01, `${name} ${p}, sailed again`);
       near(o.chanceBy(o.arrivals(m, M, L.dep, other), tuA), p, 0.03, `${name} ${p}, other draws`);
       assert.ok(L.dep < before, 'a higher chance means leaving earlier'); before = L.dep;
     }
@@ -134,11 +135,14 @@ test('what drives the spread: shares add up to 1; a source on its own gets all o
   assert.equal(sum(o.drivers(m, M, t0, D, o.NONE)), 0);
 });
 
-test('nextTime: the first such clock time after leaving', () => {
-  assert.equal(o.nextTime(16, 8.25), 16); assert.equal(o.nextTime(16, 17), 40); assert.equal(o.nextTime(16, -3), 16); assert.equal(o.nextTime(16, -10), -8);
+test('sunset and the chosen time are those of the day the trip leaves; a trip leaving later says so', () => {
+  assert.deepEqual(o.onDayLeft(16, 8.25), {t: 16, after: false}); assert.deepEqual(o.onDayLeft(16, 17), {t: 16, after: true});
+  assert.deepEqual(o.onDayLeft(16, 16), {t: 16, after: true}); assert.deepEqual(o.onDayLeft(16, 0), {t: 16, after: false});
+  // planned by arrival, the trip can leave the day before
+  assert.deepEqual(o.onDayLeft(16, -3), {t: -8, after: true}); assert.deepEqual(o.onDayLeft(16, -10), {t: -8, after: false});
 });
 
-test('speed: 1,000 runs for 8 candidates take well under half a second, planned by departure', () => {
+test('speed: 1,000 runs for 8 candidates (limits are loose: other work may share the machine)', () => {
   const M = CASES['NOAA stations'][0], runs = o.vary(o.draws(M), SPEC, M);
   o.arrivals(m, M, noaa.from, runs);   // warm up
   const t = performance.now(); for (let c = 0; c < 8; c++) o.arrivals(m, M, noaa.from + c * 0.5, runs); const dep = performance.now() - t;

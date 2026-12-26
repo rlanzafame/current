@@ -167,6 +167,8 @@ header .seg{color:var(--seaink)}
 .cleg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
 /* arrival odds: one sentence per candidate above the chart, and what drives the spread below it */
 .oddsl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;font-size:15px}.oddsl li{display:flex;gap:4px;align-items:baseline;max-width:95ch}.oddsl .sw{flex:none}
+.drvh{margin:16px 0 0}.drvh+.note{margin:2px 0 8px}.drv th{white-space:normal;line-height:1.2;vertical-align:bottom}.drv i{display:block;height:8px;min-width:2px;border-radius:0 4px 4px 0;margin-top:2px}
+#oEarly,#oLate,#oP{width:4.2em}
 /* timeline */
 .axis{position:relative;height:22px;font-size:13px;color:var(--mut)}
 .axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
@@ -234,8 +236,8 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <fieldset><legend>Prediction uncertainty</legend>
 <label>Current timing error ± <input type="number" id="terr" min="0" max="90" step="5"> min</label>
 <p class="note">How far the real slack and peak current may be from NOAA's predicted times. It widens the arrival spread.</p>
-<label>You may leave <input type="number" id="oEarly" min="0" max="240" step="5" aria-label="Minutes early"> min early to <input type="number" id="oLate" min="0" max="240" step="5" aria-label="Minutes late"> min late</label>
-<label>You want to arrive by <input type="time" id="oBy"></label>
+<label>May leave <input type="number" id="oEarly" min="0" max="240" step="5" aria-label="Minutes early"> min early to <input type="number" id="oLate" min="0" max="240" step="5" aria-label="Minutes late"> min late</label>
+<label>You want to arrive by <select id="oBy"></select></label>
 <label id="oPL">Chance you want <input type="number" id="oP" min="50" max="99" step="5">%</label>
 <p class="note">Used for the arrival odds: how likely each candidate is to arrive in time. The chance you want sets the time to leave when you plan by arrival.</p>
 </fieldset>
@@ -1920,8 +1922,13 @@ function tdChart(sh) {
 
 // ---------- arrival odds: src/odds.js sails each candidate 1,000 times, each time a little different ----------
 let trayOdds = false;   // whether the table's odds columns are filled in
-const oddsSet = () => { const o = Object.assign({}, DEF.odds, S.odds); if (!/^\d\d:\d\d/.test(o.by)) o.by = DEF.odds.by; return o; };
 const ODDS_IN = [['oEarly', 'early', 0, 240], ['oLate', 'late', 0, 240], ['oBy', 'by'], ['oP', 'p', 50, 99]];   // input, S.odds key, limits
+// the settings, with defaults for anything missing or out of bounds (older saves, files)
+const oddsSet = () => {
+  const o = Object.assign({}, DEF.odds, S.odds);
+  for (const [, k, lo, hi] of ODDS_IN) o[k] = k === 'by' ? (/^([01]\d|2[0-3]):[0-5]\d$/.test(o.by) ? o.by : DEF.odds.by) : Math.max(lo, Math.min(hi, num(o[k], DEF.odds[k])));
+  return o;
+};
 const clockH = t => { const [h, m] = t.split(':').map(Number); return h + m / 60; };
 const polarOn = () => S.rmode === 'drd' && !S.motor && S.src === 'polar';
 // the spreads, each one standard deviation (hours, degrees or fractions); the wind only matters with a polar
@@ -1941,8 +1948,9 @@ function oddsReady() {
   if (key !== OD.key || OD.done.size > 300) { OD.key = key; OD.spec = spec; OD.runs = ODDS.vary(OD.draws, spec, M, OD.table); OD.done.clear(); }
 }
 // The odds of one candidate, in clock hours of its day: planned departure (by arrival: the latest one that gives the
-// wanted chance), sorted arrival times, the range 8 trips in 10 arrive in, and the next sunset and chosen time after leaving.
-function oddsFor(c) {
+// wanted chance), sorted arrival times, the range 8 trips in 10 arrive in, and the chance (p) of arriving before sunset and
+// by the chosen time on the day it leaves (p null: it leaves after that). drives: also what drives the spread.
+function oddsFor(c, drives) {
   const e = evals[c.id]; if (!ODDS || !M || !e) return null;
   oddsReady();
   const o = oddsSet(), dep = S.pmode === 'dep', key = [S.pmode, c.k, c.t, dep ? '' : o.p].join('|'), t0 = e.day.t0;
@@ -1952,7 +1960,8 @@ function oddsFor(c) {
     r = {dep: x.dep - t0, arr: x.arr.map(t => t - t0)}; r.lo = ODDS.timeFor(r.arr, 0.1); r.hi = ODDS.timeFor(r.arr, 0.9);
     OD.done.set(key, r);
   }
-  const at = h => { const t = ODDS.nextTime(h, r.dep); return {t, p: ODDS.chanceBy(r.arr, t)}; };
+  if (drives && !r.drives) r.drives = ODDS.drivers(MODEL, M, t0 + r.dep, OD.few, OD.spec, OD.table);
+  const at = h => { const {t, after} = ODDS.onDayLeft(h, r.dep); return {t, p: after ? null : ODDS.chanceBy(r.arr, t)}; };
   return Object.assign({}, r, {set: at(e.day.set), by: at(clockH(o.by)), want: o.p});
 }
 const fmtPct = p => p === 0 ? '0%' : p < 0.005 ? '&lt;1%' : p > 0.995 ? '&gt;99%' : Math.round(p * 100) + '%';
@@ -1965,27 +1974,40 @@ function oddsHead(row) {
 function oddsCells(c, e) {
   const dep = S.pmode === 'dep', x = trayOdds && c.on ? oddsFor(c) : null;
   if (!x) return ('<td class="best">' + (trayOdds && !c.on ? 'hidden' : '—') + '</td>').repeat(dep ? 2 : 3);
-  const cell = (k, m) => { const d = Math.floor(m.t / 24); return '<td data-odds="' + k + '"><b>' + fmtPct(m.p) + '</b>' + (d ? ' <span class="best" title="On the ' + (d > 0 ? 'next' : 'previous') + ' day">' + (d > 0 ? '+' : '−') + Math.abs(d) + 'd</span>' : '') + '</td>'; };
+  const cell = (k, m) => '<td data-odds="' + k + '">' + (m.p == null ? '<span class="best">leaves after</span>' : '<b>' + fmtPct(m.p) + '</b>') + '</td>';
   return (dep ? '' : '<td data-odds="leave"><b>' + timeWithIcon(e.day, x.dep) + '</b></td>') + cell('set', x.set) + cell('by', x.by);
 }
 // one candidate's odds in a sentence
 function oddsLine(c) {
   const e = evals[c.id], x = oddsFor(c), dep = S.pmode === 'dep', r5 = h => fmtT(Math.round(h * 12) / 12);
-  const range = x.hi - x.lo < 1 / 60 ? 'every trip arrives at ' + fmtT(x.lo) : '8 trips in 10 ' + (dep ? '' : 'then ') + 'arrive between ' + r5(x.lo) + ' and ' + r5(x.hi);
+  const range = x.hi - x.lo < 1 / 60 ? (dep ? 'every' : 'Every') + ' trip arrives at ' + fmtT(x.lo) : '8 trips in 10 ' + (dep ? '' : 'then ') + 'arrive between ' + r5(x.lo) + ' and ' + r5(x.hi);
+  const odds = [], past = [], set = 'sunset (' + fmtT(x.set.t) + ')', by = fmtT(x.by.t);
+  if (x.set.p == null) past.push(set); else odds.push('<b>' + fmtPct(x.set.p) + '</b> before ' + set);
+  if (x.by.p == null) past.push(by); else odds.push('<b>' + fmtPct(x.by.p) + '</b> by ' + by);
   return '<li data-id="' + c.id + '"><span class="sw" style="background:' + slotVar(c.slot) + '"></span><span><b>' + e.day.short + ', ' + (dep ? 'leave ' : 'arrive by ') + fmtT(c.t) + ':</b> ' +
-    (dep ? '' : 'leave by <b>' + fmtT(x.dep) + '</b> for a ' + x.want + '% chance. ') + (dep ? range : range[0].toUpperCase() + range.slice(1)) + '. <b>' + fmtPct(x.set.p) + '</b> before sunset (' + fmtT(x.set.t) + '), <b>' + fmtPct(x.by.p) + '</b> by ' + fmtT(x.by.t) + '.</span></li>';
+    (dep ? '' : 'leave by <b>' + fmtT(x.dep) + '</b> for a ' + x.want + '% chance. ') + range + '.' + (odds.length ? ' ' + odds.join(', ') + '.' : '') + (past.length ? ' It leaves after ' + past.join(' and after ') + '.' : '') + '</span></li>';
+}
+// What drives the spread: a small bar per cause and candidate
+const CAUSES = {speed: 'Boat speed', slip: 'Leaving early or late', timing: 'Current timing', strength: 'Current strength', wind: 'Wind'};
+function drivesHTML(xs) {
+  const on = Object.keys(CAUSES).filter(k => ODDS.SOURCES[k].some(f => OD.spec[f] > 0) && !(M.still && (k === 'timing' || k === 'strength')));
+  if (!on.length) return '';
+  return '<h3 class="drvh">What drives the spread</h3><p class="note">How much of the spread in each candidate\'s arrival times comes from each cause.</p><div class="tray"><table class="drv"><thead><tr><th>Candidate</th>' + on.map(k => '<th>' + CAUSES[k] + '</th>').join('') + '</tr></thead><tbody>' +
+    xs.map(q => '<tr data-id="' + q.c.id + '"><td><span class="sw" style="background:' + slotVar(q.c.slot) + '"></span>' + esc(candLabel(q.c)) + '</td>' +
+      on.map(k => { const v = Math.round(q.x.drives[k] * 100); return '<td>' + v + '%<i style="width:' + v + '%;background:' + slotVar(q.c.slot) + '"></i></td>'; }).join('') + '</tr>').join('') + '</tbody></table></div>';
 }
 // Arrival odds tab: a sentence per candidate, and a curve per candidate of the chance of having arrived by each clock time
 function oddsChart(sh) {
   if (!ODDS) { $('tabNote').textContent = ''; chart.innerHTML = '<p class="empty">The arrival odds could not be loaded. Reload the page to try again.</p>'; return; }
-  const dep = S.pmode === 'dep', o = oddsSet(), xs = sh.map(c => ({c, e: evals[c.id], x: oddsFor(c)}));
-  $('tabNote').innerHTML = 'How likely each candidate is to have arrived by each time of day. Each one is sailed ' + ODDS.RUNS.toLocaleString('en-US') + ' times, each time with a slightly different boat speed, departure, current' + (polarOn() ? ' and wind' : '') + '; the chance is the share of those trips that has arrived. ' +
+  const dep = S.pmode === 'dep', o = oddsSet(), xs = sh.map(c => ({c, e: evals[c.id], x: oddsFor(c, true)}));
+  $('tabNote').innerHTML = 'How likely each candidate is to have arrived by each time of day. Each one is sailed ' + ODDS.RUNS.toLocaleString('en-US') + ' times, each time with a slightly different boat speed, departure' + (polarOn() ? ', current and wind' : ' and current') + '; the chance is the share of those trips that has arrived. ' +
     (M.still ? '<b class="warn">No current is included: NOAA predictions could not be loaded.</b> ' : '') + (dep ? '' : 'Each line is for leaving at the "leave by" time. ') + 'Press Legend for more.';
   const W = chart.clientWidth || 700, H = W < 480 ? 290 : 330, l = 44, r = 14, t = 36, b = 38;
-  let x0 = Math.min(...xs.map(q => ODDS.timeFor(q.x.arr, 0.002))) - 0.25, x1 = Math.max(...xs.map(q => ODDS.timeFor(q.x.arr, 0.998))) + 0.25;
-  // sunset and the chosen time: one line each, or one per day when candidates arrive on different days
-  const marks = [['sunset', q => q.x.set.t, 'var(--ink)'], ['by', q => q.x.by.t, 'var(--acc)']].flatMap(([k, f, col], row) => {
-    const out = []; for (const v of xs.map(f).sort((p, q) => p - q)) { const g = out[out.length - 1]; if (g && v - g.lo < 2) g.hi = v; else out.push({k, row, col, lo: v, hi: v}); } return out;
+  let x0 = Math.min(...xs.map(q => ODDS.timeFor(q.x.arr, 0.005))) - 0.25, x1 = Math.max(...xs.map(q => ODDS.timeFor(q.x.arr, 0.99))) + 0.25;
+  // sunset and the chosen time: one line each, or one per day when some trips leave the day before
+  const marks = [['sunset', 'set', 'var(--ink)'], ['by', 'by', 'var(--acc)']].flatMap(([k, f, col], row) => {
+    const out = [], at = xs.map(q => q.x[f]).filter(m => m.p != null).map(m => m.t).sort((p, q) => p - q);
+    for (const v of at) { const g = out[out.length - 1]; if (g && v - g.lo < 2) g.hi = v; else out.push({k, row, col, lo: v, hi: v}); } return out;
   });
   for (const m of marks) { if (m.lo < x0 && m.lo > x0 - 1.5) x0 = m.lo - 0.25; if (m.hi > x1 && m.hi < x1 + 1.5) x1 = m.hi + 0.25; }
   x0 = Math.floor(x0 * 4) / 4; x1 = Math.ceil(x1 * 4) / 4;
@@ -2014,7 +2036,7 @@ function oddsChart(sh) {
   }
   if (!dep) for (const q of xs) s += '<circle cx="' + X(q.c.t).toFixed(1) + '" cy="' + Y(ODDS.chanceBy(q.x.arr, q.c.t)).toFixed(1) + '" r="5" fill="' + slotVar(q.c.slot) + '" stroke="var(--bg)" stroke-width="2"/>';
   s += line(0, t, 0, H - b, 'id="xh" stroke="var(--ink)" stroke-opacity=".4" visibility="hidden"');
-  chart.innerHTML = '<ul class="oddsl">' + xs.map(q => oddsLine(q.c)).join('') + '</ul><svg id="lc" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chance of having arrived by each time of day, one line per candidate">' + s + '</svg>';
+  chart.innerHTML = '<ul class="oddsl">' + xs.map(q => oddsLine(q.c)).join('') + '</ul><svg id="lc" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chance of having arrived by each time of day, one line per candidate">' + s + '</svg>' + drivesHTML(xs);
   const svgEl = $('lc');
   svgEl.addEventListener('mousemove', ev => {
     const bb = svgEl.getBoundingClientRect(), x = (ev.clientX - bb.left) / bb.width * W; if (x < l || x > W - r) { tip.style.display = 'none'; $('xh').setAttribute('visibility', 'hidden'); return; }
@@ -2083,7 +2105,7 @@ function legendPopup(start) {
       '<li>The small moon beside each day shows the phase that evening. A dark disc in a row marks the hour of a new moon. The line above the plot lists new and full moons. Spring tides (stronger currents) follow new and full moon by 1–2 days.</li></ul>',
     table: '<h4>Columns</h4><ul><li><b>' + (dep ? 'Leave / Arrive' : 'Arrive / Leave') + '</b>: clock times; "+1d" is the next day. ' + TI.rise + ' or ' + TI.set + ' means within one nautical-twilight length (sun 12° below the horizon) of sunrise or sunset; ' + TI.night + ' means night.</li>' +
       '<li><b><i>t</i></b>: travel time, ± how much the ' + (dep ? 'arrival' : 'departure') + ' may shift with the speed spread and the current timing error.</li>' +
-      '<li><b>Arrival odds</b>: ' + (dep ? '' : '<b>Leave by</b> is the latest time to leave that still gives the chance you want of arriving in time. Leaving then, ') + '<b>Before sunset</b> and <b>By ' + esc(oddsSet().by) + '</b> are the chances of arriving before the next sunset, and by the time you chose under Prediction uncertainty. "+1d" means on the next day. More on the Arrival odds tab.</li>' +
+      '<li><b>Arrival odds</b>: ' + (dep ? '' : '<b>Leave by</b> is the latest time to leave that still gives the chance you want of arriving in time. Leaving then, ') + '<b>Before sunset</b> and <b>By ' + esc(oddsSet().by) + '</b> are the chances of arriving before sunset, and by the time you chose under Prediction uncertainty, on the day you leave. "Leaves after" means the trip starts later than that. More on the Arrival odds tab.</li>' +
       '<li><b>' + DTBI + '</b>: difference from the fastest time on that candidate\'s day <i>i</i>, within the hours plotted. Negative means faster than anything plotted (the candidate lies outside the hours shown).</li>' +
       '<li><b>' + DTB + '</b>: difference from <i>t</i><sub>b</sub>, the fastest of the shown candidates.</li><li>"—" marks the fastest (zero difference).</li>' +
       '<li><b>Current met</b>: <b>Net</b> is the trip average; <b>Worst</b> is the most adverse current at any moment; <b>Best</b> is the strongest favourable current at any moment.</li>' +
@@ -2092,8 +2114,9 @@ function legendPopup(start) {
       '<h4>Highlights</h4><p>' + box('tb') + ' magenta: equals <i>t</i><sub>b</sub>. ' + box('tg') + ' gold: equals the fastest on any day shown. ' + box('tb tg') + ' both. The same colours mark the heatmap.</p>' +
       '<h4>Show and hide</h4><p>Click a candidate\'s chip above the table or chart. Hidden candidates are dimmed and left out of <i>t</i><sub>b</sub> and the charts.</p>',
     odds: '<p><b>Arrival odds</b> are how likely a candidate is to have arrived by a given time. Each candidate is sailed 1,000 times; each time the boat speed, the time you leave and the current' + (polarOn() ? ', and the wind,' : '') + ' are a little different. If 720 of those trips have arrived by 15:30, the chance is 72%.</p>' +
-      '<h4>Reading the plot</h4><ul><li>Across: time of day, the same for every candidate, also when they are on different days. "+1d" is the next day. Up: the chance of having arrived.</li><li>A steep line means the arrival time is fairly certain. A line further left arrives earlier.</li><li>Dashed lines mark sunset and the time you want to arrive by. Shading is night. Both are the first ones after you leave.</li>' + (dep ? '' : '<li>The dots mark each candidate\'s arrival time, at the chance you want.</li>') + '</ul>' +
+      '<h4>Reading the plot</h4><ul><li>Across: time of day, the same for every candidate, also when they are on different days. "+1d" is the next day. Up: the chance of having arrived.</li><li>A steep line means the arrival time is fairly certain. A line further left arrives earlier.</li><li>Dashed lines mark sunset and the time you want to arrive by, on the day you leave. A trip that leaves later than that has no chance to give for it: it says "leaves after". Shading is night.</li>' + (dep ? '' : '<li>The dots mark each candidate\'s arrival time, at the chance you want.</li>') + '</ul>' +
       (dep ? '' : '<h4>Leave by</h4><p>The latest time to plan to leave that still gives the chance you want of arriving by the candidate\'s time. It is earlier than the "Leave" time in the table, which assumes that everything goes as predicted.</p>') +
+      '<h4>What drives the spread</h4><p>The bars under the plot show what makes a candidate\'s arrival time uncertain. Each cause is varied on its own, with the rest as planned, and the results are compared.</p>' +
       '<h4>Settings</h4><p>Under <b>Prediction uncertainty</b>: how early or late you may leave (most often on time), the current timing error, the time you want to arrive by, and the chance you want when you plan by arrival. The boat speed\'s ± is in the vessel box. Each ± is one standard deviation: about two trips in three stay within it.</p>',
     tl: '<p>One row per candidate, on a shared clock axis. The bar runs from departure to arrival and is coloured by the current met (blue with you, orange against). The hatched box is the spread of ' + (dep ? 'arrival' : 'departure') + ' times. Grey shading is night. The coloured tick is the candidate\'s chosen time.</p><p><b>Drag</b> along a row to move that candidate; the table and charts follow when you let go.</p>',
     gain: '<p>Across: distance along the route, with the waypoints named. Up: how far ahead (+) or behind (−) of the reference candidate (dashed) each trip is at that point, in hours and minutes. The value at the right edge is the total difference in travel time. Where lines pull apart is where one trip gains. Shaded stretches have no nearby NOAA station (interpolated currents).</p>',
@@ -2134,7 +2157,9 @@ function syncUI() {
   $('boat').value = S.boat; $('motor').checked = S.motor;
   document.querySelectorAll('#src button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === (quick ? 'avg' : S.src)));
   for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).value = S[k];
-  const od = oddsSet(); for (const [id, k] of ODDS_IN) $(id).value = od[k];
+  const od = oddsSet(), half = Array.from({length: 48}, (_, i) => String(i >> 1).padStart(2, '0') + (i % 2 ? ':30' : ':00'));
+  $('oBy').innerHTML = [...new Set(half.concat(od.by))].sort().map(v => '<option>' + v + '</option>').join('');
+  for (const [id, k] of ODDS_IN) $(id).value = od[k];
   setDisabled($('oPL'), S.pmode === 'dep');
   if (polar) { const a = vmgAngles(vessel(S.boat), S.spin, S.wspd); $('tack').value = a.tack; $('gybe').value = a.gybe; }
   setDisabled($('motorL'), quick); setDisabled($('srcBox'), !sail); setDisabled($('avgL'), polar);
@@ -2255,8 +2280,9 @@ $('boat').addEventListener('change', e => { S.boat = e.target.value; recompute()
 $('polarBtn').addEventListener('click', polarPopup);
 for (const k of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'terr']) $(k).addEventListener('change', e => { S[k] = num(e.target.value, S[k]); if (k === 'wdir') S[k] = ((S[k] % 360) + 360) % 360; syncUI(); recompute(); });
 // arrival odds settings: only the odds change, so the plot above is left alone
-for (const [id, k, lo, hi] of ODDS_IN) $(id).addEventListener('change', e => {
-  const o = oddsSet(), v = e.target.value; o[k] = k === 'by' ? v || o.by : Math.max(lo, Math.min(hi, num(v, o[k]))); S.odds = o; save(); syncUI(); if (R) { renderTray(); renderTab(); }
+for (const [id, k] of ODDS_IN) $(id).addEventListener('change', e => {
+  const o = oddsSet(); if (e.target.value !== '') o[k] = e.target.value;
+  S.odds = o; S.odds = oddsSet(); save(); syncUI(); if (R) { renderTray(); renderTab(); }
 });
 $('segBtn').addEventListener('click', segPopup);
 $('metric').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.metric = b.dataset.m; syncUI(); recompute({resetScale: true}); });

@@ -133,25 +133,25 @@ export function timeFor(arr, p) {
   const n = arr.length, x = Math.max(0, Math.min(n - 1, p * n - 0.5)), i = Math.floor(x);
   return i >= n - 1 ? arr[n - 1] : arr[i] + (x - i) * (arr[i + 1] - arr[i]);
 }
-// The latest planned departure that still gives a chance p of arriving by tuA: {dep, arr}, arr = the arrival times when
-// leaving then. Leaving earlier always helps, so the time is found in a few steps: first with some of the runs, then all.
-const NEAR = 0.4 / 60;   // close enough: 24 seconds (the page shows whole minutes)
+// The latest planned departure that still gives a chance p of arriving by tuA: {dep, arr}, arr = the sorted arrival times
+// when leaving then. Leaving earlier always helps, so the time is closed in on: twice with some of the runs, then with
+// all of them until it is within NEAR. Over those last few minutes every arrival moves by about the same amount, so they
+// are shifted instead of sailed again (the chance stays right to within 1%; see the tests).
+const NEAR = 2 / 60;
 export function latestDeparture(model, M, tuA, p, runs) {
   const x0 = model.solveDep(M, tuA, 1, 0);   // the single prediction's departure
   if (runs.zero) return {dep: x0, arr: arrivals(model, M, x0, runs)};
-  const some = runs.filter((_, i) => i % 5 === 0), miss = (x, r) => timeFor(arrivals(model, M, x, r), p) - tuA;   // hours too late
-  const g0 = miss(x0, some), x1 = x0 - g0, g1 = miss(x1, some);
+  const some = runs.filter((_, i) => i % 6 === 0), late = arr => timeFor(arr, p) - tuA;   // hours too late
+  const g0 = late(arrivals(model, M, x0, some)), x1 = x0 - g0, g1 = late(arrivals(model, M, x1, some));
   // slope: how much later the arrival gets per hour of leaving later (near 1; kept in bounds in case of noise)
-  let slope = Math.abs(g0) > NEAR ? Math.max(0.4, Math.min(2.5, (g0 - g1) / g0)) : 1;
-  let x = x1 - g1 / slope, best = null, was = null;
-  for (let k = 0; k < 6; k++) {
-    const arr = arrivals(model, M, x, runs), g = timeFor(arr, p) - tuA;
-    if (!best || Math.abs(g) < Math.abs(best.g)) best = {dep: x, arr, g};
-    if (Math.abs(g) < NEAR) break;
-    if (k) slope = Math.max(0.4, Math.min(2.5, (g - was.g) / (x - was.x) || 1));   // from here on, from all the runs
-    was = {x, g}; x -= g / slope;
+  const bound = s => Math.max(0.4, Math.min(2.5, s));
+  let slope = Math.abs(g0) > 0.1 ? bound((g0 - g1) / g0) : 1;
+  let x = x1 - g1 / slope, arr = arrivals(model, M, x, runs), g = late(arr);
+  for (let k = 0; k < 4 && Math.abs(g) > NEAR; k++) {
+    const step = -g / slope, was = g;
+    x += step; arr = arrivals(model, M, x, runs); g = late(arr); slope = bound((g - was) / step);
   }
-  return {dep: best.dep, arr: best.arr};
+  return {dep: x - g / slope, arr: arr.map(t => t - g)};
 }
 // What the spread comes from: each source varied alone, the rest as planned. Returns each source's share (0 to 1) of the
 // sum of those variances. A few hundred runs are enough (D: its own draws(M, 200)).
@@ -166,5 +166,7 @@ export function drivers(model, M, tu0, D, spec, table) {
   for (const src in out) out[src] = sum > 0 ? out[src] / sum : 0;
   return out;
 }
-// The first time after `dep` that the clock shows h (hours after midnight; may come out past 24 or below 0)
-export function nextTime(h, dep) { return h + 24 * (Math.floor((dep - h) / 24) + 1); }
+// Clock time h (hours after midnight: sunset, or the time to arrive by) on the day a trip leaves, in the same hours as
+// `dep` (below 0 or past 24 on another day). after: the trip leaves at that time or later, so "arriving before it" means
+// nothing. Without this, an overnight trip would count as almost sure to arrive before the next day's sunset.
+export function onDayLeft(h, dep) { const t = h + 24 * Math.floor(dep / 24); return {t, after: dep >= t}; }
