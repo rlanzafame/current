@@ -1,0 +1,2 @@
+2026-12-25
+After-trip example: a made-up trip and track from Alameda to Vallejo, with the script that makes them
