@@ -4,8 +4,8 @@ Every point from our chats, numbered, so nothing is lost. Managed by `/go` (see 
 Letters: F feedback · I idea · T task · Q question for you. The section an item is in is its status.
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
-Last capture: 2026-12-26T15:30:00Z
-Next number: 61
+Last capture: 2026-12-26T20:30:00Z
+Next number: 63
 
 ## Needs you
 
@@ -34,6 +34,9 @@ Next number: 61
 - **I19** [workflow] Other tools for starting projects, besides the `new-pages-repo` skill: a GitHub template repo, one shared publish workflow that every repo calls, a hook that warns when a push leaves "Latest build" unchanged, a plugin to carry the setup to another machine. *(12-18)*
 
 ## Done
+
+- **T61** [workflow] End-of-chat routine: /go done (in the go skill) writes REVIEW.md, the user's short to-do list, tidies the inbox and project notes, commits, cleans up, then says ready to archive → first run 12-26. *(12-26)*
+- **I62** [workflow] Versioning and v0.1.0 tag → package.json, CHANGELOG.md, tag and GitHub release v0.1.0. *(12-26)*
 
 - **T59** [review] Line editing in the review tool → round17: right-click takes back the last point while drawing; drag any point (also on saved marks); right-click a point to remove it; click a half-way dot to add one. *(12-26)*
 - **F60** [workflow] Review page lost after the merges: merging #5 ran the old workflow on dev, and deleting branches runs main's old workflow; both wiped /dev/ and /review/. Republished both. Safe once main has the new workflow (next release). *(12-26)*
