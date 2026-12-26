@@ -1,11 +1,13 @@
-# Publishes the static site to the gh-pages branch:
-#   main            -> site root            https://<user>.github.io/current/
-#   any other branch -> /preview/<branch>/   https://<user>.github.io/current/preview/<branch>/
-# Every run also republishes the root from main and removes previews of branches that no longer exist.
-# GitHub keeps only one queued run per concurrency group, so a run it cancels (e.g. main's, when branches
-# are deleted right after a merge) is repaired by whichever run comes next. One-time repo setting:
+# Publishes the static site to the gh-pages branch. Only three branches are published:
+#   main   -> site root   https://<user>.github.io/current/          (released)
+#   dev    -> /dev/       https://<user>.github.io/current/dev/      (finished work, not yet released)
+#   review -> /review/    https://<user>.github.io/current/review/   (what Claude wants feedback on now)
+# Other branches (round branches, work in progress) are not published. Every run also republishes the
+# root from main and replaces the old /preview/ folder with a page pointing to the new places.
+# GitHub keeps only one queued run per concurrency group, so a run it cancels is repaired by whichever
+# run comes next. One-time repo setting:
 #   Settings -> Pages -> Build and deployment -> Deploy from a branch -> gh-pages / (root)
-name: Publish site (main + branch previews)
+name: Publish site (main, dev, review)
 
 on:
   push:
@@ -33,7 +35,7 @@ jobs:
           path: main-src
 
       - name: Checkout pushed branch
-        if: github.event_name != 'delete' && github.ref_name != 'main'
+        if: github.event_name != 'delete' && (github.ref_name == 'dev' || github.ref_name == 'review')
         uses: actions/checkout@v4
         with:
           path: src
@@ -54,47 +56,24 @@ jobs:
           MAIN_OK: ${{ steps.main.outcome == 'success' }}
           REPO_URL: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
-          slug() { printf '%s' "$1" | sed 's#[^A-Za-z0-9._-]#-#g'; }
           publish() {  # $1 checkout folder, $2 target folder in the site
             mkdir -p "$2"
-            rsync -a --delete --exclude '.git' --exclude '.github' --exclude 'preview/' "$1/" "$2/"
-            # what this build is, for the preview list: date, then the last commit's subject
+            rsync -a --delete --exclude '.git' --exclude '.github' --exclude 'preview/' --exclude 'dev/' --exclude 'review/' "$1/" "$2/"
+            # what this build is: date, then the last commit's subject
             git -C "$1" log -1 --format='%cs%n%s' > "$2/.build.txt"
           }
           # the root always follows main (also repairs a cancelled main run)
           if [ "$MAIN_OK" = "true" ]; then publish main-src site; fi
-          if [ "$EVENT" != "delete" ] && [ "$REF_NAME" != "main" ]; then
-            publish src "site/preview/$(slug "$REF_NAME")"
-          fi
-          # Remove every preview whose branch no longer exists (this is also how deleted branches go:
-          # when several are deleted at once, GitHub cancels all but one queued run).
-          git ls-remote --heads "$REPO_URL" | sed 's#.*refs/heads/##; s#[^A-Za-z0-9._-]#-#g' > "$RUNNER_TEMP/branches"
-          for d in site/preview/*/; do
-            [ -d "$d" ] || continue
-            n=$(basename "$d")
-            grep -qxF "$n" "$RUNNER_TEMP/branches" || { echo "removing stale preview $n"; rm -rf "$d"; }
+          case "$REF_NAME" in dev|review) [ "$EVENT" = "delete" ] || publish src "site/$REF_NAME" ;; esac
+          # dev and review are long-lived; if one is ever deleted, its folder goes too
+          git ls-remote --heads "$REPO_URL" | sed 's#.*refs/heads/##' > "$RUNNER_TEMP/branches"
+          for n in dev review; do
+            grep -qxF "$n" "$RUNNER_TEMP/branches" || rm -rf "site/$n"
           done
+          # the old per-branch previews: one short page pointing to the new places
+          rm -rf site/preview && mkdir -p site/preview
+          echo '<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moved</title><p style="font:16px system-ui;margin:2rem">Branch previews have moved: <a href="../review/">review</a> (what needs your feedback) · <a href="../dev/">dev</a> (finished work) · <a href="../">released site</a>.</p>' > site/preview/index.html
           touch site/.nojekyll
-          mkdir -p site/preview
-          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
-          row() {  # $1 link, $2 name, $3 build file
-            # a missing build file (main before its next build, older previews) must not stop the step
-            d=$(sed -n 1p "$3" 2>/dev/null || true); s=$( (sed -n 2p "$3" 2>/dev/null || true) | esc)
-            echo "<tr><td><a href=\"$1\">$2</a></td><td>${d:-?}</td><td>${s:-}</td></tr>"
-          }
-          {
-            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Branch previews</title>'
-            echo '<style>body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:1.5rem 1rem;max-width:52rem;margin:auto}td,th{padding:.35rem .6rem;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}th{font-size:.8rem;text-transform:uppercase;color:#667}.m{color:#667}</style></head><body>'
-            echo '<h1>Branch previews</h1><p class="m">The released site is <a href="../">main</a>. Every other branch on GitHub is published here while it exists; deleting a branch removes its preview. Each preview opens on its own landing page, whose "Latest build" section says what changed.</p>'
-            echo '<table><tr><th>Branch</th><th>Built</th><th>Last change</th></tr>'
-            row "../" "main (released)" site/.build.txt
-            for d in site/preview/*/; do
-              [ -d "$d" ] || continue
-              n=$(basename "$d")
-              row "$n/" "$n" "$d.build.txt"
-            done
-            echo '</table></body></html>'
-          } > site/preview/index.html
           cd site
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
