@@ -1,0 +1,18 @@
+# Personal trip files never go in the repo (library submissions go under library/)
+trips/
+*.trip.json
+!library/**/*.trip.json
+
+# Local data caches and scratch
+.cache/
+data/raw/
+node_modules/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/settings.local.json
