@@ -1977,7 +1977,7 @@ document.querySelectorAll('[data-legend]').forEach(b => b.addEventListener('clic
 // called by save()), so another tab or measure does not count as one. trip is the file open here: {id: its id in this
 // browser's files, or null, file, key: its choices as a string}; without a file, key is where changes count from.
 const TRIPKEY = 'bay-delta-trip-open';
-let TF = null, AF = null, tripStat = null, trip = {id: null, file: null, key: null}, tripNew = false;
+let TF = null, AF = null, tripStat = null, trip = {id: null, file: null, key: null}, tripNew = false;   // tripNew: the choices of a trip just opened, until its results are in
 const tripPhone = () => matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)').matches;   // phones open trips; saving is on the desktop
 const tripBody = () => TF.tripChoices(S, {lines: routeChoices(routePts(), S.prefs), segments: S.segWind[routeKey()], polar: SAVED[S.boat] || null});
 const tripName = () => { const c = refCand(); return placeLabel(S.a, true) + ' → ' + placeLabel(S.b, true) + (c ? ', ' + evals[c.id].day.long : ''); };
@@ -1999,8 +1999,9 @@ function tripCheck() {
   const ready = started && !waitOpts && M && S.cands;   // still loading: checked again when the results are in
   if (ready) { const key = TF.choicesKey(tripBody()); if (trip.key == null) trip.key = key; tripShow(key === trip.key); }
   try { localStorage.setItem(TRIPKEY, JSON.stringify(trip.id ? {id: trip.id} : trip.file ? {file: trip.file} : {key: trip.key})); } catch (e) {}
-  if (ready && tripNew) {   // just opened and the results are in: do they match the saved plan?
-    tripNew = false; let d = ''; try { d = TF.planDiff(trip.file, {candidates: tripBody().candidates, plan: tripPlanNow()}); } catch (e) { console.warn('Saved plan not compared.', e); }
+  if (ready && tripNew) {   // just opened and the results are in: do they match the saved plan? (unless changed meanwhile)
+    const now = tripNew === TF.choicesKey(tripBody()); tripNew = false; if (!now) return;
+    let d = ''; try { d = TF.planDiff(trip.file, {candidates: tripBody().candidates, plan: tripPlanNow()}); } catch (e) { console.warn('Saved plan not compared.', e); }
     if (d) tripSay([$('tripNote').hidden ? '' : $('tripNote').firstChild.textContent, d].filter(Boolean).join(' '));
   }
 }
@@ -2018,7 +2019,7 @@ function tripKeep(id, file) {
 async function tripSave(as, title = 'Save trip', action = 'Save') {
   await tripSettled();
   const body = tripBody(), same = !!trip.file && TF.choicesKey(body) === trip.key;
-  if (!as && trip.id && same) { tripSay('Nothing to save: no changes since this trip was saved.'); return; }
+  if (!as && trip.id && same && AF.store.get('trip', trip.id)) { tripSay('Nothing to save: no changes since this trip was saved.'); return; }
   let id = trip.id, meta = trip.file ? {...trip.file.meta} : AF.newMeta(tripName());
   if (as || !id) {
     if (id) meta.name += ' (copy)';
@@ -2050,7 +2051,7 @@ function tripApply(file, id) {
     const w = TF.fitSegments(r.choices.wind.segments, r.plan && r.plan.points, routePts()), k = routeKey();
     if (w.segments) S.segWind[k] = w.segments; else delete S.segWind[k];
     if (w.lost) r.warnings.push('The route has changed since: the wind set for ' + w.lost + ' segment' + (w.lost > 1 ? 's' : '') + ' could not be placed.');
-    trip = {id, file: {...file, meta: r.meta, plan: r.plan}, key: TF.choicesKey(file)}; tripNew = true;
+    trip = {id, file: {...file, meta: r.meta, plan: r.plan}, key: TF.choicesKey(file)}; tripNew = TF.choicesKey(tripBody());
     tripSay(r.warnings.join(' ')); tripShow(true); syncUI(); recompute({resetScale: true, resetAxis: true}); saveVessels(); save(); return '';
   } catch (e) {
     console.warn('Trip not opened.', e); const [s, b] = JSON.parse(was); put(S, s); put(SAVED, b); trip = wasTrip; tripNew = false; tripSay('');
@@ -2062,7 +2063,7 @@ function tripOpenPopup() {
   const day = s => { const t = new Date(s); return isNaN(t) ? '' : t.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
   const go = (file, id) => { bad = tripApply(file, id); ask = null; if (bad) Popup.rerender(); else Popup.close(); };
   const start = (file, id) => { if (!tripStat.unsaved || !file || file.format !== TF.FORMAT) return go(file, id);
-    ask = {text: (trip.file ? 'Your changes to “' + trip.file.meta.name + '” are not saved' : 'The trip you have now is not saved') + '. Opening another trip loses them.', yes: 'Open anyway', go: () => go(file, id)}; Popup.rerender(); };
+    ask = {text: (trip.file ? 'Your changes to “' + trip.file.meta.name + '” are not saved' : 'The trip you have now is not saved') + '. Opening a trip now loses them.', yes: 'Open anyway', go: () => go(file, id)}; Popup.rerender(); };
   const render = body => {
     const all = Object.entries(AF.store.list('trip') || {}).filter(([, f]) => f && typeof f === 'object').map(([id, f]) => [id, AF.withMeta(f, 'Trip')]).sort((a, b) => String(b[1].meta.modified).localeCompare(String(a[1].meta.modified)));
     const row = ([id, f]) => { const r = f.route || {}, w = f.when || {}, m = f.meta;

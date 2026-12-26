@@ -55,6 +55,7 @@ function snapshot({from = 'alameda', to = 'pittsburg', cfg = {}, currents = 'noa
   const trips = leaves.map(([y, mo, d, h, mi], i) => { const tu = (Date.UTC(y, mo, d, h, 0, mi * 60) - m.EPOCH) / 3.6e6, r = m.transit(M, tu, 1, 0, true); return {candidate: i, leave: tu, arrive: tu + r.T, of: 'arrive', lo: tu + r.T - 0.5, hi: tu + r.T + 0.6, track: r.tr}; });
   return {plan: T.tripPlan({cfg: {...opts, pts, noaa}, currents, events: raw, names: {[keys[0]]: 'First'}, lags: noaa ? noaa.lagC : {}, trips, saved: '2026-12-25T16:20:00.123Z'}), trips, M, noaa};
 }
+const PLAN = snapshot().plan, plan1 = () => clone(PLAN);   // one plan for the tests that only need some plan
 // sail every trip of a plan again, on the model rebuilt from the plan alone
 const again = plan => { const M = T.planModel(plan); return plan.trips.map(t => ({t, r: m.transit(M, T.tuOf(t.leave), 1, 0, true)})); };
 
@@ -97,7 +98,7 @@ test('no candidates: a plan without trips or stations', () => {
 });
 
 test('state -> file -> state: everything the user chose comes back', () => {
-  const S = state(), c = T.tripChoices(S, extra), file = clone(T.makeTrip(newMeta('Trip'), c, snapshot().plan));
+  const S = state(), c = T.tripChoices(S, extra), file = clone(T.makeTrip(newMeta('Trip'), c, PLAN));
   assert.deepEqual(Object.keys(file), ['format', 'version', 'meta', 'route', 'access', 'vessel', 'wind', 'when', 'depth', 'odds', 'candidates', 'plan']);
   assert.deepEqual(file.wind.segments, [null, {dir: 200, spd: null}, {dir: null, spd: 12}]);
   assert.deepEqual(file.candidates[1], {day: '2026-12-29', hour: 26.5, shown: false, ref: true, slot: 3});
@@ -113,7 +114,7 @@ test('state -> file -> state: everything the user chose comes back', () => {
 
 test('odds settings are kept as they are; values of the wrong type fall back to the page\'s own', () => {
   const odds = {runs: 500, slip: 15, on: true, by: null, list: [1, 2], more: {seed: 7}}, k = known({odds: {runs: 200, slip: 10, on: false, by: null, list: [], more: {}}});
-  const file = T.makeTrip(newMeta('x'), T.tripChoices({...DEF, cands: [], odds}), snapshot().plan);
+  const file = T.makeTrip(newMeta('x'), T.tripChoices({...DEF, cands: [], odds}), plan1());
   assert.deepEqual(T.toState(T.readTrip(clone(file), k).choices).odds, odds);
   file.odds = {runs: '<b>', slip: NaN, on: 1, list: 'no'}; const r = T.readTrip(clone(file), k);
   assert.deepEqual(r.choices.odds, {runs: 200, slip: 10, on: false, by: null, list: [], more: {}});
@@ -138,7 +139,7 @@ test('other files are refused with a plain message', () => {
 });
 
 test('unknown places and lines, missing sections, a newer version: plain warnings and usable choices', () => {
-  const good = () => clone(T.makeTrip(newMeta('Trip'), T.tripChoices(state(), extra), snapshot().plan)), w = f => T.readTrip(f, known());
+  const good = () => clone(T.makeTrip(newMeta('Trip'), T.tripChoices(state(), extra), PLAN)), w = f => T.readTrip(f, known());
   let f = good(); f.version = 2; f.extra = 1; assert.match(w(f).warnings.join(), /newer version/);
   f = good(); f.route.to = 'atlantis<img src=x>'; let r = w(f); assert.match(r.warnings.join(), /does not know the place “atlantis/); assert.equal(r.choices.route.to, 'pittsburg'); assert.equal(r.choices.wind.segments, null);
   f = good(); f.route.to = f.route.from; assert.match(w(f).warnings.join(), /same place/);
@@ -155,11 +156,11 @@ test('unknown places and lines, missing sections, a newer version: plain warning
 });
 
 test('a damaged file never throws, and only checked values come out', () => {
-  const junk = [null, undefined, 0, -1, NaN, 1e99, '', '<img src=x onerror=alert(1)>', true, [], {}, [[]], {a: 1}, '__proto__'], base = clone(T.makeTrip(newMeta('Trip'), T.tripChoices(state(), extra), snapshot().plan));
+  const junk = [null, undefined, 0, -1, NaN, 1e99, '', '<img src=x onerror=alert(1)>', true, [], {}, [[]], {a: 1}, '__proto__'], base = clone(T.makeTrip(newMeta('Trip'), T.tripChoices(state(), extra), PLAN)), K = known();
   let n = 0;
   const visit = (o, path) => { for (const k of Object.keys(o)) { for (const j of junk) {
     const f = clone(base); let at = f; for (const p of path) at = at[p]; at[k] = j;
-    const r = T.readTrip(f, known()); n++; if (!r.ok) continue;
+    const r = T.readTrip(f, K); n++; if (!r.ok) continue;
     const s = T.toState(r.choices), where = [...path, k].join('.') + ' = ' + JSON.stringify(j);
     for (const x of ['avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'wdir', 'wspd', 'days', 'terr']) assert.ok(Number.isFinite(s[x]), where + ': ' + x);
     for (const x of [s.access.spd, s.access.start.extra, s.access.finish.extra, ...s.hours]) assert.ok(Number.isFinite(x), where);
@@ -180,7 +181,7 @@ test('fitSegments: wind stays with its segment when waypoints are added or gone'
 });
 
 test('planDiff: nothing to say about the same result; a changed route or a trip moved by 5 minutes is said in one line', () => {
-  const cands = [{day: '2026-12-27', hour: 8.125}, {day: '2027-01-02', hour: 7}], A = {candidates: cands, plan: snapshot().plan}, B = () => clone(A), later = (t, f, min) => { t[f] = new Date(Date.parse(t[f]) + min * 6e4).toISOString(); };
+  const cands = [{day: '2026-12-27', hour: 8.125}, {day: '2027-01-02', hour: 7}], A = {candidates: cands, plan: PLAN}, B =() => clone(A), later = (t, f, min) => { t[f] = new Date(Date.parse(t[f]) + min * 6e4).toISOString(); };
   assert.equal(T.planDiff(A, B()), ''); assert.equal(T.planDiff({candidates: cands, plan: null}, B()), '');
   let b = B(); later(b.plan.trips[0], 'arrive', 4); assert.equal(T.planDiff(A, b), '');
   b = B(); later(b.plan.trips[0], 'arrive', 12); assert.equal(T.planDiff(A, b), 'Today’s result differs from the saved plan: the Sun Dec 27 08:08 trip arrives 12 min later.');
