@@ -166,6 +166,16 @@ await check('review: loads without script errors and lists every line', async ()
 await check('review: key 1 marks OK and moves on; the mark is kept', async () => {
   await key('1', {code: 'Digit1', vk: 49});
   const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"status":"ok"/.test(r) || r; });
+await check('review: open questions come first, then every stop-to-stop route', async () => {
+  const k = await ev(`JSON.stringify(window.__review.items.map(x => x.kind))`), kinds = JSON.parse(k), q = kinds.indexOf('trip'), t = kinds.filter(x => x === 'trip').length;
+  return kinds[0] === 'question' && q > 0 && kinds.slice(0, q).every(x => x === 'question') && t >= 150 || k.slice(0, 200) + ' trips ' + t; });
+await check('review: P then a map click places a point, kept with the item', async () => {
+  await key('p', {code: 'KeyP', vk: 80});
+  await ev(`window.__review.map.fire('click', {latlng: L.latLng(37.85, -122.42)}), 1`);
+  const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"kind":"point","pts":\[\[37\.85,-122\.42\]\]/.test(r) || r; });
+await check('review: "Most roundabout first" puts the biggest detour on top', async () => {
+  await ev(`(s => { s.value = 'detour'; s.onchange(); })(document.getElementById('order'))`);
+  const o = JSON.parse(await ev(`JSON.stringify(window.__review.order().slice(0, 3).map(x => x.extra ?? -1))`)); return o[0] >= o[1] && o[1] >= o[2] && o[0] > 0.2 || JSON.stringify(o); });
 
 }
 
