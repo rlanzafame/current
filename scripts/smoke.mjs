@@ -277,9 +277,11 @@ await open(TRIP, {wait: tripReady});
 await check('planner: saving a trip keeps the choices and the plan; another tab is no change, another wind is', async () => {
   await click('#rmode button[data-v=drd]'); await click('#src button[data-v=polar]'); await click('#polarBtn');   // a boat of the user's own
   await ev(`(() => { const c = document.querySelector('.ptab input[data-i="3"][data-j="3"]'); c.value = 6.6; c.dispatchEvent(new Event('change', {bubbles: true})); document.getElementById('pvName').value = 'Smoke <b>boat</b>'; })()`);
-  await popBtn('Save as new vessel'); await popBtn('Use this vessel'); await click('#segBtn');
-  await ev(`(() => { const c = document.querySelector('.segtab input[data-i="2"][data-f=dir]'); c.value = 200; c.dispatchEvent(new Event('change', {bubbles: true})); })()`); await popBtn('Apply');
+  await popBtn('Save as new vessel'); await popBtn('Use this vessel');
+  // line choices first: wind by segment is kept per route and line choices
   await ev(`(() => { const S = __planner.S; S.prefs = {pinole: 'shore'}; S.depth = {draft: 5.5, plan: 8, unit: 'ft', pref: {b0: 'avoid'}}; S.access.finish.user = true; S.access.finish.extra = 25; S.cands = null; __planner.recompute({resetScale: true}); })()`); await sleep(400);
+  await click('#segBtn');
+  await ev(`(() => { const c = document.querySelector('.segtab input[data-i="2"][data-f=dir]'); c.value = 200; c.dispatchEvent(new Event('change', {bubbles: true})); })()`); await popBtn('Apply'); await sleep(400);
   await click('#chips button:nth-child(2)'); await click('#tray tr:last-child [data-a="15"]'); await click('#tray tbody tr:first-child [data-a=ref]');
   const b0 = await badge(); await ev(`document.getElementById('tripSave').click()`); await fillDialog('Smoke <i>trip</i>'); await sleep(200);
   const b1 = await badge(), [f] = Object.values(await saved()); before = await all(); fileText = JSON.stringify(f);
