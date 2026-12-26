@@ -166,6 +166,26 @@ await check('review: loads without script errors and lists every line', async ()
 await check('review: key 1 marks OK and moves on; the mark is kept', async () => {
   await key('1', {code: 'Digit1', vk: 49});
   const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"status":"ok"/.test(r) || r; });
+await check('review: open questions come first, then every stop-to-stop route', async () => {
+  const k = await ev(`JSON.stringify(window.__review.items.map(x => x.kind))`), kinds = JSON.parse(k), q = kinds.indexOf('trip'), t = kinds.filter(x => x === 'trip').length;
+  return kinds[0] === 'question' && q > 0 && kinds.slice(0, q).every(x => x === 'question') && t >= 150 || k.slice(0, 200) + ' trips ' + t; });
+await check('review: P then a map click places a point, kept with the item', async () => {
+  await key('p', {code: 'KeyP', vk: 80});
+  await ev(`window.__review.map.fire('click', {latlng: L.latLng(37.85, -122.42)}), 1`);
+  const r = await ev(`JSON.stringify(JSON.parse(localStorage.getItem('bay-delta-review-lines-v1')).items)`); return /"kind":"point","pts":\[\[37\.85,-122\.42\]\]/.test(r) || r; });
+await check('review: drawing a line, right-click takes back the last point; a half-way dot adds one', async () => {
+  await ev(`document.activeElement.blur(), 1`);   // placing the point put the cursor in its label box
+  await key('l', {code: 'KeyL', vk: 76});
+  await ev(`(m => { [[37.80, -122.40], [37.81, -122.41], [37.82, -122.42]].forEach(p => m.fire('click', {latlng: L.latLng(p)})); m.fire('contextmenu', {latlng: L.latLng(37.8, -122.4), originalEvent: new MouseEvent('contextmenu')}); })(window.__review.map), 1`);
+  await key('l', {code: 'KeyL', vk: 76});
+  const get = async () => JSON.parse(await ev(`localStorage.getItem('bay-delta-review-lines-v1')`)), it = o => Object.values(o.items).find(v => v.marks?.some(m => m.kind === 'line'));
+  const a = it(await get())?.marks.find(m => m.kind === 'line');
+  if (!a || a.pts.length !== 2) return 'line points ' + JSON.stringify(a);
+  await ev(`document.querySelector('.vm').dispatchEvent(new MouseEvent('click', {bubbles: true})), 1`);
+  const b = it(await get()).marks.find(m => m.kind === 'line'); return b.pts.length === 3 || 'after insert ' + JSON.stringify(b); });
+await check('review: "Most roundabout first" puts the biggest detour on top', async () => {
+  await ev(`(s => { s.value = 'detour'; s.onchange(); })(document.getElementById('order'))`);
+  const o = JSON.parse(await ev(`JSON.stringify(window.__review.order().slice(0, 3).map(x => x.extra ?? -1))`)); return o[0] >= o[1] && o[1] >= o[2] && o[0] > 0.2 || JSON.stringify(o); });
 
 }
 
@@ -176,6 +196,21 @@ await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && wind
 await sleep(500);
 await check('planner: loads without script errors and draws the NOAA outline', async () => {
   tilesOnly(); const n = await ev(`document.querySelectorAll('#map svg polyline').length`); return noErrors() === true && n > 20 || `${noErrors()} polylines ${n}`; });
+await check('planner: half-typed years in From are ignored; a whole date is taken after a pause', async () => {
+  const f0 = await ev(`__planner.S.from`);
+  for (const v of ['0002-01-10', '0020-01-10', '0202-01-10']) await ev(`(() => { const i = document.getElementById('from'); i.value = '${v}'; i.dispatchEvent(new Event('change')); })()`);
+  await sleep(700); const mid = await ev(`__planner.S.from`);
+  await ev(`(() => { const i = document.getElementById('from'); i.value = '2027-01-10'; i.dispatchEvent(new Event('change')); })()`); await sleep(900);
+  const end = await ev(`__planner.S.from`), days = await ev(`__planner.R.days[0].key`);
+  await ev(`(() => { const i = document.getElementById('from'); i.value = '${f0}'; i.dispatchEvent(new Event('change')); })()`); await sleep(900);
+  return mid === f0 && end === '2027-01-10' && days === '2027-01-10' && noErrors() === true || [f0, mid, end, days, noErrors()].join(' | '); });
+await check('planner: a model given NOAA data with none of its stations is in still water, never the made-up tide', async () => {
+  const r = await ev(`(() => { const M = __planner.M, pts = __planner.routePts(); const m = buildModel({pts, quick: true, avg: 5, noaa: {st: {}, lag: () => 0}}); return JSON.stringify({still: m.still, u: uAt(m, 3, M.pts[0] ? 100 : 0, 0)}); })()`);
+  const o = JSON.parse(r); return o.still === true && o.u === 0 || r; });
+await check('planner: draft warnings count a 6 ft contour as 6 ft', async () => {
+  const r = await ev(`(() => { const runs = [[0, 1, 1.8, 3.6, 0], [1, 1.5, 1.2, 1.8, 0]]; return JSON.stringify([6, 6.5, 5.9].map(ft => +runs.reduce((s, x) => s + (x[2] * 3.28084 < ft - 0.1 ? x[1] - x[0] : 0), 0).toFixed(2))); })()`);
+  const src = await ev(`document.documentElement.innerHTML.includes('r[2] * NET.dp.FT < ft - 0.1')`);
+  return src && r === '[0.5,1.5,0.5]' || r + ' ' + src; });
 await check('planner: the route comes from the route network, with each leg\'s line and a depth profile', async () => {
   const r = await ev(`(() => { const p = __planner.routePts(); return JSON.stringify({net: !!__planner.NET, line: !!p[0].line, prof: !!(p.profile && p.profile.length), L: +__planner.M.L.toFixed(1), d: +p[p.length - 1].d.toFixed(1)}); })()`);
   const o = JSON.parse(r); return o.net && o.line && o.prof && o.L === o.d || r; });
@@ -252,6 +287,52 @@ await check('planner: no synthetic-currents button; ?src=synth is a test switch 
   tilesOnly(); const r = await ev(`JSON.stringify({btn: !!document.getElementById('dsrc'), data: __planner.S.data, note: document.getElementById('dataNote').textContent})`), o = JSON.parse(r);
   return !o.btn && o.data === 'synth' && /Test mode/.test(o.note) && noErrors() === true || r; });
 
+// arrival odds: three candidates on three days; the third leaves after sunset
+const oddsCands = `(() => { const p = __planner, d = p.R.days; Object.assign(p.S, {pmode: 'dep', rmode: 'qtd', ref: null, tab: 'table', odds: {early: 10, late: 30, by: '16:00', p: 90}});
+  p.S.cands = [[0, 8], [1, 10.5], [2, 18.5]].map(([i, t], slot) => ({id: 't' + slot, k: d[i].key, t, slot, on: true})); p.recompute({}); document.querySelector('#tabs [data-t=table]').click(); })()`;
+await check('planner: the candidate table gives the chance before sunset and by the chosen time', async () => {
+  await ev(oddsCands); await sleep(400);
+  const r = await ev(`JSON.stringify({head: [...document.querySelectorAll('#tray th')].map(t => t.textContent).join('|'), set: [...document.querySelectorAll('#tray [data-odds=set]')].map(t => t.textContent), by: [...document.querySelectorAll('#tray [data-odds=by]')].map(t => t.textContent), p: __planner.S.cands.map(c => __planner.oddsFor(c).set.p)})`), o = JSON.parse(r);
+  const pct = t => /^(\d+%|<1%|>99%)$/.test(t);
+  return /Arrival odds/.test(o.head) && /Before sunset\|By 16:00/.test(o.head) && o.set.length === 3 && pct(o.set[0]) && pct(o.set[1]) && pct(o.by[0]) && o.set[2] === 'leaves after' && o.by[2] === 'leaves after' && o.p[2] === null && noErrors() === true || r + ' ' + noErrors(); });
+await check('planner: the Arrival odds tab has a sentence, a curve and drivers per shown candidate, with sunset and the chosen time marked', async () => {
+  await ev(`document.querySelector('#tabs [data-t=odds]').click()`); await sleep(300);
+  const get = () => ev(`JSON.stringify({next: document.querySelectorAll('#tabs button')[1].dataset.t, li: [...document.querySelectorAll('.oddsl li')].map(l => l.textContent), curves: document.querySelectorAll('#lc path[data-id]').length, marks: [...document.querySelectorAll('#lc [data-mark]')].map(l => l.dataset.mark).join(), drv: document.querySelectorAll('.drv tbody tr').length, svg: document.getElementById('lc').textContent})`).then(JSON.parse);
+  const a = await get(); await ev(`document.querySelector('#chips button').click()`); await sleep(200); const b = await get(); await ev(`document.querySelector('#chips button').click()`); await sleep(200);
+  return a.next === 'odds' && a.li.length === 3 && /leave 08:00: 8 trips in 10 arrive between \d\d:\d\d and \d\d:\d\d\. .+ before sunset \(\d\d:\d\d\), .+ by 16:00\.$/.test(a.li[0]) && /It leaves after sunset \(\d\d:\d\d\) and after 16:00\.$/.test(a.li[2]) &&
+    a.curves === 3 && a.drv === 3 && /sunset \d\d:\d\d/.test(a.svg) && /by 16:00/.test(a.svg) && b.li.length === 2 && b.curves === 2 && noErrors() === true || JSON.stringify([a, b]) + ' ' + noErrors(); });
+await check('planner: a wider slip lowers no sunset odds below 0 and widens the range; the settings are kept', async () => {
+  const w = () => ev(`(() => { const x = __planner.oddsFor(__planner.S.cands[0]); return x.hi - x.lo; })()`), set = (id, v) => ev(`(() => { const i = document.getElementById('${id}'); i.value = '${v}'; i.dispatchEvent(new Event('change', {bubbles: true})); })()`);
+  const a = await w(); await set('oLate', 180); await sleep(200); const b = await w(); await set('oBy', '15:30'); await sleep(200);
+  const r = await ev(`JSON.stringify({s: JSON.parse(localStorage.getItem('current-mockup-v2b')).odds, li: document.querySelector('.oddsl li').textContent})`), o = JSON.parse(r);
+  await set('oLate', 30); await set('oBy', '16:00'); await sleep(200);
+  return b > a * 1.2 && o.s.late === 180 && o.s.by === '15:30' && /by 15:30\.$/.test(o.li) && Math.abs(await w() - a) < 1e-9 || `${a} → ${b} ${r}`; });
+await check('planner: planned by arrival, the leave-by time gives the wanted chance, and a higher chance means leaving earlier', async () => {
+  await ev(`document.querySelector('#pmode [data-v=arr]').click()`); await sleep(500);
+  const get = () => ev(`JSON.stringify((() => { const p = __planner, c = p.S.cands[0], x = p.oddsFor(c); return {dep: x.dep, p: p.ODDS.chanceBy(x.arr, c.t), single: p.evals[c.id].c.dep, li: document.querySelector('.oddsl li').textContent, dots: document.querySelectorAll('#lc circle').length}; })())`).then(JSON.parse);
+  const a = await get(); await ev(`(() => { const i = document.getElementById('oP'); i.value = 97; i.dispatchEvent(new Event('change', {bubbles: true})); })()`); await sleep(300); const b = await get();
+  await ev(`document.querySelector('#tabs [data-t=table]').click()`); await sleep(200);
+  const head = await ev(`document.querySelector('#tray thead').textContent + document.querySelectorAll('#tray [data-odds=leave]').length`);
+  await ev(`__planner.S.odds.p = 90; document.querySelector('#pmode [data-v=dep]').click()`); await sleep(400);
+  return Math.abs(a.p - 0.9) < 0.01 && Math.abs(b.p - 0.97) < 0.01 && b.dep < a.dep && a.dep < a.single && a.dots === 3 && /leave by \d\d:\d\d for a 90% chance/.test(a.li) && /Leave by, for 97%/.test(head) && /3$/.test(head) && noErrors() === true || JSON.stringify([a, b, head]) + ' ' + noErrors(); });
+await check('planner: with a polar the wind counts too; the Legend has an Arrival odds tab', async () => {
+  await ev(`(() => { const S = __planner.S; S.rmode = 'drd'; S.src = 'polar'; S.tab = 'odds'; __planner.recompute({}); })()`); await sleep(700);
+  const r = await ev(`JSON.stringify({th: [...document.querySelectorAll('.drv th')].map(t => t.textContent).join('|'), li: document.querySelectorAll('.oddsl li').length})`), o = JSON.parse(r);
+  await ev(`document.querySelector('[data-legend=tab]').click()`); await sleep(200);
+  const lg = await ev(`document.querySelector('.pop .tabs [aria-selected=true]').textContent + ': ' + document.querySelector('.pop-b').textContent`);
+  await ev(`document.querySelector('.pop [data-p=close]').click(); (() => { const S = __planner.S; S.rmode = 'qtd'; S.src = 'avg'; __planner.recompute({}); })()`); await sleep(400);
+  return /Wind/.test(o.th) && o.li === 3 && /^Arrival odds: /.test(lg) && !/Monte Carlo|percentile|P90/.test(lg) && noErrors() === true || r + lg.slice(0, 80) + noErrors(); });
+await ev(`(() => { const k = 'current-mockup-v2b', o = JSON.parse(localStorage.getItem(k)); delete o.odds; o.tab = 'odds'; localStorage.setItem(k, JSON.stringify(o)); })()`);
+await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && window.__planner.started && document.querySelector('.oddsl li')`});
+await check('planner: a page saved before the arrival odds existed still opens, with the default settings', async () => {
+  const r = await ev(`JSON.stringify({n: document.querySelectorAll('.oddsl li').length, by: document.getElementById('oBy').value, early: document.getElementById('oEarly').value, late: document.getElementById('oLate').value, p: document.getElementById('oP').value})`);
+  return r === '{"n":3,"by":"16:00","early":"10","late":"30","p":"90"}' && noErrors() === true || r + ' ' + noErrors(); });
+
+await open('mockups/planner-v2.html?src=synth', {width: 390, height: 844, wait: `window.__planner && window.__planner.started && document.querySelector('.oddsl li')`});
+await check('planner (phone): the Arrival odds tab fits the screen', async () => {
+  const r = await ev(`JSON.stringify({page: document.documentElement.scrollWidth - innerWidth, svg: Math.round(document.getElementById('lc').getBoundingClientRect().right - innerWidth), out: [...document.querySelectorAll('#lc text')].filter(t => { const b = t.getBoundingClientRect(); return b.left < 0 || b.right > innerWidth; }).length, drv: (e => e.scrollWidth - e.clientWidth)(document.querySelector('.drv').parentElement)})`), o = JSON.parse(r);
+  await ev(`document.querySelector('#tabs [data-t=table]').click()`);
+  return o.page <= 0 && o.svg <= 0 && o.out === 0 && o.drv <= 1 && noErrors() === true || r + ' ' + noErrors(); });
 await open('mockups/planner-v2.html?src=synth', {width: 390, height: 844, wait: `window.__planner && window.__planner.started && window.__planner.M && document.querySelector('#map svg')`});
 await check('planner (phone): Compare alternatives fits the screen, with time with current and depth in view', async () => {
   await ev(`document.getElementById('routeBtn').click()`); await sleep(400);
@@ -259,6 +340,69 @@ await check('planner (phone): Compare alternatives fits the screen, with time wi
   const r = await ev(`JSON.stringify({over: Math.max(...[document.querySelector('.pop-b'), document.querySelector('table.xt').parentElement].map(e => e.scrollWidth - e.clientWidth)), out: [...document.querySelectorAll('table.xt tr[data-j] td')].filter(t => t.getBoundingClientRect().right > innerWidth + 1).length, cur: !!document.querySelector('td[data-l="With current"]')})`), o = JSON.parse(r);
   await ev(`[...document.querySelectorAll('.pop-f button')].find(b => b.textContent === 'Cancel').click()`);
   return o.over <= 1 && o.out === 0 && o.cur && noErrors() === true || r + ' ' + noErrors(); });
+
+// trip files: save, change, reload, open (src/tripfile.js)
+const tripReady = `window.__planner && window.__planner.started && window.__planner.M && !document.getElementById('tripBar').hidden`, TRIP = 'mockups/planner-v2.html?src=synth';
+const badge = () => ev(`document.getElementById('tripStatus').className.replace('save-status ', '') + ' | ' + document.getElementById('tripStatus').textContent`);
+const saved = async () => JSON.parse(await ev(`localStorage.getItem('bay-delta-files-trip') || '{}'`));
+const click = async (sel, ms = 300) => { await ev(`document.querySelector(${JSON.stringify(sel)}).click()`); await sleep(ms); };
+const popBtn = async (text, ms = 400) => { await ev(`[...document.querySelectorAll('.pop button')].find(b => b.textContent === ${JSON.stringify(text)}).click()`); await sleep(ms); };
+// everything the user chose, and the times that come out of it, whatever the order of keys and the ids
+const all = () => ev(`(() => { const p = __planner, S = p.S, sort = v => Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sort(v[k])])) : v;
+  return JSON.stringify(sort({S: Object.fromEntries(['a', 'b', 'access', 'rmode', 'motor', 'src', 'avg', 'spr', 'effUp', 'effDn', 'tack', 'gybe', 'spin', 'wdir', 'wspd', 'from', 'days', 'hours', 'pmode', 'terr', 'depth'].map(k => [k, S[k]])),
+    L: p.M.L.toFixed(3), wind: p.M.segInfo.map(x => [x.dir, x.spd]), boat: document.getElementById('boat').selectedOptions[0].textContent, cands: S.cands.map(c => [c.k, c.t, c.slot, c.on, c.id === S.ref, p.evals[c.id].c.dep.toFixed(3), p.evals[c.id].c.arr.toFixed(3)])})); })()`);
+// answer the page's file picker with this text
+const fromDisk = async text => { await click('#tripOpen'); await ev(`(() => { HTMLInputElement.prototype.click = function () { const d = new DataTransfer(); d.items.add(new File([${JSON.stringify(text)}], 'x.trip.json')); this.files = d.files; this.onchange(); }; })()`); await click('.pop [data-a=disk]', 600); };
+let before = '', fileText = '';
+await open(TRIP, {wait: tripReady});
+await check('planner: saving a trip keeps the choices and the plan; another tab is no change, another wind is', async () => {
+  await click('#rmode button[data-v=drd]'); await click('#src button[data-v=polar]'); await click('#polarBtn');   // a boat of the user's own
+  await ev(`(() => { const c = document.querySelector('.ptab input[data-i="3"][data-j="3"]'); c.value = 6.6; c.dispatchEvent(new Event('change', {bubbles: true})); document.getElementById('pvName').value = 'Smoke <b>boat</b>'; })()`);
+  await popBtn('Save as new vessel'); await popBtn('Use this vessel');
+  // line choices first: wind by segment is kept per route and line choices
+  await ev(`(() => { const S = __planner.S; S.prefs = {pinole: 'shore'}; S.depth = {draft: 5.5, plan: 8, unit: 'ft', pref: {b0: 'avoid'}}; S.access.finish.user = true; S.access.finish.extra = 25; S.cands = null; __planner.recompute({resetScale: true}); })()`); await sleep(400);
+  await click('#segBtn');
+  await ev(`(() => { const c = document.querySelector('.segtab input[data-i="2"][data-f=dir]'); c.value = 200; c.dispatchEvent(new Event('change', {bubbles: true})); })()`); await popBtn('Apply'); await sleep(400);
+  await click('#chips button:nth-child(2)'); await click('#tray tr:last-child [data-a="15"]'); await click('#tray tbody tr:first-child [data-a=ref]');
+  const b0 = await badge(); await ev(`document.getElementById('tripSave').click()`); await fillDialog('Smoke <i>trip</i>'); await sleep(200);
+  const b1 = await badge(), [f] = Object.values(await saved()); before = await all(); fileText = JSON.stringify(f);
+  await click('#tabs [data-t=gain]'); await click('#metric [data-m="T"]'); const b2 = await badge();
+  await ev(`(() => { const w = document.getElementById('wdir'); w.value = 300; w.dispatchEvent(new Event('change')); })()`); await sleep(400); const b3 = await badge();
+  return /^new-dirty/.test(b0) && b1 === 'saved | ✓ Saved: Smoke <i>trip</i>' && b2 === b1 && /^dirty \| ● Unsaved changes: Smoke/.test(b3) && f.format === 'bay-delta-trip' && f.route.lines.pinole === 'shore' && f.wind.segments[2].dir === 200 && f.vessel.polar.v.length === 11 &&
+    f.candidates.length === 3 && f.plan.trips.length === 3 && f.plan.currents === 'synthetic' && f.meta.notes === 'smoke test' && noErrors() === true || [b0, b1, b2, b3, noErrors(), fileText.slice(0, 900)].join('\n'); });
+await check('planner: after a reload the change is still unsaved; opening the trip asks first, then everything is back', async () => {
+  const changed = await all(); await open(TRIP, {wait: tripReady}); const b0 = await badge(), kept = (await all()) === changed;
+  await click('#tripOpen'); await click('.triprow [data-a=open]'); const q = await ev(`(document.querySelector('.tripask') || {}).textContent || ''`);
+  await popBtn('Cancel'); const still = (await all()) === changed; await click('.triprow [data-a=open]'); await popBtn('Open anyway', 700);
+  const b1 = await badge(), now = await all(), note = await ev(`document.getElementById('tripNote').textContent`);
+  return /^dirty/.test(b0) && kept && /are not saved/.test(q) && still && /^saved/.test(b1) && now === before && note === '' && !(await ev(`!!document.querySelector('.pop-back')`)) && noErrors() === true || [b0, kept, q, still, b1, note, noErrors(), now, before].join('\n'); });
+await check('planner: Details changes the notes only; Save with nothing changed keeps the plan', async () => {
+  const [f0] = Object.values(await saved()); await ev(`(() => { const w = document.getElementById('wdir'); w.value = 310; w.dispatchEvent(new Event('change')); })()`); await sleep(300);
+  await ev(`document.getElementById('tripDetails').click()`); await fillDialog('Renamed'); const [f1, more] = Object.values(await saved()), b = await badge();
+  await ev(`(() => { const w = document.getElementById('wdir'); w.value = 270; w.dispatchEvent(new Event('change')); })()`); await sleep(300); await click('#tripSave', 500);
+  const [f2] = Object.values(await saved()), b2 = await badge(), n = await ev(`document.getElementById('tripNote').textContent`), body = f => JSON.stringify({...f, meta: 0});
+  return !more && f1.meta.name === 'Renamed' && body(f0) === body(f1) && /^dirty.*Renamed/.test(b) && body(f2) === body(f0) && /^saved/.test(b2) && /Nothing to save/.test(n) && noErrors() === true || [f1.meta.name, body(f0) === body(f1), b, body(f2) === body(f0), b2, n, noErrors()].join(' | '); });
+await check('planner: a trip file opens in a browser that has nothing of it, boat included; names show as text; it says when a result moved', async () => {
+  const f = JSON.parse(fileText); f.plan.trips[0].arrive = new Date(Date.parse(f.plan.trips[0].arrive) - 12 * 6e4).toISOString();
+  await ev(`localStorage.clear()`); await open('index.html'); await ev(`localStorage.clear()`); await open(TRIP, {wait: tripReady}); const b0 = await badge();
+  await fromDisk(JSON.stringify(f)); const b1 = await badge(), now = await all(), note = await ev(`document.getElementById('tripNote').textContent`), html = await ev(`document.querySelectorAll('#tripBar i, #tripBar small, #boat b, .routebtn i').length`);
+  await open(TRIP, {wait: tripReady}); const b2 = await badge(), now2 = await all();
+  await ev(`document.getElementById('tripSave').click()`); await fillDialog('Kept <i>here</i>'); const [k] = Object.values(await saved());
+  return /^new \|/.test(b0) && /^saved.*Smoke/.test(b1) && now === before && /arrives 12 min later/.test(note) && html === 0 && b2 === b1 && now2 === before && k.plan.trips[0].arrive === f.plan.trips[0].arrive && noErrors() === true || [b0, b1, note, html, b2, noErrors(), now, before].join('\n'); });
+await check('planner: damaged and other files leave the planner working', async () => {
+  const good = JSON.parse(fileText), out = [], bad = [{}, [], 5, {format: 'bay-delta-wind'}, {format: 'bay-delta-trip', version: 1}, {...good, route: {from: '<img src=x onerror=boom()>', to: 7, lines: {redrock: 'x'}}}, {...good, vessel: {...good.vessel, polar: {tws: [1], v: 'x'}, avg: -3}},
+    {...good, access: {spd: '"><img src=x>', start: null}, wind: {dir: 'N', segments: [5, {dir: 'x'}]}}, {...good, when: {from: '2026-13-45', days: 1e9, hours: [18, 6]}}, {...good, candidates: [{day: good.when.from, hour: 'noon'}, {day: good.when.from, hour: 9, slot: 99}], depth: 'deep'}, {...good, plan: {points: [], trips: 'x'}, meta: 'm'}];
+  for (const f of bad) { await fromDisk(JSON.stringify(f)); if (await ev(`!!document.querySelector('.tripask')`)) await popBtn('Open anyway', 600);
+    out.push(await ev(`(() => { const p = __planner, m = document.querySelector('.pop .flagl.bad'), r = (m ? 'refused: ' + m.textContent : 'opened: ' + document.getElementById('tripNote').textContent) + (Number.isFinite(p.M.L) && p.R.days.length && p.R.days[0].cells.every(c => Number.isFinite(c.T)) && document.querySelector('#map svg') && !document.querySelector('#ov.loading') ? '' : ' BROKEN'); if (m) document.querySelector('.pop [data-p=close]').click(); return r; })()`)); }
+  await fromDisk('not json'); out.push(await ev(`document.querySelector('.pop .flagl.bad').textContent`)); await popBtn('Close');
+  const img = await ev(`document.querySelectorAll('img').length`);
+  return out.slice(0, 4).every(x => /^refused/.test(x)) && out.slice(4, 11).every(x => /^opened: \S/.test(x)) && !out.some(x => /BROKEN/.test(x)) && /not a trip file/.test(out[11]) && img === 0 && noErrors() === true || out.join('\n') + '\n' + img + ' ' + noErrors(); });
+await open(TRIP, {width: 390, height: 844, wait: tripReady});
+await check('planner (phone): trips can be opened, not saved, and the Open window fits', async () => {
+  const vis = await ev(`['tripSave', 'tripSaveAs', 'tripOpen'].map(i => document.getElementById(i).offsetWidth > 0).join()`); await click('#tripOpen');
+  const over = await ev(`Math.max(document.documentElement.scrollWidth - innerWidth, document.querySelector('.pop-b').scrollWidth - document.querySelector('.pop-b').clientWidth)`), rows = await ev(`document.querySelectorAll('.triprow').length`);
+  await click('.triprow [data-a=rm]'); await popBtn('Delete'); const left = Object.keys(await saved()).length, none = await ev(`/No trips saved/.test(document.querySelector('.pop-b').textContent)`);
+  return vis === 'false,false,true' && over <= 1 && rows === 1 && left === 0 && none && noErrors() === true || [vis, over, rows, left, none, noErrors()].join(' | '); });
 }
 
 ws.close(); proc.kill(); server.close();
