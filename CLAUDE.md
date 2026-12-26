@@ -28,6 +28,7 @@ Browser JS (no framework, no build step beyond inlining) for planning sailboat t
 ## Working with the user
 - The user starts sessions with `/go <time> [review|noreview] [tag]` (global skill `go`). Every point they make goes into `research/INBOX.md` as a numbered item (F feedback, I idea, T task, Q question) before work starts; that file is the one list of open points. Tags: screens, network, data, review, workflow.
 - `research/INBOX.md` is committed with the round's other changes.
+- `REVIEW.md` (repo root) is the user's short to-do list for their next visit. `/go done` (or "I'm done with this chat") rewrites it, tidies the inbox and project notes, commits on a small branch with a PR into dev, cleans up, then says the chat is ready to archive.
 - Answers are often dictated: interpret homophones (base map, conda, probabilistic).
 - Plain, short UI text; explain depth and current terms the first time they appear. Not for navigation.
 - Personal trip files never go in the repo.
