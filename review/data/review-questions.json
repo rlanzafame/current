@@ -1,0 +1,26 @@
+{
+  "format": "bay-delta-review-questions",
+  "version": 1,
+  "about": "Open questions for the user, shown first in mockups/review-lines.html. Each one names the lines (edge ids as in the review tool: from>to/line) or stops (place ids) to show. Keep in step with the Needs you section of research/INBOX.md; remove a question once it is answered.",
+  "questions": [
+    {"id": "Q51", "title": "Port Chicago: redraw the ship channel line?",
+     "text": "On Alameda → Pittsburg the default \"ship channel\" line cuts the bend with 0.54 nm charted under 6 ft, while the \"Shallow cut-off\" alternative has none under 12 ft. Should the ship channel line follow the dredged channel instead (about 5.5 nm, 30 ft)? Mark OK to redraw it, or leave a note.",
+     "edges": ["benicia_bridge>roe/channel", "benicia_bridge>roe/smallboat"]},
+    {"id": "Q52a", "title": "South Beach → Berkeley goes by the Estuary",
+     "text": "The route is 9.9 nm by the Oakland Estuary; about 7.5 nm direct, west of Treasure Island. Add a line? Draw where it should go with Draw line.",
+     "trip": ["southbeach", "berkeley"]},
+    {"id": "Q52b", "title": "Antioch → Rio Vista goes round by Pittsburg",
+     "text": "There is no line from the Antioch junction to the Sacramento River mouth, which adds about 3 nm. Add one?",
+     "trip": ["antioch", "riovista"]},
+    {"id": "Q52c", "title": "Vallejo trips go out to Davis Point and back",
+     "text": "No line joins Carquinez Strait to Mare Island Strait directly (1.2 nm extra), and the Vallejo access line runs 0.2 nm past the club and back. Add or move lines?",
+     "trip": ["vallejo", "benicia"]},
+    {"id": "Q52d", "title": "St. Francis → Sausalito detour",
+     "text": "Trips from St. Francis to Sausalito, SFYC and Ayala run 1.1–1.7 nm longer than they need to. Add a more direct line?",
+     "trip": ["stfyc", "sausalito"]},
+    {"id": "Q6", "title": "Reach ends: show them in the route inspector?",
+     "text": "When you open a route in the planner, should each reach show its two ends as short bars across its alternatives, and the explorer's reach strip start each reach at its end waypoints? See the reach ends page (link below). Mark OK for yes.",
+     "page": "reach-ends.html",
+     "trip": ["alameda", "pittsburg"]}
+  ]
+}
