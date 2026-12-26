@@ -37,6 +37,10 @@
   #cur .ask { background: #fff8e6; border: 1px solid #f0d79a; border-radius: 6px; padding: 6px 8px; margin: 6px 0; font-size: 13px; }
   .marks { font-size: 12.5px; margin: 4px 0 0; padding-left: 1.1rem; }
   #map.marking { cursor: crosshair; }
+  .vh { background: #fff; border: 2px solid #0b6b8a; border-radius: 50%; box-sizing: border-box; cursor: move; }
+  .vp { background: #fff; border: 3px solid #0b6b8a; border-radius: 50%; box-sizing: border-box; cursor: move; width: 16px !important; height: 16px !important; margin: -8px 0 0 -8px !important; }
+  .vm { background: #0b6b8a; opacity: .45; border-radius: 50%; cursor: copy; }
+  .vm:hover { opacity: .9; }
   .near { font-variant-numeric: tabular-nums; color: var(--mute); }
   .near.close { color: var(--warn); font-weight: 600; }
   #map { height: 100vh; }
@@ -53,13 +57,13 @@
 <div id="panel">
   <div id="top">
     <h1>Review routes and lines</h1>
-    <div class="note">Open questions first, then every stop-to-stop route and every network line, one at a time on the chart. Mark each OK, Needs work or Question, add a note, and place points or draw lines on the map where something should go. Your marks stay in this browser; <b>Download review</b> saves them as one file to send to Claude. <a href="../index.html">All pages</a> · <a href="map.html">Route map</a></div>
+    <div class="note">Open questions first, then every stop-to-stop route and every network line, one at a time on the chart. Mark each OK, Needs work or Question, add a note, and place points or draw lines on the map where something should go: drag a point to move it, right-click a line point to remove it, click a small dot half-way along a line to add a point. Your marks stay in this browser; <b>Download review</b> saves them as one file to send to Claude. <a href="../index.html">All pages</a> · <a href="map.html">Route map</a></div>
     <div class="row"><label class="note">Show <select id="show"><option value="all">Everything</option><option value="question">Questions for you</option><option value="trip">Stop-to-stop routes</option><option value="edge">Network lines</option><option value="route">Library routes</option></select></label>
       <label class="note">Order <select id="order"><option value="net">Questions, routes, lines</option><option value="detour">Most roundabout first</option><option value="near">Closest to shore first</option><option value="len">Longest first</option></select></label>
       <label class="note"><input type="checkbox" id="todo"> Only not yet reviewed</label></div>
     <div class="row"><span id="count" class="note"></span><span id="save-status" class="save-status"></span></div>
     <div class="row"><button id="dl">Download review</button><button id="details">Details…</button><button id="clear">Start over</button></div>
-    <div class="note"><kbd>←</kbd> <kbd>→</kbd> or <kbd>J</kbd> <kbd>K</kbd> previous / next · <kbd>1</kbd> OK · <kbd>2</kbd> Needs work · <kbd>3</kbd> Question · <kbd>N</kbd> note · <kbd>P</kbd> place a point · <kbd>L</kbd> draw a line · <kbd>B</kbd> switch chart / shoreline</div>
+    <div class="note"><kbd>←</kbd> <kbd>→</kbd> or <kbd>J</kbd> <kbd>K</kbd> previous / next · <kbd>1</kbd> OK · <kbd>2</kbd> Needs work · <kbd>3</kbd> Question · <kbd>N</kbd> note · <kbd>P</kbd> place a point · <kbd>L</kbd> draw a line (right-click takes back a point) · <kbd>B</kbd> switch chart / shoreline</div>
   </div>
   <div id="cur"></div>
   <div id="list"></div>
@@ -189,7 +193,7 @@ function show() {
       <button id="bPrev">‹ Prev</button><button id="bNext">Next ›</button><a class="note" href="map.html?at=${it.line[0][0].toFixed(4)},${it.line[0][1].toFixed(4)},13">open in route map</a></div>
     <textarea id="note" rows="2" placeholder="Note: what is wrong, where (N)">${esc(r.note || '')}</textarea>
     <div class="row"><button id="bPt" class="${drawing?.kind === 'point' ? 'on' : ''}">Place a point (P)</button><button id="bLn" class="${drawing?.kind === 'line' ? 'on' : ''}">${drawing?.kind === 'line' ? 'Finish line (L)' : 'Draw a line (L)'}</button>
-      <span class="note">${drawing ? (drawing.kind === 'point' ? 'Click the map where it goes.' : 'Click points along the line, then Finish.') : ''}</span></div>
+      <span class="note">${drawing ? (drawing.kind === 'point' ? 'Click the map where it goes.' : 'Click points along the line, then Finish. Right-click takes back the last point.') : ''}</span></div>
     ${(r.marks || []).length ? `<ol class="marks">${r.marks.map((m, j) => `<li>${m.kind === 'point' ? 'Point' : 'Line, ' + m.pts.length + ' points'} <input data-j="${j}" value="${esc(m.label || '')}" placeholder="label" size="16"> <button data-del="${j}">Remove</button></li>`).join('')}</ol>` : ''}`;
   $('bOk').onclick = () => mark('ok'); $('bBad').onclick = () => mark('bad'); $('bQ').onclick = () => mark('q');
   $('bPt').onclick = () => startDraw('point'); $('bLn').onclick = () => startDraw('line');
@@ -203,13 +207,40 @@ function show() {
 const gMarks = L.layerGroup().addTo(map), gDraft = L.layerGroup().addTo(map);
 let drawing = null;   // {kind: 'point' | 'line', pts: []}
 const marksOf = it => { const r = review.items[it.id] = review.items[it.id] || {}; r.title = r.title || it.title; return r.marks = r.marks || []; };
+// Editing handles: drag a point to move it; right-click a point to remove it; click a small half-way
+// handle to insert a point there. pts is changed in place; done() runs after each change.
+const rnd = p => [+p[0].toFixed(5), +p[1].toFixed(5)];
+const icon = cls => L.divIcon({className: cls, iconSize: cls === 'vh' ? [12, 12] : [9, 9]});
+function handles(pts, layer, line, min, done) {
+  pts.forEach((p, i) => {
+    const h = L.marker(p, {draggable: true, icon: icon('vh'), title: 'Drag to move · right-click to remove'}).addTo(layer);
+    h.on('drag', e => { pts[i] = [e.latlng.lat, e.latlng.lng]; line?.setLatLngs(pts); });
+    h.on('dragend', () => { pts[i] = rnd(pts[i]); done(); });
+    h.on('contextmenu', e => { L.DomEvent.preventDefault(e.originalEvent); L.DomEvent.stopPropagation(e); if (pts.length > min) { pts.splice(i, 1); done(); } });
+  });
+  if (!line) return;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    L.marker(m, {icon: icon('vm'), title: 'Click to add a point here'}).on('click', e => { L.DomEvent.stopPropagation(e); pts.splice(i, 0, rnd(m)); done(); }).addTo(layer);
+  }
+}
 function drawMarks(it) {
   gMarks.clearLayers();
   (review.items[it.id]?.marks || []).forEach((m, j) => {
-    const tip = `${j + 1}${m.label ? ': ' + m.label : ''}`;
-    if (m.kind === 'point') L.circleMarker(m.pts[0], {radius: 7, color: '#0b6b8a', weight: 3, fillColor: '#fff', fillOpacity: 1}).bindTooltip(tip, {permanent: true, direction: 'right'}).addTo(gMarks);
-    else L.polyline(m.pts, {color: '#0b6b8a', weight: 4, dashArray: '6 4'}).bindTooltip(tip, {permanent: true, sticky: false}).addTo(gMarks);
+    const tip = `${j + 1}${m.label ? ': ' + m.label : ''}`, done = () => { store(); drawMarks(it); };
+    if (m.kind === 'point') {
+      L.marker(m.pts[0], {draggable: true, icon: icon('vp'), title: 'Drag to move'}).bindTooltip(tip, {permanent: true, direction: 'right', offset: [8, 0]})
+        .on('dragend', e => { m.pts[0] = rnd([e.target.getLatLng().lat, e.target.getLatLng().lng]); done(); }).addTo(gMarks);
+    } else {
+      const line = L.polyline(m.pts, {color: '#0b6b8a', weight: 4, dashArray: '6 4'}).bindTooltip(tip, {permanent: true, sticky: false}).addTo(gMarks);
+      handles(m.pts, gMarks, line, 2, done);
+    }
   });
+}
+function drawDraft() {
+  gDraft.clearLayers(); if (!drawing?.pts.length) return;
+  const line = L.polyline(drawing.pts, {color: '#0b6b8a', weight: 3, dashArray: '4 4'}).addTo(gDraft);
+  handles(drawing.pts, gDraft, line, 0, drawDraft);
 }
 function startDraw(kind) {
   const it = order[cur]; if (!it) return;
@@ -227,8 +258,13 @@ map.on('click', ev => {
   if (!drawing) return;
   drawing.pts.push([ev.latlng.lat, ev.latlng.lng]);
   if (drawing.kind === 'point') { finishDraw(); return; }
-  gDraft.clearLayers(); L.polyline(drawing.pts, {color: '#0b6b8a', weight: 3, dashArray: '4 4'}).addTo(gDraft);
-  drawing.pts.forEach(p => L.circleMarker(p, {radius: 4, color: '#0b6b8a'}).addTo(gDraft));
+  drawDraft();
+});
+// right-click on the map while drawing a line: take back the last point
+map.on('contextmenu', ev => {
+  if (drawing?.kind !== 'line') return;
+  L.DomEvent.preventDefault(ev.originalEvent);
+  drawing.pts.pop(); drawDraft();
 });
 function go(k) { if (drawing) { drawing = null; gDraft.clearLayers(); $('map').classList.remove('marking'); } if (!order.length) return; cur = Math.max(0, Math.min(order.length - 1, k)); $('list').querySelectorAll('.it').forEach((d, j) => d.classList.toggle('cur', j === cur)); show(); }
 function mark(s) {
