@@ -222,6 +222,7 @@ import {norm, signed, resolve, encode, alignWith, twa, fromDrag, pointOfSail} fr
 import {newMeta, withMeta, touch, store, newId, slug, download, pickFile, metaDialog, SaveStatus} from '../src/appfile.js';
 
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const PHONE = matchMedia('(max-width: 700px)').matches;   // the map is drawn 800 wide and shown at about 300 px there
 const W = 800, H = 520, NS = 'http://www.w3.org/2000/svg', PXKT = 3;
 const S = {a: 'alameda', b: 'stockton', g: {dir: 270, spd: 15}, rel: true, sel: new Set(), focus: null, anchor: null, store: {}};
@@ -418,7 +419,7 @@ function table() {
   $('summary').innerHTML = !n ? '' :
     `<div>Distance${EMBED ? '' : ' (straight)'}<b>${T.d.toFixed(1)} nm</b></div>` +
     `<div>At ${B.avg} kt average<b>${hm(T.tAvg)}</b></div>` +
-    `<div>By polar (${vessel(B.boat).name.replace(/ \(.*\)$/, '')})<b>${hm(T.tPol)}</b></div>` +
+    `<div>By polar (${esc(vessel(B.boat).name.replace(/ \(.*\)$/, ''))})<b>${hm(T.tPol)}</b></div>` +
     `<div>Sailed distance<b>${T.dPol.toFixed(1)} nm</b></div>` +
     `<div>Beating / gybing<b>${T.beat} / ${T.run} of ${n}</b></div>` +
     (T.slow ? `<div>Slowest segment<b>#${T.slow.i + 1}</b></div>` : '');
@@ -594,7 +595,7 @@ $('rel').onchange = () => { S.rel = $('rel').checked; segs().forEach((s, i) => {
 // ---------- boat speed settings (not part of the wind file) ----------
 function boatUI() {
   $('boat').innerHTML = Object.keys(BOATS).map(k => `<option value="${k}">${BOATS[k].name}</option>`).join('') +
-    Object.entries(SAVED).map(([k, v]) => `<option value="${k}">${v.name} (saved)</option>`).join('');
+    Object.entries(SAVED).map(([k, v]) => `<option value="${esc(k)}">${esc(v.name)} (saved)</option>`).join('');
   $('boat').value = B.boat; $('avg').value = B.avg; $('spin').checked = B.spin; $('effUp').value = B.effUp; $('effDn').value = B.effDn;
   $('boatnote').textContent = (jget(PKEY) ? 'Started from your planner settings in this browser. ' : '') + 'Polars are generic placeholders; edit or add a vessel in the planner.';
 }
@@ -622,7 +623,6 @@ function showMeta() {
   const m = file.meta;
   $('wmeta').innerHTML = m ? `<b>${esc(m.name)}</b>${m.description ? ' · ' + esc(m.description) : ''}${m.notes ? '<br>' + esc(m.notes) : ''}${file.lib ? '<br><i>Library file (read-only): Save makes your own copy.</i>' : ''}` : '';
 }
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function fillMine() {
   const all = Object.entries(store.list(KIND)).sort((a, b) => (b[1].meta.modified || '').localeCompare(a[1].meta.modified || ''));
   $('wmine').innerHTML = `<option value="">${all.length ? 'Open one of my wind files…' : 'No wind files saved in this browser yet'}</option>` +

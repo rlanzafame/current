@@ -176,6 +176,18 @@ header .seg{color:var(--seaink)}
 .rl b{display:block;font-size:15px}.rl small{color:var(--mut);font-size:13px}
 .trk{position:relative;height:38px;background:var(--panel);border-radius:6px;cursor:ew-resize;touch-action:none;overflow:hidden}
 .trk div{position:absolute;top:0;bottom:0}
+/* trip bar and trip files (Open window, details dialog) */
+.tripbar{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid rgba(234,244,250,.25);font-size:14px}
+.tripbar[hidden],.tripbar [hidden]{display:none}
+.tripbar .btn{border-color:rgba(234,244,250,.35);background:rgba(255,255,255,.1);color:inherit;min-height:34px;padding:3px 12px;font-size:14px}.tripbar .btn:disabled{opacity:.45;cursor:default}
+.save-status{margin-right:auto;overflow-wrap:anywhere}.save-status.saved{color:#4ade80}.save-status.dirty,.save-status.new-dirty{color:#fb923c}
+.tripnote{display:flex;gap:8px;align-items:flex-start;width:100%;margin:0;overflow-wrap:anywhere}.tripnote span{flex:1}
+.triprow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.triprow>div{flex:1 1 240px;overflow-wrap:anywhere}.triprow small{display:block;color:var(--mut);font-size:13px}
+.tripask{border:1px solid var(--adv);border-radius:8px;padding:8px 10px;margin:8px 0;width:100%}.tripask p{margin:0 0 8px;overflow-wrap:anywhere}
+dialog.meta-dialog{border:1px solid var(--line);border-radius:10px;width:min(440px,92vw);background:var(--bg);color:var(--ink)}dialog.meta-dialog::backdrop{background:rgba(5,15,22,.55)}
+dialog.meta-dialog label{display:block;margin:6px 0}dialog.meta-dialog input,dialog.meta-dialog textarea{font:inherit;font-size:16px;padding:6px 8px;border:1px solid light-dark(#b9c6ce,#5d7383);border-radius:7px;background:var(--panel);color:var(--ink)}
+dialog.meta-dialog button{min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}dialog.meta-dialog button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(max-width:700px),(max-height:500px) and (pointer:coarse){.tripbar .desk{display:none}.tripbar .btn{min-height:40px}}
 .nt{background:var(--night)}.wn{background:var(--win);border-left:1px dashed var(--acc);border-right:1px dashed var(--acc)}
 .trip{top:11px!important;bottom:11px!important;border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .bz{top:6px!important;bottom:6px!important;border:2px solid var(--ink);border-radius:5px;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--night) 4px 8px)}
@@ -216,7 +228,11 @@ footer ul{margin:.4rem 0 0;padding-left:1.2rem;max-width:85ch}
 <p class="note" id="dataNote" aria-live="polite"></p></div>
 <div><span class="seg big" id="rmode" role="group" aria-label="Planning mode"><button type="button" data-v="qtd">Quick time &amp; distance</button><button type="button" data-v="drd">Detailed route</button></span>
 <p class="note" id="rmodeNote"></p></div>
-</div></header>
+</div>
+<div class="wrap tripbar" id="tripBar" role="group" aria-label="Trip file" hidden><b>Trip</b><span id="tripStatus" class="save-status"></span>
+<button type="button" class="btn desk" id="tripSave">Save</button><button type="button" class="btn desk" id="tripSaveAs">Save as…</button><button type="button" class="btn" id="tripOpen">Open…</button><button type="button" class="btn" id="tripDetails">Details…</button>
+<p class="tripnote" id="tripNote" role="status" hidden></p></div>
+</header>
 
 <section class="band ctl"><div class="wrap grid">
 <fieldset><legend>Route</legend>
@@ -797,7 +813,7 @@ try { SAVED = JSON.parse(localStorage.getItem(VKEY) || '{}') || {}; } catch (e) 
 if (!S.prefs || typeof S.prefs !== 'object') S.prefs = {};
 if (!Array.isArray(S.hours)) S.hours = (S.hours && Array.isArray(S.hours.dep)) ? S.hours.dep.slice() : DEF.hours.slice(); // older saves kept hours per mode
 if (!BOATS[S.boat] && !SAVED[S.boat]) S.boat = DEF.boat;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} tripCheck(); };
 const saveVessels = () => { try { localStorage.setItem(VKEY, JSON.stringify(SAVED)); } catch (e) {} };
 const vessel = id => SAVED[id] || genPolar(id);
 // ---------- route network (round 8) ----------
@@ -928,7 +944,7 @@ const NOAA = (() => {
   const missing = keys => keys.filter(k => !store.st[k]);
   const errors = keys => [...new Set(Object.keys(failed).filter(f => keys.includes(f.split('@')[0])).map(f => failed[f]))];
   const retry = () => { for (const f in failed) delete failed[f]; };
-  return {store, ensure, missing, errors, retry, info: () => Object.keys(store.st).length};
+  return {store, raw, ensure, missing, errors, retry, info: () => Object.keys(store.st).length};
 })();
 
 // ---------- colors ----------
@@ -2128,6 +2144,132 @@ function legendPopup(start) {
   Popup.open({title: 'Legend', size: 'md', tabs, tab: start, actions: [{label: 'Close', primary: true, onClick: c => c()}]});
 }
 document.querySelectorAll('[data-legend]').forEach(b => b.addEventListener('click', () => legendPopup(b.dataset.legend === 'hm' ? 'hm' : S.tab)));
+
+// ---------- trip files (src/tripfile.js, src/appfile.js; format in research/FILES.md) ----------
+// The trip bar in the header saves and opens a whole trip: what the user chose, and the plan (a snapshot of what the
+// planner predicted at that moment). A change is found by comparing the choices with the ones in the file (tripCheck,
+// called by save()), so another tab or measure does not count as one. trip is the file open here: {id: its id in this
+// browser's files, or null, file, key: its choices as a string}; without a file, key is where changes count from.
+const TRIPKEY = 'bay-delta-trip-open';
+let TF = null, AF = null, tripStat = null, trip = {id: null, file: null, key: null}, tripNew = false;   // tripNew: the choices of a trip just opened, until its results are in
+const tripPhone = () => matchMedia('(max-width: 700px), (max-height: 500px) and (pointer: coarse)').matches;   // phones open trips; saving is on the desktop
+const tripBody = () => TF.tripChoices(S, {lines: routeChoices(routePts(), S.prefs), segments: S.segWind[routeKey()], polar: SAVED[S.boat] || null});
+const tripName = () => { const c = refCand(); return placeLabel(S.a, true) + ' → ' + placeLabel(S.b, true) + (c ? ', ' + evals[c.id].day.long : ''); };
+const tripSay = (text, extra) => { $('tripNote').hidden = !text; $('tripNote').innerHTML = text ? '<span>' + esc(text) + '</span>' + (extra || '') + '<button type="button" class="btn" data-hide aria-label="Hide this note">✕</button>' : ''; };
+function tripPlanNow() {
+  const {noaa, still} = lastCur, events = {}, names = {};
+  if (noaa) for (const k of routeStations()) if (noaa.st[k]) { const r = NOAA.raw[k]; events[k] = {flood: r.flood, ebb: r.ebb, ev: Object.values(r.months).flat()}; names[k] = STATIONS[k] ? STATIONS[k][0] : k; }
+  return TF.tripPlan({cfg: Object.assign(cfg(), {noaa, still}), currents: noaa ? 'noaa' : still ? 'none' : 'synthetic', events, names, lags: noaa ? noaa.lagC : {},
+    trips: S.cands.map((c, i) => { const e = evals[c.id], t = e.day.t0; return {candidate: i, leave: t + e.c.dep, arrive: t + e.c.arr, of: S.pmode === 'dep' ? 'arrive' : 'leave', lo: t + e.lo, hi: t + e.hi, track: e.c.r.tr}; })});
+}
+function tripShow(same) {
+  Object.assign(tripStat, {state: trip.file ? (same ? 'saved' : 'dirty') : same ? 'new' : 'new-dirty', name: trip.file ? trip.file.meta.name : '', where: trip.id ? 'this browser' : 'a downloaded file (Save keeps it in this browser)'}); tripStat.render();
+  if (!trip.file && tripPhone()) $('tripStatus').textContent = 'None open. Trips are saved on a desktop.';
+  $('tripDetails').disabled = !trip.file && tripPhone();
+}
+// after every save() of the page's state: the badge, and which file is open (kept together with the state, for a reload)
+function tripCheck() {
+  if (!TF) return;
+  const ready = started && !waitOpts && M && S.cands;   // still loading: checked again when the results are in
+  if (ready) { const key = TF.choicesKey(tripBody()); if (trip.key == null) trip.key = key; tripShow(key === trip.key); }
+  try { localStorage.setItem(TRIPKEY, JSON.stringify(trip.id ? {id: trip.id} : trip.file ? {file: trip.file} : {key: trip.key})); } catch (e) {}
+  if (ready && tripNew) {   // just opened and the results are in: do they match the saved plan? (unless changed meanwhile)
+    const now = tripNew === TF.choicesKey(tripBody()); tripNew = false; if (!now) return;
+    let d = ''; try { d = TF.planDiff(trip.file, {candidates: tripBody().candidates, plan: tripPlanNow()}); } catch (e) { console.warn('Saved plan not compared.', e); }
+    if (d) tripSay([$('tripNote').hidden ? '' : $('tripNote').firstChild.textContent, d].filter(Boolean).join(' '));
+  }
+}
+// the results for exactly what is set now (a control may have changed a moment ago, or predictions may be loading)
+async function tripSettled() { recompute(); while (waitOpts) await new Promise(r => setTimeout(r, 100)); }
+const tripDownload = file => AF.download(AF.slug(file.meta.name) + '.trip.json', file);
+function tripKeep(id, file) {
+  const put = () => { try { AF.store.put('trip', id, file); return true; } catch (e) { return false; } };
+  if (!put()) {   // storage full: NOAA predictions kept here can be fetched again, the user's trips cannot
+    for (const k of Object.keys(localStorage)) if (/^(noaa|tide)1:/.test(k)) localStorage.removeItem(k);
+    if (!put()) { tripSay('Could not save: this browser has no room left. Delete trips you no longer need (Open…), or download this one.', '<button type="button" class="btn" data-dl>Download</button>'); $('tripNote').querySelector('[data-dl]').onclick = () => tripDownload(file); return; }
+  }
+  trip = {id, file, key: TF.choicesKey(file)}; tripSay(''); tripCheck();
+}
+async function tripSave(as, title = 'Save trip', action = 'Save') {
+  await tripSettled();
+  const body = tripBody(), same = !!trip.file && TF.choicesKey(body) === trip.key;
+  if (!as && trip.id && same && AF.store.get('trip', trip.id)) { tripSay('Nothing to save: no changes since this trip was saved.'); return; }
+  let id = trip.id, meta = trip.file ? {...trip.file.meta} : AF.newMeta(tripName());
+  if (as || !id) {
+    if (id) meta.name += ' (copy)';
+    meta = await AF.metaDialog(meta, {title, action}); if (!meta) return;
+    if (as) meta.created = new Date().toISOString(); id = AF.newId();
+  }
+  // a file opened from disk and kept here unchanged keeps the plan it came with
+  tripKeep(id, TF.makeTrip(AF.touch(meta), body, !as && same && trip.file.plan || tripPlanNow()));
+}
+// name, description and notes only: the choices and the plan in the file stay as they were saved
+async function tripDetails() {
+  const f = trip.file; if (!f) return tripSave(true, 'Trip details', 'Save as new file');
+  const p = f.plan, extra = p ? 'Plan saved ' + esc(String(p.saved).slice(0, 16).replace('T', ' ')) + ', with ' + ({noaa: 'NOAA predictions', none: 'no currents'}[p.currents] || 'made-up currents') + ' (times in UTC)' : 'No saved plan in this file';
+  const meta = await AF.metaDialog(f.meta, {title: 'Trip details', action: trip.id ? 'Save' : 'Save as new file', readOnly: tripPhone(), extra}); if (!meta) return;
+  tripKeep(trip.id || AF.newId(), {...f, meta: AF.touch(meta)});
+}
+// Put a file into the planner. Returns '' when it is open, or why not; then nothing has changed.
+function tripApply(file, id) {
+  const R = NET.net.reaches, r = TF.readTrip(file, {places: Object.fromEntries(Object.keys(NET.net.places).map(k => [k, placeLabel(k, true)])), reaches: Object.fromEntries(Object.keys(R).map(k => [k, {name: reachShort(k), lines: reachLines(k)}])),
+    boats: Object.keys(BOATS).concat(Object.keys(SAVED)), base: TF.tripChoices(DEF)});
+  if (!r.ok) return r.warnings.join(' ');
+  const was = JSON.stringify([S, SAVED]), wasTrip = trip, v = r.choices.vessel, put = (o, x) => { for (const k in o) delete o[k]; Object.assign(o, x); };
+  try {
+    if (v.polar) {   // a boat the user made: the same one if it is here, otherwise it joins the saved boats
+      const own = Object.keys(SAVED).find(k => TF.samePolar(SAVED[k], v.polar)); if (own) v.boat = own;
+      else { if (SAVED[v.boat] || v.boat === 'v0') v.boat = 'v' + Date.now().toString(36); SAVED[v.boat] = v.polar; }
+    }
+    Object.assign(S, TF.toState(r.choices));
+    const w = TF.fitSegments(r.choices.wind.segments, r.plan && r.plan.points, routePts()), k = routeKey();
+    if (w.segments) S.segWind[k] = w.segments; else delete S.segWind[k];
+    if (w.lost) r.warnings.push('The route has changed since: the wind set for ' + w.lost + ' segment' + (w.lost > 1 ? 's' : '') + ' could not be placed.');
+    trip = {id, file: {...file, meta: r.meta, plan: r.plan}, key: TF.choicesKey(file)}; tripNew = TF.choicesKey(tripBody());
+    tripSay(r.warnings.join(' ')); tripShow(true); syncUI(); recompute({resetScale: true, resetAxis: true}); saveVessels(); save(); return '';
+  } catch (e) {
+    console.warn('Trip not opened.', e); const [s, b] = JSON.parse(was); put(S, s); put(SAVED, b); trip = wasTrip; tripNew = false; tripSay('');
+    syncUI(); recompute({resetScale: true, resetAxis: true}); return 'This trip could not be opened: the file is damaged.';
+  }
+}
+function tripOpenPopup() {
+  let ask = null, bad = '';   // ask: a question to answer first, {text, yes, go}
+  const day = s => { const t = new Date(s); return isNaN(t) ? '' : t.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}); };
+  const go = (file, id) => { bad = tripApply(file, id); ask = null; if (bad) Popup.rerender(); else Popup.close(); };
+  const start = (file, id) => { if (!tripStat.unsaved || !file || file.format !== TF.FORMAT) return go(file, id);
+    ask = {text: (trip.file ? 'Your changes to “' + trip.file.meta.name + '” are not saved' : 'The trip you have now is not saved') + '. Opening a trip now loses them.', yes: 'Open anyway', go: () => go(file, id)}; Popup.rerender(); };
+  const render = body => {
+    const all = Object.entries(AF.store.list('trip') || {}).filter(([, f]) => f && typeof f === 'object').map(([id, f]) => [id, AF.withMeta(f, 'Trip')]).sort((a, b) => String(b[1].meta.modified).localeCompare(String(a[1].meta.modified)));
+    const row = ([id, f]) => { const r = f.route || {}, w = f.when || {}, m = f.meta;
+      return '<div class="triprow" data-id="' + esc(id) + '"><div><b>' + esc(m.name) + '</b>' + (id === trip.id ? ' <span class="tagc">open now</span>' : '') + (m.description ? '<small>' + esc(m.description) + '</small>' : '') +
+        '<small>' + esc(placeLabel(r.from, true) + ' → ' + placeLabel(r.to, true) + (w.from ? ' · ' + w.days + ' days from ' + day(w.from + 'T12:00') : '') + ' · changed ' + day(m.modified)) + '</small></div>' +
+        '<span class="acts"><button type="button" class="btn" data-a="open">Open</button><button type="button" class="btn" data-a="dl">Download</button><button type="button" class="btn" data-a="rm">Delete</button></span></div>'; };
+    body.innerHTML = (bad ? '<p class="flagl bad" role="alert" style="margin-top:0">' + esc(bad) + '</p>' : '') +
+      (ask ? '<div class="tripask" role="alert"><p>' + esc(ask.text) + '</p><button type="button" class="btn pri" data-a="yes">' + esc(ask.yes) + '</button> <button type="button" class="btn" data-a="no">Cancel</button></div>' : '') +
+      '<b>Trips in this browser</b>' + (all.length ? all.map(row).join('') : '<p class="note">No trips saved in this browser yet.</p>') +
+      '<p style="margin:16px 0 4px"><b>From a file</b></p><button type="button" class="btn" data-a="disk">Open a file…</button>' +
+      '<p class="note">Trips are kept in this browser only. Download one to keep a copy or to move it to another device.</p>';
+    body.onclick = async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return; const id = (b.closest('[data-id]') || {dataset: {}}).dataset.id, f = id && (all.find(x => x[0] === id) || [])[1], a = b.dataset.a; bad = '';
+      if (a === 'open') start(f, id); else if (a === 'dl') tripDownload(f); else if (a === 'yes') ask.go(); else if (a === 'no') { ask = null; Popup.rerender(); }
+      else if (a === 'rm') { ask = {text: 'Delete “' + f.meta.name + '” from this browser? This cannot be undone.', yes: 'Delete', go: () => { AF.store.remove('trip', id); if (id === trip.id) { trip = {id: null, file: null, key: ''}; tripCheck(); } ask = null; Popup.rerender(); }}; Popup.rerender(); }
+      else if (a === 'disk') { let x; try { x = await AF.pickFile(); } catch (err) { bad = 'This is not a trip file.'; return Popup.rerender(); } if (x !== null) start(x, null); }
+    };
+    if (ask) { body.scrollTop = 0; body.querySelector('[data-a=no]').focus(); }
+  };
+  Popup.open({title: 'Open a trip', size: 'md', render, actions: [{label: 'Close', onClick: c => c()}]});
+}
+netReady.then(async () => {
+  if (!NET) return;   // no route network (file://): no trip files either
+  const [af, tf] = await Promise.all([import('../src/appfile.js'), import('../src/tripfile.js')]);
+  AF = af; TF = tf; tripStat = new AF.SaveStatus($('tripStatus'));
+  try { const o = JSON.parse(localStorage.getItem(TRIPKEY) || 'null') || {}, f = o.id ? AF.store.get('trip', o.id) : o.file;
+    trip = f ? {id: o.id || null, file: AF.withMeta(f, 'Trip'), key: TF.choicesKey(f)} : {id: null, file: null, key: o.id ? '' : o.key ?? null}; } catch (e) {}
+  $('tripSave').onclick = () => tripSave(false); $('tripSaveAs').onclick = () => tripSave(true); $('tripOpen').onclick = tripOpenPopup; $('tripDetails').onclick = tripDetails;
+  $('tripNote').addEventListener('click', e => { if (e.target.closest('[data-hide]')) tripSay(''); });
+  matchMedia('(max-width: 700px)').addEventListener('change', tripCheck);
+  $('tripBar').hidden = false; tripCheck();
+}).catch(e => console.warn('Trip files not available.', e));
 
 // ---------- controls ----------
 function setDisabled(el, off) { el.querySelectorAll('input,select,button').forEach(x => x.disabled = off); el.classList.toggle('off', off); }
