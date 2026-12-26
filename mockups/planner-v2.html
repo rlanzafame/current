@@ -593,7 +593,9 @@ function buildModel(cfg) {
     var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
     M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
   }
-  M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
+  // no current at all (NOAA could not be loaded, or none of this route's stations is): times in still water,
+  // never the synthetic tide
+  M.still = !!cfg.still || (!!cfg.noaa && !M.noaa);
   return M;
 }
 
@@ -1111,7 +1113,8 @@ const planFt = () => S.depth && S.depth.plan > 0 ? S.depth.plan : null;
 const depthPref = () => (S.depth && S.depth.pref) || {};
 const hasDepthPrefs = () => !!(draftFt() || planFt() || Object.values(depthPref()).some(v => v && v !== 'none'));
 // nm of a profile charted shallower than ft at low water
-const shallowerNm = (runs, ft) => (runs || []).reduce((s, r) => s + (r[2] != null && r[2] * NET.dp.FT < ft ? r[1] - r[0] : 0), 0);
+// (charted contours are whole feet stored in metres, e.g. 6 ft as 1.8 m = 5.91 ft: 0.1 ft of slack keeps them at their depth)
+const shallowerNm = (runs, ft) => (runs || []).reduce((s, r) => s + (r[2] != null && r[2] * NET.dp.FT < ft - 0.1 ? r[1] - r[0] : 0), 0);
 function depthFlags(runs, st) {
   const out = [], dr = draftFt(), pf = planFt(), pref = depthPref();
   if (dr) { const n = shallowerNm(runs, dr); if (n > 0.005) out.push({cls: 'bad', text: n.toFixed(1) + ' nm charted shallower than your draft at low water'}); }
@@ -1138,7 +1141,9 @@ function routeStats(pts, reach) {
     const m = buildModel(Object.assign(cfg(), {pts, segWind: null, noaa: null})); T = m.L * m.vk.reduce((a, v) => a + 1 / v, 0) / m.n;
     // with current: the same route sailed from the reference departure (the planner's reference or fastest candidate)
     const dep = refDep();
-    if (dep != null) { mc = buildModel(Object.assign(cfg(), {pts, segWind: null}, lastCur)); Tc = transit(mc, dep.tu, 1, 0).T; }
+    // only when at least one of this route's stations is loaded: never a made-up tide (shown as "—" until it is)
+    const usable = !lastCur.noaa || pts.some(p => p.sta && lastCur.noaa.st[p.sta]);
+    if (dep != null && usable) { mc = buildModel(Object.assign(cfg(), {pts, segWind: null}, lastCur)); Tc = transit(mc, dep.tu, 1, 0).T; }
   } catch (e) {}
   // stations this route uses that the planner has not loaded (another alternative's): interpolated from neighbours
   const interp = !!(lastCur.noaa && pts.some(p => p.sta && !lastCur.noaa.st[p.sta]));
@@ -2358,7 +2363,11 @@ function recompute(opts) {
     }
     const miss = NOAA.missing(keys), retryBtn = ' <button type="button" class="btn" data-retry style="min-height:30px;padding:2px 10px;font-size:13px">Retry</button>';
     const errs = NOAA.errors(keys).slice(0, 2).map(esc).join('; ');
-    if (miss.length === keys.length) {
+    if (!keys.length) {
+      // no NOAA current station is assigned along this route: times are in still water, and retrying cannot help
+      still = true;
+      setLoading(false); $('dataNote').innerHTML = '<b class="warn">No NOAA current station along this route.</b> Times below are in still water, with no current.';
+    } else if (miss.length === keys.length) {
       // nothing usable: no made-up currents; times are in still water until a retry works
       still = true;
       setLoading(false); $('dataNote').innerHTML = '<b class="warn">Could not load NOAA current predictions</b> (' + errs + '). Times below are in still water, with no current.' + retryBtn;
@@ -2408,7 +2417,14 @@ $('accBody').addEventListener('change', e => {
   syncUI(); recompute();
 });
 $('map').addEventListener('click', () => routePopup());
-$('from').addEventListener('change', e => { if (e.target.value) { S.from = e.target.value; S.cands = null; recompute({resetScale: true, resetAxis: true}); } });
+// Typing a date fires a change per keystroke, with half-typed years (0002, 0020, 0202): take only a sensible year,
+// after a pause, or the page fetches and grids a century of predictions
+let fromT = 0;
+$('from').addEventListener('change', e => {
+  const v = e.target.value, y = +v.slice(0, 4); clearTimeout(fromT);
+  if (!v || !(y >= 2000 && y <= 2100)) return;
+  fromT = setTimeout(() => { if (v === S.from) return; S.from = v; S.cands = null; recompute({resetScale: true, resetAxis: true}); }, 500);
+});
 let daysT = 0;
 $('days').addEventListener('input', e => { S.days = +e.target.value; $('daysOut').textContent = S.days; clearTimeout(daysT); daysT = setTimeout(() => recompute(), 150); });
 for (const [id, i] of [['hA', 0], ['hB', 1]]) $(id).addEventListener('change', e => {

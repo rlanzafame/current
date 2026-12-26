@@ -271,7 +271,9 @@ export function buildModel(cfg) {
     var dw = function (o) { return o && o.user ? Math.max(0, +o.extra || 0) / 60 : 0; };
     M.dw0 = dw(A.start); M.dw1 = dw(A.finish);
   }
-  M.still = !!cfg.still;   // no current at all (NOAA could not be loaded): times in still water
+  // no current at all (NOAA could not be loaded, or none of this route's stations is): times in still water,
+  // never the synthetic tide
+  M.still = !!cfg.still || (!!cfg.noaa && !M.noaa);
   return M;
 }
 

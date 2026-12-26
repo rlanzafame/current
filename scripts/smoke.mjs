@@ -176,6 +176,21 @@ await open('mockups/planner-v2.html?src=synth', {wait: `window.__planner && wind
 await sleep(500);
 await check('planner: loads without script errors and draws the NOAA outline', async () => {
   tilesOnly(); const n = await ev(`document.querySelectorAll('#map svg polyline').length`); return noErrors() === true && n > 20 || `${noErrors()} polylines ${n}`; });
+await check('planner: half-typed years in From are ignored; a whole date is taken after a pause', async () => {
+  const f0 = await ev(`__planner.S.from`);
+  for (const v of ['0002-01-10', '0020-01-10', '0202-01-10']) await ev(`(() => { const i = document.getElementById('from'); i.value = '${v}'; i.dispatchEvent(new Event('change')); })()`);
+  await sleep(700); const mid = await ev(`__planner.S.from`);
+  await ev(`(() => { const i = document.getElementById('from'); i.value = '2027-01-10'; i.dispatchEvent(new Event('change')); })()`); await sleep(900);
+  const end = await ev(`__planner.S.from`), days = await ev(`__planner.R.days[0].key`);
+  await ev(`(() => { const i = document.getElementById('from'); i.value = '${f0}'; i.dispatchEvent(new Event('change')); })()`); await sleep(900);
+  return mid === f0 && end === '2027-01-10' && days === '2027-01-10' && noErrors() === true || [f0, mid, end, days, noErrors()].join(' | '); });
+await check('planner: a model given NOAA data with none of its stations is in still water, never the made-up tide', async () => {
+  const r = await ev(`(() => { const M = __planner.M, pts = __planner.routePts(); const m = buildModel({pts, quick: true, avg: 5, noaa: {st: {}, lag: () => 0}}); return JSON.stringify({still: m.still, u: uAt(m, 3, M.pts[0] ? 100 : 0, 0)}); })()`);
+  const o = JSON.parse(r); return o.still === true && o.u === 0 || r; });
+await check('planner: draft warnings count a 6 ft contour as 6 ft', async () => {
+  const r = await ev(`(() => { const runs = [[0, 1, 1.8, 3.6, 0], [1, 1.5, 1.2, 1.8, 0]]; return JSON.stringify([6, 6.5, 5.9].map(ft => +runs.reduce((s, x) => s + (x[2] * 3.28084 < ft - 0.1 ? x[1] - x[0] : 0), 0).toFixed(2))); })()`);
+  const src = await ev(`document.documentElement.innerHTML.includes('r[2] * NET.dp.FT < ft - 0.1')`);
+  return src && r === '[0.5,1.5,0.5]' || r + ' ' + src; });
 await check('planner: the route comes from the route network, with each leg\'s line and a depth profile', async () => {
   const r = await ev(`(() => { const p = __planner.routePts(); return JSON.stringify({net: !!__planner.NET, line: !!p[0].line, prof: !!(p.profile && p.profile.length), L: +__planner.M.L.toFixed(1), d: +p[p.length - 1].d.toFixed(1)}); })()`);
   const o = JSON.parse(r); return o.net && o.line && o.prof && o.L === o.d || r; });
