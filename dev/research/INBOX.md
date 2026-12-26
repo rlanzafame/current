@@ -5,7 +5,7 @@ Letters: F feedback · I idea · T task · Q question for you. The section an it
 
 Tags: `screens` (planner pages) · `network` (routes, reaches, geometry) · `data` (sources, skills) · `review` (review and merge) · `workflow`
 Last capture: 2026-12-26T15:30:00Z
-Next number: 59
+Next number: 61
 
 ## Needs you
 
@@ -24,6 +24,7 @@ Next number: 59
 ## Doing
 
 
+
 ## Parked
 
 - **T48** [network] Chart check of all 95 lines: pictures drawn (192, NOAA chart with each line), the readers stopped at the token limit before reporting. One early note: lines 52 and 53 may pass obstruction symbols and cut drying banks inside bends. *(12-25)*
@@ -33,6 +34,9 @@ Next number: 59
 - **I19** [workflow] Other tools for starting projects, besides the `new-pages-repo` skill: a GitHub template repo, one shared publish workflow that every repo calls, a hook that warns when a push leaves "Latest build" unchanged, a plugin to carry the setup to another machine. *(12-18)*
 
 ## Done
+
+- **T59** [review] Line editing in the review tool → round17: right-click takes back the last point while drawing; drag any point (also on saved marks); right-click a point to remove it; click a half-way dot to add one. *(12-26)*
+- **F60** [workflow] Review page lost after the merges: merging #5 ran the old workflow on dev, and deleting branches runs main's old workflow; both wiped /dev/ and /review/. Republished both. Safe once main has the new workflow (next release). *(12-26)*
 
 - **F55** [workflow] Routes buried in many preview pages → round16: one review site and the review tool. *(12-26)*
 - **T56** [workflow] Only `/current/dev/` and `/current/review/` besides main, each landing page listing the questions waiting on you → round16 (takes effect once the publish workflow reaches `dev`; see the PR). *(12-26)*
